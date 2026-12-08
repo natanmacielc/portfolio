@@ -6,9 +6,14 @@ on:
 
 permissions: { contents: read }
 
+concurrency:
+  group: codeql-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   analyze:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions: { contents: read, security-events: write, actions: read }
     strategy:
       fail-fast: false
@@ -16,7 +21,7 @@ jobs:
         # build-mode none: CodeQL reads the sources directly, no Gradle or npm build needed.
         language: [java-kotlin, javascript-typescript, actions]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with: { languages: '${{ matrix.language }}', build-mode: none, queries: security-extended }

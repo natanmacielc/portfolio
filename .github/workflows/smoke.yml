@@ -1,0 +1,22 @@
+name: Smoke
+# The deploy's smoke test, on a schedule: the site, the API and the MCP server answer, read-only (scripts/smoke.mjs
+# never calls book_intro or any endpoint that sends email). A failed run emails the repository owner; no AWS access.
+on:
+  schedule: [{ cron: '17 */6 * * *' }]
+  workflow_dispatch:
+
+permissions: { contents: read }
+
+jobs:
+  smoke:
+    # Scheduled runs start once production is served by this repository: set the variable SMOKE_SCHEDULED=true after
+    # the cutover (infra/README.md). Before that, the domain still serves the old site and every run would fail.
+    if: github.event_name == 'workflow_dispatch' || vars.SMOKE_SCHEDULED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc }
+      - run: node scripts/smoke.mjs --phase all --timeout 120
