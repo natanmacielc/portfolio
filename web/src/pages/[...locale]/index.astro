@@ -1,0 +1,31 @@
+---
+import Base from '../../layouts/Base.astro';
+import Hero from '../../components/sections/Hero.astro';
+import AiFirst from '../../components/sections/AiFirst.astro';
+import SkillsMatrix from '../../components/sections/SkillsMatrix.astro';
+import SelectedWork from '../../components/sections/SelectedWork.astro';
+import ClientProof from '../../components/sections/ClientProof.astro';
+import HireMeFor from '../../components/sections/HireMeFor.astro';
+import FromBlog from '../../components/sections/FromBlog.astro';
+import Faq from '../../components/sections/Faq.astro';
+import ContactCta from '../../components/sections/ContactCta.astro';
+import GlitchDivider from '../../components/fx/GlitchDivider.svelte';
+import { faqGraph } from '../../lib/seo';
+import { localeParams, localeFromParam } from '../../i18n/utils';
+
+export const getStaticPaths = localeParams;
+const lang = localeFromParam(Astro.params.locale);
+---
+
+<Base lang={lang} path="/" jsonLd={[faqGraph(lang)]}>
+  <Hero lang={lang} />
+  <AiFirst lang={lang} />
+  <SelectedWork lang={lang} />
+  <ClientProof lang={lang} />
+  <HireMeFor lang={lang} />
+  <SkillsMatrix lang={lang} kicker="04 / Stack" />
+  <GlitchDivider client:visible label={lang === 'pt' ? 'CONSUMIDOR // IDEMPOTENTE' : 'CONSUMER // IDEMPOTENT'} />
+  <FromBlog lang={lang} />
+  <Faq lang={lang} />
+  <ContactCta lang={lang} />
+</Base>

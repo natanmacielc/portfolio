@@ -1,0 +1,20 @@
+---
+title: "De 2M para 200M: idempotência é a funcionalidade"
+description: Lições de escalar uma plataforma de débito automático em 100x com Kafka e SQS — por que a entrega at-least-once faz da idempotência o produto de fato, e os padrões que mantiveram a liquidação correta.
+date: 2026-12-01
+tags: [kafka, distributed-systems, payments, idempotency]
+---
+
+Quando uma plataforma de débito automático cresce de um piloto de 2M de transações para mais de 200M de débitos por mês, as falhas interessantes não são quedas. São duplicidades: um consumidor que processou uma mensagem, falhou antes de confirmar o offset e a processou de novo.
+
+Kafka e SQS entregam at-least-once. Para dinheiro, isso significa que **idempotência não é um extra, é a funcionalidade.**
+
+## Os padrões que se sustentaram
+
+1. **Uma chave de idempotência de negócio, não o ID da mensagem.** IDs mudam quando a mensagem é republicada; a identidade de negócio do débito, não. Deduplique pelo que o cliente reconheceria como "a mesma cobrança".
+2. **Registre o efeito e a chave de forma atômica.** Se forem gravados separadamente, sempre existe uma janela em que um existe sem o outro.
+3. **Backpressure antes de retry.** Fazer retry contra uma dependência saturada transforma uma lentidão em indisponibilidade. Primeiro desacelere o consumidor, depois faça retry com orçamento limitado e jitter, e por fim mande para a DLQ com contexto.
+4. **Particione para ordenação só onde importa.** Ordem por conta, paralelismo em todo o resto — e é aí que a concorrência leve do Java 25 compensa.
+5. **Torne divergências consultáveis.** Todo evento de liquidação ia para um lugar consultável com Athena, então "por que esta conta está estranha?" virava uma query SQL, não um incidente.
+
+O mesmo padrão, em miniatura, protege a [API de contratação](/pt/developers) deste site: envie um cabeçalho `Idempotency-Key` e uma submissão repetida devolve a resposta original em vez de um segundo e-mail.

@@ -1,0 +1,64 @@
+{
+  "status": "open",
+  "updated": "2026-12-07",
+  "summary": {
+    "en": "Currently a Senior Software Engineer at Itaú Unibanco. Open to conversations about senior AI-enabled backend and platform roles and selected fixed-scope contracts. Replies within a day or two.",
+    "pt": "Atualmente Engenheiro de Software Sênior no Itaú Unibanco. Aberto a conversas sobre vagas sênior de backend com IA e plataforma e a contratos de escopo fechado selecionados. Respondo em um ou dois dias."
+  },
+  "full_time": {
+    "en": "Open to conversations",
+    "pt": "Aberto a conversas"
+  },
+  "contracts": {
+    "en": "Selective, fixed-scope",
+    "pt": "Seletivo, escopo fechado"
+  },
+  "timezone": "America/Sao_Paulo (UTC−3)",
+  "overlap": {
+    "en": "Americas full overlap · EU mornings",
+    "pt": "Sobreposição total com as Américas · manhãs da Europa"
+  },
+  "marquee": {
+    "en": [
+      "AI-ENABLED BACKEND ENGINEER",
+      "MCP · SPRING AI · RAG",
+      "CLAUDE CODE · COPILOT · CURSOR",
+      "AWS · KUBERNETES · TERRAFORM",
+      "JAVA · SPRING BOOT · KAFKA",
+      "OPEN TO SENIOR ROLES",
+      "AGENT-READY · HUMANS WELCOME",
+      "EVENT-DRIVEN · IDEMPOTENT · OBSERVABLE",
+      "BASED IN SÃO PAULO · REMOTE FRIENDLY"
+    ],
+    "pt": [
+      "ENGENHEIRO BACKEND COM IA",
+      "MCP · SPRING AI · RAG",
+      "CLAUDE CODE · COPILOT · CURSOR",
+      "AWS · KUBERNETES · TERRAFORM",
+      "JAVA · SPRING BOOT · KAFKA",
+      "ABERTO A VAGAS SÊNIOR",
+      "PRONTO PARA AGENTES · HUMANOS BEM-VINDOS",
+      "ORIENTADO A EVENTOS · IDEMPOTENTE · OBSERVÁVEL",
+      "EM SÃO PAULO · ABERTO A REMOTO"
+    ]
+  },
+  "recruiter": {
+    "_note": "Fill these in to show them on /about; empty values stay hidden.",
+    "english": {
+      "en": "",
+      "pt": ""
+    },
+    "work_authorization": {
+      "en": "",
+      "pt": ""
+    },
+    "notice": {
+      "en": "",
+      "pt": ""
+    },
+    "remote": {
+      "en": "Remote or hybrid in São Paulo",
+      "pt": "Remoto ou híbrido em São Paulo"
+    }
+  }
+}

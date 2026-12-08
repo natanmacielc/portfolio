@@ -1,0 +1,45 @@
+{
+  "_note": "Intake for AI at work. Only entries with \"confirmed\": true render anywhere (site, API, Markdown). Natan writes 1–2 sentences per entry; keep it NDA-safe: no client data, internal names or unreleased numbers.",
+  "entries": [
+    {
+      "id": "internal-assistant",
+      "category": { "en": "Internal AI assistant", "pt": "Assistente de IA interno" },
+      "title": { "en": "", "pt": "" },
+      "org": "",
+      "summary": { "en": "", "pt": "" },
+      "role": { "en": "", "pt": "" },
+      "metric": { "en": "", "pt": "" },
+      "confirmed": false
+    },
+    {
+      "id": "delivery-workflow",
+      "category": { "en": "GenAI in the delivery workflow", "pt": "GenAI no fluxo de entrega" },
+      "title": { "en": "", "pt": "" },
+      "org": "",
+      "summary": { "en": "", "pt": "" },
+      "role": { "en": "", "pt": "" },
+      "metric": { "en": "", "pt": "" },
+      "confirmed": false
+    },
+    {
+      "id": "llm-feature",
+      "category": { "en": "LLM feature in a service", "pt": "Funcionalidade com LLM em um serviço" },
+      "title": { "en": "", "pt": "" },
+      "org": "",
+      "summary": { "en": "", "pt": "" },
+      "role": { "en": "", "pt": "" },
+      "metric": { "en": "", "pt": "" },
+      "confirmed": false
+    },
+    {
+      "id": "mcp-agent-tooling",
+      "category": { "en": "MCP / agent tooling", "pt": "MCP / ferramentas para agentes" },
+      "title": { "en": "", "pt": "" },
+      "org": "",
+      "summary": { "en": "", "pt": "" },
+      "role": { "en": "", "pt": "" },
+      "metric": { "en": "", "pt": "" },
+      "confirmed": false
+    }
+  ]
+}

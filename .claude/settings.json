@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./node_modules/**)",
+      "Read(./**/node_modules/**)",
+      "Read(./infra/cdk.out/**)",
+      "Read(./api/build/**)",
+      "Read(./api/.gradle/**)",
+      "Read(./web/dist/**)",
+      "Read(./web/.astro/**)",
+      "Read(./web/test-results/**)",
+      "Read(./web/playwright-report/**)",
+      "Read(./**/*.log)",
+      "Read(./web/public/**/*.pdf)"
+    ]
+  }
+}

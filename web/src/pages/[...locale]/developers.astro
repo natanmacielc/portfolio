@@ -1,0 +1,82 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/layout/PageHero.astro';
+import { SITE } from '../../lib/site';
+import { localeParams, localeFromParam, href } from '../../i18n/utils';
+export const getStaticPaths = localeParams;
+const lang = localeFromParam(Astro.params.locale);
+const pt = lang === 'pt';
+const groups = [
+  { title: pt ? 'Servidor MCP' : 'MCP server', intro: pt ? `POST ${SITE.mcpUrl} — JSON-RPC Streamable HTTP. Sem autenticação.` : `POST ${SITE.mcpUrl} — Streamable HTTP JSON-RPC. No authentication.`, rows: [
+    ['/.well-known/mcp/server.json', pt ? 'Manifesto do MCP Registry' : 'MCP Registry manifest'],
+    ['/.well-known/mcp/server-card.json', 'MCP Server Card'],
+    [SITE.mcpName, pt ? 'Nome no MCP Registry oficial (manifesto pronto)' : 'Name for the official MCP Registry (manifest ready)'],
+    ['get_resume · get_services · check_availability · book_intro', 'Tools'],
+  ] },
+  { title: 'REST API', intro: pt ? 'Todos os endpoints respondem erros JSON tipados (RFC 9457), enviam cabeçalhos RateLimit / RateLimit-Policy e aceitam CORS de qualquer origem.' : 'All endpoints answer typed JSON errors (RFC 9457), send RateLimit / RateLimit-Policy headers, and accept CORS from any origin.', rows: [
+    ['/openapi.json', pt ? 'OpenAPI 3.1 com operationIds e schemas tipados' : 'OpenAPI 3.1, operationIds and typed response schemas'],
+    ['/api/resume.json', pt ? 'currículo estruturado (?lang=pt)' : 'structured resume (?lang=pt)'],
+    ['/resume.txt', pt ? 'currículo em texto puro' : 'plain-text resume'],
+    ['/resume.ansi.txt', pt ? 'currículo colorido para terminal' : 'colour terminal resume'],
+    ['/api/health', pt ? 'health check' : 'health probe'],
+    ['/api/github-stats.json', pt ? 'atividade pública no GitHub' : 'public GitHub activity'],
+    ['/api/hire', pt ? 'briefings de projeto (POST, Idempotency-Key)' : 'project briefs (POST, Idempotency-Key supported)'],
+    ['/api/subscribe', pt ? 'newsletter (POST)' : 'newsletter (POST)'],
+  ] },
+  { title: pt ? 'Manifestos de descoberta' : 'Discovery manifests', intro: '', rows: [
+    ['/.well-known/api-catalog', pt ? 'catálogo de APIs RFC 9727 (linkset)' : 'RFC 9727 API catalog (linkset)'],
+    ['/.well-known/ard.json', pt ? 'manifesto ARD (Agentic Resource Discovery)' : 'ARD manifest (Agentic Resource Discovery)'],
+    ['/.well-known/ai-catalog.json', pt ? 'ai-catalog (caminho anterior ao ARD)' : 'ai-catalog (ARD predecessor path)'],
+    ['/.well-known/agent-skills/index.json', 'Agent Skills index (agentskills.io)'],
+    ['/llms.txt · /llms-full.txt · /ai-index.json · /docs.json', pt ? 'exportações para LLMs' : 'LLM exports'],
+    ['/AGENTS.md', pt ? 'instruções para agentes contratarem' : 'instructions for agents to hire'],
+    ['/sitemap-index.xml · /rss.xml · /rss-pt.xml', pt ? 'sitemap e feeds' : 'sitemap and feeds'],
+  ] },
+];
+---
+<Base lang={lang} title={pt ? 'Desenvolvedores' : 'Developers'} description={pt ? 'Todas as superfícies legíveis por máquinas deste portfólio: MCP, REST, manifestos de descoberta e negociação de conteúdo.' : "Every machine-readable surface on this portfolio: MCP, REST, discovery manifests, and content negotiation."}>
+  <PageHero kicker={pt ? 'Desenvolvedores' : 'Developers'} title={pt ? 'Tudo aqui é legível por máquinas' : 'Everything here is machine-readable'} lede={pt ? 'Este portfólio foi feito para agentes primeiro. Toda superfície abaixo é pública, sem autenticação e documentada.' : 'This portfolio is built for agents first. Every surface below is public, unauthenticated, and documented.'} />
+  <section class="container dev" style="padding-bottom: var(--space-9)">
+    {groups.map((g) => (
+      <div class="group" data-reveal>
+        <h2>{g.title}</h2>
+        {g.intro && <p class="muted">{g.intro}</p>}
+        <dl>{g.rows.map(([k, v]) => (<div><dt class="mono">{k.startsWith('/') && !k.includes(' ') && !k.includes('{') ? <a href={k}>{k}</a> : k}</dt><dd>{v}</dd></div>))}</dl>
+      </div>
+    ))}
+    <div class="group" data-reveal>
+      <h2>{pt ? 'Negociação de conteúdo' : 'Content negotiation'}</h2>
+      <p class="muted">{pt ? 'Toda página responde a Accept: text/markdown com uma versão em Markdown (GET / → /index.md, GET /blog/x → /blog/x.md). User agents de terminal recebem o currículo na home e em /resume (colorido em ANSI para curl, HTTPie e xh; texto puro para wget) e a versão Markdown nas demais páginas.' : 'Every page answers Accept: text/markdown with a Markdown twin (GET / → /index.md, GET /blog/x → /blog/x.md). Terminal user agents get the resume on the home and /resume routes (coloured ANSI for curl, HTTPie and xh; plain text for wget) and the Markdown twin on every other page.'}</p>
+      <pre class="mono"><code>{`curl ${SITE.url}
+curl -H 'Accept: text/markdown' ${SITE.url}/about
+curl -X POST ${SITE.mcpUrl} \\
+  -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \\
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`}</code></pre>
+    </div>
+    <div class="group" data-reveal>
+      <h2>{pt ? 'Autenticação' : 'Auth'}</h2>
+      <p class="muted">{pt ? 'Nada aqui exige credenciais. Um shim de descoberta OAuth existe em /.well-known/oauth-authorization-server para clientes MCP que insistem em um handshake OAuth; ele aprova automaticamente.' : 'Nothing here requires credentials. An OAuth discovery shim exists at /.well-known/oauth-authorization-server for MCP clients that insist on an OAuth handshake; it auto-approves.'}</p>
+    </div>
+    <div class="group" data-reveal>
+      <h2>SLOs</h2>
+      <dl>
+        <div><dt class="mono">MCP availability</dt><dd>99.5% / 30d</dd></div>
+        <div><dt class="mono">MCP p95 latency</dt><dd>&lt; 300 ms (tools/call, read-only tools)</dd></div>
+        <div><dt class="mono">/api/hire</dt><dd>{pt ? 'idempotente por 24h (mesma chave e corpo: um e-mail)' : 'idempotent for 24h (same key and body: one email)'}</dd></div>
+      </dl>
+      <p><a class="link-inline" href={href(lang, '/docs/api')}>{pt ? 'Documentação da API →' : 'API docs →'}</a></p>
+    </div>
+  </section>
+</Base>
+<style>
+  .dev { display: grid; gap: var(--space-7); }
+  .group { display: grid; gap: var(--space-4); }
+  .group h2 { font-size: var(--step-3); }
+  dl { margin: 0; border-top: 1px solid var(--line); }
+  dl div { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--space-5); padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+  dt { font-size: 0.82rem; color: var(--accent); word-break: break-word; }
+  dt a:hover { text-decoration: underline; }
+  dd { margin: 0; color: var(--fg-2); }
+  pre { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--space-5); overflow-x: auto; font-size: 0.78rem; color: var(--fg-2); margin: 0; }
+  @media (max-width: 700px) { dl div { grid-template-columns: 1fr; gap: 0.2rem; } }
+</style>

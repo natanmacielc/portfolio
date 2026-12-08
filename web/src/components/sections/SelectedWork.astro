@@ -1,0 +1,59 @@
+---
+import CardAscii from '../fx/CardAscii.svelte';
+import { getWork } from '../../lib/content';
+import { href, t, type Locale } from '../../i18n/utils';
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const featured = (await getWork(lang)).filter((w) => w.data.featured).slice(0, 3);
+const catKey = { client: 'work.client', 'open-source': 'work.open-source', personal: 'work.personal' } as const;
+---
+
+<section id="selected-work" class="section-y section-y--tight">
+  <div class="container">
+    <header class="section-header section-header--left">
+      <span class="kicker" data-reveal="fade">02 / {t(lang, 'work.title')}</span>
+      <h2 class="section-header__title" data-split>{t(lang, 'work.title')}</h2>
+    </header>
+    <div class="work-list" data-reveal-group>
+      {featured.map((w, i) => (
+        <a href={href(lang, `/work/${w.slug}`)} class="work-row" data-reveal-item>
+          <span class="num">{String(i + 1).padStart(2, '0')}</span>
+          <div class="work-row__main">
+            <span class="work-row__cat mono">{t(lang, catKey[w.data.category])} · {w.data.org}</span>
+            <h3><CardAscii client:visible text={w.data.title} /></h3>
+            <p>{w.data.summary}</p>
+            <span class="link-inline">{t(lang, 'work.read')}</span>
+          </div>
+          <div class="work-row__metric">
+            {w.data.metrics[0] && (<><strong>{w.data.metrics[0].value}</strong><span>{w.data.metrics[0].label}</span></>)}
+          </div>
+        </a>
+      ))}
+    </div>
+    <a href={href(lang, '/portfolio')} class="link-inline archive" data-reveal="fade">{t(lang, 'work.all')}</a>
+  </div>
+</section>
+
+<style>
+  .work-list { border-top: 1px solid var(--line); }
+  .work-row {
+    display: grid; grid-template-columns: 3rem 1fr minmax(180px, 260px); gap: var(--space-6); align-items: start;
+    padding: var(--space-6) var(--space-3); border-bottom: 1px solid var(--line); position: relative;
+    transition: background 0.4s var(--ease-out);
+  }
+  .work-row::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%); opacity: 0; transition: opacity 0.4s; pointer-events: none; }
+  .work-row:hover::before { opacity: 1; }
+  .work-row__main { display: grid; gap: 0.6rem; }
+  .work-row__cat { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+  .work-row h3 { font-size: var(--step-3); transition: color 0.3s, transform 0.5s var(--ease-out); }
+  .work-row:hover h3 { color: var(--accent); transform: translateX(6px); }
+  .work-row p { color: var(--fg-2); max-width: 62ch; }
+  .work-row__metric { display: grid; text-align: right; }
+  .work-row__metric strong { font-family: var(--font-display); font-size: var(--step-4); line-height: 1; letter-spacing: -0.03em; }
+  .work-row__metric span { color: var(--muted); font-size: 0.85rem; }
+  .archive { display: inline-block; margin-top: var(--space-6); }
+  @media (max-width: 760px) {
+    .work-row { grid-template-columns: 1fr; gap: var(--space-4); }
+    .work-row__metric { text-align: left; }
+  }
+</style>

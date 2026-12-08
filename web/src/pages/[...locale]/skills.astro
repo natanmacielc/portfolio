@@ -1,0 +1,32 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/layout/PageHero.astro';
+import SkillsFilter from '../../components/widgets/SkillsFilter.svelte';
+import { skills, SITE } from '../../lib/site';
+import { localeParams, localeFromParam, href, l } from '../../i18n/utils';
+export const getStaticPaths = localeParams;
+const lang = localeFromParam(Astro.params.locale);
+const pt = lang === 'pt';
+const groups = pt
+  ? { messaging: 'Mensageria', modernization: 'Modernização', reliability: 'Confiabilidade', platform: 'Plataforma', ai: 'IA', systems: 'Sistemas' }
+  : { messaging: 'Messaging', modernization: 'Modernization', reliability: 'Reliability', platform: 'Platform', ai: 'AI', systems: 'Systems' };
+const items = skills.map((s) => ({ slug: s.slug, group: s.group, status: s.status, title: l(s.title, lang), summary: l(s.summary, lang), contract: l(s.contract, lang), evidence: l(s.evidence, lang), proof: href(lang, s.proof) }));
+const labels = pt
+  ? { filter: 'Filtrar', all: 'Todos', search: 'Buscar playbook…', showing: 'Mostrando', contract: 'Contrato', evidence: 'Evidência', proof: 'ver a prova' }
+  : { filter: 'Filter', all: 'All', search: 'Search playbooks…', showing: 'Showing', contract: 'Contract', evidence: 'Evidence', proof: 'see the proof' };
+---
+<Base lang={lang} title="Playbooks" description={pt ? 'Métodos de engenharia que uso em produção, cada um com contrato e evidência.' : 'Engineering methods I use in production, each with a contract and evidence.'}>
+  <PageHero kicker={pt ? '02 / Playbooks de engenharia' : '02 / Engineering playbooks'} title={pt ? 'Métodos que uso para entregar sistemas corretos' : 'Methods I use to ship correct systems'} lede={pt ? 'Cada playbook descreve uma tarefa recorrente, o que entra, o que sai e onde eu já provei que funciona.' : 'Each playbook describes a recurring task, what goes in, what comes out, and where I have proven it works.'}>
+    <aside class="agent-banner" data-reveal>
+      <p class="kicker">AGENT-READY · HUMANS WELCOME</p>
+      <p><strong>{pt ? 'Este portfólio também é uma interface para agentes.' : 'This portfolio is also an interface for agents.'}</strong> {pt ? 'Conecte via MCP para que um agente avalie evidências, serviços e disponibilidade sem interpretar a interface visual.' : 'Connect over MCP so an agent can evaluate evidence, services, and availability without interpreting the visual interface.'}</p>
+      <div class="chips"><a class="chip chip--accent" href={href(lang, '/connect')}>MCP</a><a class="chip" href="/.well-known/agent-skills/index.json">Agent Skills</a><a class="chip" href="/openapi.json">OpenAPI</a><a class="chip" href={SITE.mcpUrl}>/api/mcp ↗</a></div>
+    </aside>
+  </PageHero>
+  <section class="container" style="padding-bottom: var(--space-9)">
+    <SkillsFilter client:load skills={items} groups={groups} labels={labels} />
+  </section>
+</Base>
+<style>
+  .agent-banner { margin-top: var(--space-7); padding: var(--space-5); border: 1px dashed var(--line-2); border-radius: var(--radius); display: grid; gap: var(--space-3); max-width: 760px; color: var(--fg-2); }
+</style>

@@ -1,0 +1,20 @@
+---
+title: "From 2M to 200M: idempotency is the feature"
+description: Lessons from scaling an automatic debit platform 100x on Kafka and SQS — why at-least-once delivery makes idempotency the actual product, and the patterns that kept settlement correct.
+date: 2026-12-01
+tags: [kafka, distributed-systems, payments, idempotency]
+---
+
+When an automatic debit platform grows from a 2M-transaction pilot to 200M+ debits a month, the interesting failures aren't crashes. They're duplicates: a consumer that processed a message, failed before committing its offset, and processed it again.
+
+Kafka and SQS both give you at-least-once delivery. For money, that means **idempotency isn't a nice-to-have, it's the feature.**
+
+## The patterns that held up
+
+1. **A business idempotency key, not a message ID.** Message IDs change on republish; the debit's business identity doesn't. Dedup on what the customer would recognize as "the same charge".
+2. **Record the effect and the key atomically.** If they're written separately, there is always a window where one exists without the other.
+3. **Backpressure before retries.** Retrying into a saturated dependency turns a slowdown into an outage. Slow the consumer first, then retry with a bounded, jittered budget, then dead-letter with context.
+4. **Partition for ordering only where it matters.** Per-account ordering, parallel everything else — which is where Java 25's lightweight concurrency pays off.
+5. **Make discrepancies queryable.** Every settlement event landed somewhere we could query with Athena, so "why does this account look wrong?" was a SQL query, not an incident.
+
+The same pattern, in miniature, protects this site's [hire API](/developers): send an `Idempotency-Key` header and a retried submission returns the original response instead of a second email.

@@ -1,0 +1,51 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { localeParams, localeFromParam } from '../../../i18n/utils';
+export const getStaticPaths = localeParams;
+const lang = localeFromParam(Astro.params.locale);
+// This page alone relaxes the site CSP (astro.config.mjs): Scalar comes from jsDelivr (pinned + SRI, below) and injects
+// its own <style> elements at runtime, which no build-time hash can cover. Scripts stay hash-only.
+Astro.csp?.insertScriptResource({ resource: "'self'", kind: 'element' });
+Astro.csp?.insertScriptResource({ resource: 'https://cdn.jsdelivr.net', kind: 'element' });
+Astro.csp?.insertStyleResource({ resource: "'self'", kind: 'element' });
+Astro.csp?.insertStyleResource({ resource: "'unsafe-inline'", kind: 'element' });
+---
+<Base lang={lang} title="API Docs" description="OpenAPI 3.1 reference for the portfolio API." path="/docs/api">
+  <section class="api container">
+    <div id="api-reference" data-url="/openapi.json"></div>
+  </section>
+  <!-- Bundled by Astro (not is:inline), so the page CSP covers it; astro:page-load also runs it after client-side navigation. -->
+  <script>
+    function mountApiReference() {
+      // Matrix palette for Scalar; its own upsell chrome (Ask AI, Deploy, Generate SDK) is switched off.
+      var vars = '--scalar-color-accent:#00ff41;--scalar-background-1:rgba(0,0,0,.55);--scalar-background-2:rgba(0,255,65,.045);' +
+        '--scalar-background-3:rgba(0,255,65,.08);--scalar-background-accent:rgba(0,255,65,.12);--scalar-border-color:rgba(134,239,172,.14);' +
+        '--scalar-color-1:#f2f7f1;--scalar-color-2:rgba(242,247,241,.72);--scalar-color-3:rgba(242,247,241,.5);' +
+        '--scalar-color-green:#00ff41;--scalar-color-blue:#67e8f9;--scalar-color-orange:#4ade80;--scalar-color-yellow:#bef264;' +
+        "--scalar-font:'Inter Tight Variable',system-ui,sans-serif;--scalar-font-code:'JetBrains Mono Variable',ui-monospace,monospace;--scalar-radius:10px;--scalar-radius-lg:16px;";
+      var config = {
+        theme: 'none', darkMode: true, hideDarkModeToggle: true, forceDarkModeState: 'dark',
+        showDeveloperTools: 'never', hideClientButton: true, agent: { disabled: true }, mcp: { disabled: true },
+        // No third-party fonts or request proxy: the page only talks to this origin and the pinned script's CDN.
+        withDefaultFonts: false, proxyUrl: '',
+        customCss: ':root,.dark-mode,.light-mode{' + vars + '}.scalar-app .sidebar{--scalar-sidebar-background-1:transparent}',
+      };
+      var el = document.getElementById('api-reference');
+      if (!el || el.dataset.loaded) return;
+      el.dataset.configuration = JSON.stringify(config);
+      el.dataset.loaded = '1';
+      // Pinned and checked with Subresource Integrity: an unpinned URL would run whatever the package's next
+      // release contains, on this origin. To upgrade, change the version and the hash together:
+      //   curl -s <url> | openssl dgst -sha384 -binary | openssl base64 -A
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.87.1/dist/browser/standalone.js';
+      s.integrity = 'sha384-YfnkC9iq1snsT68j3AW/rvMG5aX/CARjtg3Tou/l5rhf1PlV3S0vObPxeocU4ksK';
+      s.crossOrigin = 'anonymous';
+      document.body.appendChild(s);
+    }
+    document.addEventListener('astro:page-load', mountApiReference);
+  </script>
+</Base>
+<style>
+  .api { padding-top: calc(var(--header-h) + var(--band-h) + var(--space-6)); padding-bottom: var(--space-9); min-height: 80vh; }
+</style>

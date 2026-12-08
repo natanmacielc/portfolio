@@ -1,0 +1,68 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/layout/PageHero.astro';
+import Demo from '../../components/demos/Demo.svelte';
+import { SITE } from '../../lib/site';
+import { localeParams, localeFromParam } from '../../i18n/utils';
+export const getStaticPaths = localeParams;
+const lang = localeFromParam(Astro.params.locale);
+const pt = lang === 'pt';
+type Kind = 'partitions' | 'backpressure' | 'idempotency' | 'hashring' | 'breaker';
+const demos: { kind: Kind; name: string; date: string; en: string; pt: string; prompt: string }[] = [
+  { kind: 'idempotency', name: 'idempotent-consumer-01', date: '2026-12-01',
+    en: 'At-least-once delivery means lost acks come back as retries (blue). With dedup on a business key, retries are blocked at the gate; click to turn dedup off and watch double charges accumulate.',
+    pt: 'Entrega at-least-once significa que acks perdidos voltam como retries (azul). Com deduplicação por chave de negócio, os retries são barrados no gate; clique para desligar a deduplicação e veja as cobranças duplicadas se acumularem.',
+    prompt: 'Canvas sim: messages travel left→right; 25% of acks are lost and the same message id is redelivered. A gate keeps a Set of seen ids; when dedup is on, a seen id is dropped. Count charges, double charges, and blocked duplicates. Click toggles dedup.' },
+  { kind: 'partitions', name: 'kafka-partitions-02', date: '2026-12-02',
+    en: 'Keyed messages hash to one of six partitions, so the same key is always ordered. Click to add consumers to the group and watch the partitions rebalance and lag drain.',
+    pt: 'Mensagens com chave caem sempre na mesma de seis partições, então a mesma chave fica ordenada. Clique para adicionar consumidores ao grupo e veja o rebalanceamento e o lag diminuírem.',
+    prompt: 'Six partition lanes; producer emits messages with key k → partition k % 6. Consumer i owns partitions where p % consumers == i; throughput per lane scales with 1/(partitions per consumer). Click cycles consumer count 1..6. Show total lag.' },
+  { kind: 'backpressure', name: 'backpressure-03', date: '2026-12-03',
+    en: 'A bounded queue between a bursty producer and a steady consumer. Move the pointer up to push more load; click to switch between backpressure (producer slows) and drop-on-overflow.',
+    pt: 'Uma fila limitada entre um produtor com picos e um consumidor estável. Mova o ponteiro para cima para aumentar a carga; clique para alternar entre backpressure (produtor desacelera) e descarte no overflow.',
+    prompt: 'Queue with capacity 40, consumer at 22/s, producer rate from pointer height (0–60/s). With backpressure the producer is clamped to consumer rate when full; without it, overflow is counted as dropped. Draw particles in and out.' },
+  { kind: 'hashring', name: 'consistent-hashing-04', date: '2026-12-04',
+    en: 'Sixty keys on a consistent-hash ring. Click to add a node: only the keys between the new node and its predecessor move — roughly 1/n — instead of reshuffling everything.',
+    pt: 'Sessenta chaves em um anel de hash consistente. Clique para adicionar um nó: só as chaves entre o novo nó e o anterior se movem — cerca de 1/n — em vez de reembaralhar tudo.',
+    prompt: 'Ring with node positions in [0,1); each key is owned by the first node clockwise. On click add a random node (reset to 3 after 7) and count keys whose owner changed. Colour keys by owner.' },
+  { kind: 'breaker', name: 'circuit-breaker-05', date: '2026-12-05',
+    en: 'Requests flow through a circuit breaker to a flaky service. Move the pointer right to raise the failure rate: after five failures the breaker opens, waits, then half-opens to probe.',
+    pt: 'Requisições passam por um circuit breaker até um serviço instável. Mova o ponteiro para a direita para aumentar a taxa de falha: após cinco falhas o breaker abre, espera e depois fica semiaberto para testar.',
+    prompt: 'State machine closed → open (after 5 consecutive-ish failures) → half-open (after 3s) → closed on success / open on failure. Requests are blocked while open. Failure rate from pointer x.' },
+];
+---
+<Base lang={lang} title="Demos" description={pt ? 'Simulações interativas de sistemas distribuídos: idempotência, partições Kafka, backpressure, hash consistente e circuit breaker.' : 'Interactive distributed-systems simulations: idempotency, Kafka partitions, backpressure, consistent hashing, and circuit breakers.'}>
+  <PageHero kicker="Demos" title={pt ? 'Sistemas distribuídos, ao vivo' : 'Distributed systems, live'} lede={pt ? 'Pequenas simulações dos padrões que uso em produção. Clique e mova o ponteiro dentro de cada uma.' : 'Small simulations of the patterns I use in production. Click and move the pointer inside each one.'} />
+  <section class="container" style="padding-bottom: var(--space-9)">
+    <ol class="demos">
+      {demos.map((d, i) => (
+        <li class="demo-item" data-reveal-item>
+          <div class="demo-item__meta">
+            <span class="num">{String(i + 1).padStart(3, '0')}</span>
+            <h2 class="mono">{d.name}</h2>
+            <time class="mono muted">{d.date}</time>
+            <p>{pt ? d.pt : d.en}</p>
+            <div class="links mono">
+              <a class="link-inline" href={`${SITE.repo}/blob/main/web/src/components/demos/Demo.svelte`} target="_blank" rel="noopener">&lt;/&gt; {pt ? 'código' : 'source'}</a>
+              <details><summary class="link-inline">✦ prompt</summary><p class="prompt">{d.prompt}</p></details>
+            </div>
+          </div>
+          <Demo client:visible kind={d.kind} hint={pt ? d.pt : d.en} />
+        </li>
+      ))}
+    </ol>
+  </section>
+</Base>
+<style>
+  .demos { list-style: none; display: grid; gap: var(--space-8); }
+  .demo-item { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: var(--space-7); align-items: start; padding-top: var(--space-6); border-top: 1px solid var(--line); }
+  .demo-item__meta { display: grid; gap: var(--space-3); }
+  .demo-item h2 { font-size: var(--step-1); font-weight: 500; color: var(--accent); }
+  time { font-size: 0.75rem; }
+  .demo-item p { color: var(--fg-2); }
+  .links { display: flex; gap: 1.4rem; align-items: start; flex-wrap: wrap; }
+  summary { cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  .prompt { margin-top: 0.6rem; font-size: 0.78rem; color: var(--fg-2); border-left: 2px solid var(--accent); padding-left: 0.8rem; }
+  @media (max-width: 900px) { .demo-item { grid-template-columns: 1fr; } }
+</style>

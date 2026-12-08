@@ -1,0 +1,42 @@
+---
+title: Building a public MCP server with Spring AI
+description: How the MCP server behind this portfolio is built in Java 25 with Spring AI — annotated tools, stateless Streamable HTTP on AWS Lambda, and rate limits — and what I'd do differently in a regulated environment.
+date: 2026-12-05
+tags: [java, spring-ai, mcp, backend]
+---
+
+Most MCP examples are TypeScript or Python. I spend my days in Java, and so do the platforms I'd most like to see expose tools to agents — banks, insurers, payment processors. So the server behind this site is Spring Boot on Java 25 with Spring AI.
+
+## Tools are just annotated methods
+
+Spring AI scans beans for `@McpTool` methods and turns their signatures into JSON Schema. A tool is a method:
+
+```java
+@McpTool(name = "check_availability",
+         description = "Current availability for full-time roles and contracts.",
+         annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false,
+                                               idempotentHint = true, openWorldHint = false))
+public String checkAvailability(@McpToolParam(description = "'en' or 'pt'", required = false) String lang) {
+    log.info("mcp_call tool=check_availability");
+    return json(content.availability(Lang.of(lang)));
+}
+```
+
+One gotcha: in Spring AI 2.1, `destructiveHint` and `openWorldHint` default to `true`, so a read-only tool has to say otherwise explicitly.
+
+The side-effecting tool, `book_intro`, reuses the same `HireService` as the REST endpoint, so both paths share validation, rate limits, and the mailer.
+
+## Transport: Streamable HTTP
+
+The server runs in stateless Streamable HTTP mode (`spring.ai.mcp.server.protocol=STATELESS`) on a normal Spring MVC stack. Stateless means no MCP sessions, so any instance can answer any request — which is what lets it run on AWS Lambda (Java 25, SnapStart, Lambda Web Adapter) for free. CloudFront routes `/api/*` to the function, so the public URL lives on the site's own domain.
+
+## Production habits that carry over
+
+- **Rate limits** in two layers: a WAF rate-based rule at CloudFront for the hard limit, and Bucket4j per instance, advertised with the IETF `RateLimit` and `RateLimit-Policy` headers.
+- **Typed errors** using RFC 9457 `ProblemDetail`.
+- **Idempotency without a database**: `book_intro` derives its key from the brief and hands it to the email provider, which delivers a repeated key once.
+- **Usage in logs**: each tool call writes one structured log line, read in CloudWatch Logs Insights.
+
+## In a regulated environment
+
+A public portfolio can skip auth. A bank can't. The same structure works behind OAuth 2.1 with per-tool scopes, audit logs for every tool call, and human confirmation enforced server-side for anything that moves money, not just suggested in a description.

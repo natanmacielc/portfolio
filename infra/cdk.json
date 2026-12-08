@@ -1,0 +1,15 @@
+{
+  "app": "npx tsx bin/nimbos.ts",
+  "context": {
+    "domain": "nimbos.solutions",
+    "region": "sa-east-1",
+    "ssmPath": "/nimbos/api/",
+    "apiMemoryMb": 1024,
+    "webAdapterLayerVersion": 30,
+    "askEnabled": false,
+    "apiInvocationsPer5Min": 1500,
+    "apiInvocationsPerHour": 5000,
+    "@aws-cdk/aws-lambda:recognizeLayerVersion": true,
+    "@aws-cdk/core:defaultCrossStackReferences": "strong"
+  }
+}

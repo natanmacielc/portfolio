@@ -1,0 +1,33 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/layout/PageHero.astro';
+import { SITE } from '../../lib/site';
+import { localeParams, localeFromParam } from '../../i18n/utils';
+export const getStaticPaths = localeParams;
+const lang = localeFromParam(Astro.params.locale);
+const pt = lang === 'pt';
+---
+<Base lang={lang} title={pt ? 'Privacidade' : 'Privacy'} description={pt ? 'O que este site coleta e por quê.' : 'What this site collects and why.'}>
+  <PageHero kicker={pt ? 'Privacidade' : 'Privacy'} title={pt ? 'Sem rastreamento' : 'No tracking'} />
+  <section class="container prose" style="padding-bottom: var(--space-9)">
+    {pt ? (<>
+      <p>Este site <strong>não tem banco de dados</strong> nem cookies de rastreamento. Cada chamada à API grava uma linha de log técnica (por exemplo, o nome da tool MCP chamada e o tempo de resposta), sem IP nem identificador pessoal, mantida por 14 dias no AWS CloudWatch.</p>
+      <p><strong>Formulário de contato e book_intro:</strong> o nome, contato e mensagem que você envia são entregues no meu e-mail e não são usados para outra finalidade. A chave de idempotência é guardada por 24 horas pelo provedor de e-mail (Resend) para evitar envios duplicados.</p>
+      <p><strong>Newsletter:</strong> seu e-mail fica na lista do Resend e é usado apenas para enviar as notas de campo. Responda a qualquer envio para sair.</p>
+      <p><strong>Rate limiting:</strong> um hash do IP é mantido em memória por alguns minutos, e o firewall da AWS (WAF) conta requisições por IP em janelas de 5 minutos, para limitar abusos.</p>
+      <p><strong>Analytics:</strong> apenas os relatórios agregados do Amazon CloudFront, sem script nem cookies.</p>
+      <p>Dúvidas ou pedidos de remoção: <a href={SITE.socials.email}>{SITE.email}</a>. Base legal: LGPD (Lei 13.709/2018).</p>
+      <h2>Créditos de logos</h2>
+      <p>Os logos de empresas são marcas de seus titulares, exibidos apenas para identificar empregadores e clientes anteriores, e vêm do Wikimedia Commons (<a href="/art/logos/SOURCES.md">lista de fontes</a>). Emblema da Tokio Marine: <a href="https://commons.wikimedia.org/wiki/File:Tokio_Marine_%26_Nichido_Fire_Insurance.svg">Tokio Marine &amp; Nichido Fire Insurance</a>, por 東京海上日動火災保険株式会社, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, recortado e recolorido.</p>
+    </>) : (<>
+      <p>This site has <strong>no database</strong> and no tracking cookies. Each API call writes one technical log line (for example, which MCP tool was called and how long it took), with no IP address or personal identifier, kept for 14 days in AWS CloudWatch.</p>
+      <p><strong>Contact form and book_intro:</strong> the name, contact, and message you send are delivered to my inbox and not used for anything else. The idempotency key is kept for 24 hours by the email provider (Resend) to prevent duplicate sends.</p>
+      <p><strong>Newsletter:</strong> your email is kept in the Resend audience and used only to send field notes. Reply to any issue to unsubscribe.</p>
+      <p><strong>Rate limiting:</strong> a hash of your IP is held in memory for a few minutes, and AWS's firewall (WAF) counts requests per IP over 5-minute windows, to limit abuse.</p>
+      <p><strong>Analytics:</strong> only Amazon CloudFront's aggregate reports, with no script and no cookies.</p>
+      <p>Questions or deletion requests: <a href={SITE.socials.email}>{SITE.email}</a>. Legal basis: Brazil's LGPD (Law 13.709/2018).</p>
+      <h2>Logo credits</h2>
+      <p>Company logos are trademarks of their owners, shown only to identify past employers and clients, and come from Wikimedia Commons (<a href="/art/logos/SOURCES.md">source list</a>). Tokio Marine emblem: <a href="https://commons.wikimedia.org/wiki/File:Tokio_Marine_%26_Nichido_Fire_Insurance.svg">Tokio Marine &amp; Nichido Fire Insurance</a>, by 東京海上日動火災保険株式会社, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, cropped and recoloured.</p>
+    </>)}
+  </section>
+</Base>

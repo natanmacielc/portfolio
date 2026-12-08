@@ -1,0 +1,62 @@
+spring:
+  application.name: portfolio-api
+  threads.virtual.enabled: true
+  mvc.problemdetails.enabled: true
+  # Outbound calls (GitHub, Resend) run inside visitor requests: never wait on them indefinitely.
+  http.clients:
+    connect-timeout: 3s
+    read-timeout: 10s
+  ai.mcp.server:
+    name: solutions.nimbos.portfolio
+    version: 1.0.0
+    type: SYNC
+    # Stateless: no MCP sessions, so any Lambda instance can answer any request.
+    protocol: STATELESS
+    instructions: >-
+      Public portfolio of Natan Cavalcanti, senior backend engineer (Java, Spring Boot, Kafka, AWS, payments).
+      Use get_resume for experience questions and check_availability before proposing work. book_intro emails a real
+      person: confirm the exact name, contact, and brief with the user before calling it.
+    streamable-http.mcp-endpoint: /api/mcp
+    capabilities: { tool: true, resource: true, prompt: true, completion: false }
+
+app:
+  site-url: ${SITE_URL:https://nimbos.solutions}
+  # Shared with CloudFront (X-Origin-Verify) and the root of every HMAC key (see Keys). Blank locally: no origin check.
+  secret: ${APP_SECRET:}
+  # The previous APP_SECRET, accepted too while a rotation propagates to CloudFront (see infra/README.md).
+  secret-previous: ${APP_SECRET_PREVIOUS:}
+  # No default: a personal address doesn't belong in a public repository. Unset locally, mail is only logged.
+  owner-email: ${OWNER_EMAIL:}
+  resend:
+    api-key: ${RESEND_API_KEY:}
+    from: ${RESEND_FROM:Portfolio <hello@nimbos.solutions>}
+    audience-id: ${RESEND_AUDIENCE_ID:}
+  github:
+    login: ${GITHUB_LOGIN:natanmacielc}
+    token: ${GITHUB_TOKEN:}
+  # The OAuth shim auto-approves, so it may only redirect to MCP clients' own callback hosts (and loopback).
+  oauth:
+    redirect-hosts: ${OAUTH_REDIRECT_HOSTS:claude.ai,claude.com,chatgpt.com,vscode.dev,insiders.vscode.dev}
+  # Per-instance ceilings shared by all clients, on top of each client's own bucket (RateLimitFilter).
+  limits:
+    writes-per-hour: ${LIMIT_WRITES_PER_HOUR:20}
+    asks-per-hour: ${LIMIT_ASKS_PER_HOUR:60}
+    registrations-per-hour: ${LIMIT_REGISTRATIONS_PER_HOUR:30}
+  # Ask Natan (live answers on the Claude API). OFF unless ASK_ENABLED=true: phase 1 ships without it.
+  ask:
+    enabled: ${ASK_ENABLED:false}
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${ASK_MODEL:claude-haiku-5-5}
+    # Answers are 2-5 sentences; a low ceiling bounds what one request can cost.
+    max-tokens: ${ASK_MAX_TOKENS:1024}
+    top-k: ${ASK_TOP_K:6}
+    pricing: { input: 0.10, output: 0.50, cache-read: 0.01, cache-write: 0.125 }
+
+springdoc:
+  api-docs.path: /openapi.json
+  paths-to-match: /api/**
+  default-produces-media-type: application/json
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful

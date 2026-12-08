@@ -1,0 +1,94 @@
+---
+import { MCP_TOOLS, aiWork, resume } from '../../lib/site';
+import { href, l, type Locale } from '../../i18n/utils';
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const pt = lang === 'pt';
+const r = resume(lang);
+// Only facts that are true today: daily AI tooling, the live MCP server, the agent-ready site, and confirmed work entries.
+const cards = [
+  {
+    tag: pt ? 'todo dia' : 'daily',
+    title: pt ? 'Fluxo AI-native' : 'AI-native workflow',
+    body: pt
+      ? 'Assistentes de código de IA fazem parte do meu trabalho de engenharia todos os dias, com revisão humana em tudo que vai para produção.'
+      : 'AI coding assistants are part of my engineering work every day, with human review on everything that ships.',
+    chips: r.skills.ai_tools,
+    link: href(lang, '/ai'),
+    cta: pt ? 'Como eu uso IA' : 'How I use AI',
+  },
+  {
+    tag: pt ? 'no ar' : 'live',
+    title: pt ? 'Servidor MCP em Spring AI' : 'Spring AI MCP server',
+    body: pt
+      ? `Este site expõe ${MCP_TOOLS.length} ferramentas via Model Context Protocol (Streamable HTTP). Conecte Claude, Cursor ou qualquer cliente MCP e pergunte sobre mim.`
+      : `This site exposes ${MCP_TOOLS.length} tools over the Model Context Protocol (Streamable HTTP). Connect Claude, Cursor or any MCP client and ask about me.`,
+    chips: ['Java 25', 'Spring AI', 'MCP', 'AWS Lambda'],
+    link: href(lang, '/connect'),
+    cta: pt ? 'Conectar' : 'Connect',
+  },
+  {
+    tag: pt ? 'no ar' : 'live',
+    title: pt ? 'Portfólio pronto para agentes' : 'Agent-ready portfolio',
+    body: pt
+      ? 'Cada página de conteúdo tem um gêmeo em Markdown, mais llms.txt, AGENTS.md e um catálogo de API, para que agentes leiam este site tão bem quanto pessoas.'
+      : 'Every content page has a Markdown twin, plus llms.txt, AGENTS.md and an API catalog, so agents read this site as well as people do.',
+    chips: ['llms.txt', 'Markdown twins', 'OpenAPI 3.1'],
+    link: href(lang, '/agents'),
+    cta: pt ? 'Para agentes' : 'For agents',
+  },
+];
+---
+
+<section class="aifirst section-y section-y--tight" aria-labelledby="home-ai-title">
+  <div class="container">
+    <header class="section-header section-header--left">
+      <span class="kicker" data-reveal="fade">01 / {pt ? 'IA' : 'AI'}</span>
+      <h2 id="home-ai-title" class="section-header__title" data-split>{pt ? 'IA é como eu construo — e o que eu construo' : 'AI is how I build — and what I build'}</h2>
+      <p class="section-header__body" data-reveal>
+        {pt
+          ? 'Backends que agentes conseguem usar com segurança, feitos com ferramentas de IA no dia a dia e a mesma disciplina de produção de sistemas bancários.'
+          : 'Backends that agents can use safely, built with AI tools every day and the same production discipline as banking systems.'}
+      </p>
+    </header>
+    <div class="aifirst__grid" data-reveal-group>
+      {cards.map((c) => (
+        <a href={c.link} class="card aifirst__card" data-reveal-item>
+          <span class="aifirst__tag mono"><i class="pulse-dot"></i>{c.tag}</span>
+          <h3>{c.title}</h3>
+          <p>{c.body}</p>
+          <div class="chips">{c.chips.map((x) => <span class="chip">{x}</span>)}</div>
+          <span class="term-link">{c.cta}</span>
+        </a>
+      ))}
+    </div>
+    {aiWork.length > 0 && (
+      <div class="aifirst__work" data-reveal>
+        <p class="kicker">{pt ? 'IA no trabalho' : 'AI at work'}</p>
+        <ul>
+          {aiWork.map((e) => (
+            <li>
+              <span class="mono muted">{l(e.category, lang)}{e.org ? ` · ${e.org}` : ''}</span>
+              <strong>{l(e.title, lang)}</strong>
+              <p>{l(e.summary, lang)}</p>
+              {l(e.metric, lang) && <span class="chip">{l(e.metric, lang)}</span>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </div>
+</section>
+
+<style>
+  .aifirst__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-4); }
+  .aifirst__card { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-5); }
+  .aifirst__card h3 { font-size: var(--step-2); }
+  .aifirst__card p { color: var(--fg-2); }
+  .aifirst__card .term-link { margin-top: var(--space-2); justify-self: start; }
+  .aifirst__tag { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+  .aifirst__work { margin-top: var(--space-7); }
+  .aifirst__work ul { list-style: none; padding: 0; margin-top: var(--space-4); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-4); }
+  .aifirst__work li { display: grid; gap: var(--space-2); padding: var(--space-4) 0; border-top: 1px solid var(--line); }
+  .aifirst__work p { color: var(--fg-2); }
+</style>

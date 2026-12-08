@@ -1,0 +1,48 @@
+---
+import { render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import DitherCover from '../../../components/fx/DitherCover.svelte';
+import { getPosts } from '../../../lib/content';
+import { articleGraph } from '../../../lib/seo';
+import { SITE } from '../../../lib/site';
+import { href, formatDate, type Locale } from '../../../i18n/utils';
+
+export async function getStaticPaths() {
+  const out = [];
+  for (const lang of ['en', 'pt'] as Locale[]) {
+    for (const p of await getPosts(lang)) out.push({ params: { locale: lang === 'pt' ? 'pt' : undefined, slug: p.slug }, props: { lang, post: p } });
+  }
+  return out;
+}
+const { lang, post } = Astro.props;
+const pt = lang === 'pt';
+const { Content } = await render(post);
+const url = SITE.url + href(lang, `/blog/${post.slug}`);
+---
+<Base lang={lang} title={post.data.title} description={post.data.description} path={`/blog/${post.slug}`} ogType="article"
+  jsonLd={[articleGraph({ title: post.data.title, description: post.data.description, url, date: post.data.date, lang, tags: post.data.tags })]}>
+  <article class="post">
+    <header class="page-hero container post__head">
+      <a class="link-inline" href={href(lang, '/blog')}>← blog</a>
+      <h1 data-split>{post.data.title}</h1>
+      <p class="lede" data-reveal>{post.data.description}</p>
+      <div class="post__meta mono" data-reveal="fade">
+        <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date, lang)}</time>
+        <span>{post.minutes} min</span>
+        <span>{post.data.tags.map((t) => `#${t}`).join(' ')}</span>
+      </div>
+    </header>
+    <div class="container"><div class="post__cover" data-reveal="clip"><DitherCover client:visible seed={post.slug} pixel={4} /></div></div>
+    <div class="container"><div class="prose post__body"><Content /></div></div>
+    <footer class="container post__foot">
+      <p class="mono muted">{pt ? 'Escrito por' : 'Written by'} {SITE.name} · <a class="underline" href={href(lang, '/contact')}>{pt ? 'fale comigo' : 'get in touch'}</a> · <a class="underline" href={`${href(lang, `/blog/${post.slug}`)}.md`}>markdown</a></p>
+    </footer>
+  </article>
+</Base>
+<style>
+  .post__head h1 { font-size: var(--step-4); max-width: 22ch; margin-top: var(--space-5); }
+  .post__meta { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; align-items: center; margin-top: var(--space-5); font-size: 0.78rem; color: var(--muted); }
+  .post__cover { aspect-ratio: 21 / 8; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); margin-bottom: var(--space-7); }
+  .post__body { margin-inline: auto; }
+  .post__foot { padding-block: var(--space-8) var(--space-9); font-size: 0.8rem; max-width: 70ch; }
+</style>

@@ -1,0 +1,145 @@
+---
+import Base from '../../layouts/Base.astro';
+import VoxelIcon from '../../components/fx/VoxelIcon.svelte';
+import HeroStats from '../../components/fx/HeroStats.svelte';
+import CardAscii from '../../components/fx/CardAscii.svelte';
+import AsciiField from '../../components/fx/AsciiField.svelte';
+import { localeParams, localeFromParam, href, l } from '../../i18n/utils';
+import { aiWork, resume } from '../../lib/site';
+export const getStaticPaths = localeParams;
+const lang = localeFromParam(Astro.params.locale);
+const pt = lang === 'pt';
+const tools = resume(lang).skills.ai_tools;
+
+const pillars = pt ? [
+  { glyph: '&&', title: 'Servidores MCP em Java', body: 'Tools tipadas, resources e prompts com Spring AI sobre Streamable HTTP, com annotations honestas, rate limit e confirmação humana para efeitos colaterais.', proof: 'o servidor MCP público deste site, em /api/mcp, com manifesto pronto para o MCP Registry oficial' },
+  { glyph: '∴', title: 'Agentes sobre sistemas orientados a eventos', body: 'Agentes só são úteis com dados confiáveis. Idempotência, replay e trilhas de auditoria são o que tornam seguro deixar um agente agir sobre um fluxo financeiro.', proof: 'mais de 200M de débitos mensais liquidados corretamente no Itaú' },
+  { glyph: '{}', title: 'RAG e bancos vetoriais', body: 'Pipelines de recuperação com embeddings, chunking e avaliação — em estudo na pós-graduação; pgvector é o próximo passo.', proof: 'pós-graduação em Engenharia Java Aplicada (UNIPDS) — RAG, bancos vetoriais e MCP no currículo' },
+  { glyph: '>_', title: 'Superfícies legíveis por agentes', body: 'llms.txt, versões Markdown de cada página, catálogo de APIs RFC 9727, OpenAPI 3.1 e WebMCP para que agentes não precisem raspar HTML.', proof: '10+ superfícies legíveis por máquinas neste site' },
+] : [
+  { glyph: '&&', title: 'MCP servers in Java', body: 'Typed tools, resources, and prompts with Spring AI over Streamable HTTP — with honest annotations, rate limits, and human confirmation for side effects.', proof: "this site's public MCP server at /api/mcp, with a manifest ready for the official MCP Registry" },
+  { glyph: '∴', title: 'Agents on event-driven systems', body: 'Agents are only useful on trustworthy data. Idempotency, replay, and audit trails are what make it safe to let an agent act on a financial flow.', proof: '200M+ monthly debits settled correctly at Itaú' },
+  { glyph: '{}', title: 'RAG & vector databases', body: 'Retrieval pipelines with embeddings, chunking, and evaluation — studying in my postgraduate program; pgvector next.', proof: 'postgraduate degree in Java Applied Engineering (UNIPDS) — RAG, vector DBs, and MCP in the curriculum' },
+  { glyph: '>_', title: 'Agent-readable surfaces', body: 'llms.txt, Markdown twins of every page, an RFC 9727 API catalog, OpenAPI 3.1, and WebMCP so agents never have to scrape HTML.', proof: '10+ machine-readable surfaces on this site' },
+];
+
+const stack = [
+  ['MCP / tool use', pt ? 'Spring AI @McpTool com annotations; book_intro exige confirmação.' : 'Spring AI @McpTool with annotations; book_intro requires confirmation.', 'live'],
+  ['Spring AI', pt ? 'Servidor MCP com @McpTool, @McpResource e @McpPrompt em Java 25.' : 'MCP server with @McpTool, @McpResource and @McpPrompt on Java 25.', 'live'],
+  [pt ? 'Rate limit para agentes' : 'Rate limits for agents', pt ? 'Regra de taxa no AWS WAF + Bucket4j com cabeçalhos RateLimit da IETF.' : 'AWS WAF rate-based rule + Bucket4j with IETF RateLimit headers.', 'live'],
+  [pt ? 'Idempotência' : 'Idempotency', pt ? 'Idempotency-Key repassada ao provedor de e-mail: ações repetidas por agentes enviam um único e-mail, sem banco de dados.' : 'Idempotency-Key handed to the email provider: retried agent actions send one email, with no database.', 'live'],
+  [pt ? 'Observabilidade de agentes' : 'Agent observability', pt ? 'Uma linha de log estruturada por chamada de tool (CloudWatch Logs Insights).' : 'One structured log line per tool call (CloudWatch Logs Insights).', 'live'],
+  ['Context engineering', pt ? 'llms.txt, llms-full.txt e versões Markdown geradas do mesmo conteúdo.' : 'llms.txt, llms-full.txt, and Markdown twins from one content source.', 'live'],
+  ['WebMCP', pt ? 'Tools registradas em navigator.modelContext.' : 'Tools registered on navigator.modelContext.', 'live'],
+  ['RAG', pt ? 'Chunking, embeddings, reranking e avaliação.' : 'Chunking, embeddings, reranking, and evaluation.', 'studying'],
+  [pt ? 'Busca vetorial' : 'Vector search', 'pgvector · HNSW', 'studying'],
+  ['Evals', pt ? 'Conjuntos de avaliação versionados para respostas de RAG.' : 'Versioned eval sets for RAG answers.', 'studying'],
+] as const;
+---
+
+<Base lang={lang} title={pt ? 'IA' : 'AI'} description={pt ? 'Como Natan Cavalcanti aplica IA em backends: servidores MCP, RAG e agentes sobre sistemas orientados a eventos.' : 'How Natan Cavalcanti applies AI to backends: MCP servers, RAG, and agents on event-driven systems.'}>
+  <section class="page-hero container">
+    <span class="kicker" data-reveal="fade">01 / {pt ? 'IA aplicada' : 'Applied AI'}</span>
+    <h1 data-split>{pt ? 'Agentes só são tão confiáveis quanto o backend por trás.' : "Agents are only as reliable as the backend behind them."}</h1>
+    <p class="lede" data-reveal>{pt ? 'Levo para a IA os mesmos hábitos de sistemas financeiros: contratos tipados, idempotência, limites e observabilidade. O servidor MCP deste site é a prova mais direta.' : 'I bring the habits of financial systems to AI: typed contracts, idempotency, limits, and observability. The MCP server behind this site is the most direct proof.'}</p>
+  </section>
+
+  <section class="container pillars" data-reveal-group>
+    {pillars.map((p, i) => (
+      <article class="pillar card" data-reveal-item>
+        <div class="pillar__top"><span class="pillar__glyph mono" set:html={p.glyph} /><VoxelIcon client:visible variant={i} size={52} /></div>
+        <span class="num">0{i + 1}</span>
+        <h2><CardAscii client:visible text={p.title} /></h2>
+        <p>{p.body}</p>
+        <p class="pillar__proof mono"><span>{pt ? 'prova ·' : 'proof ·'}</span> {p.proof}</p>
+      </article>
+    ))}
+  </section>
+
+  <section class="container section-y--tight">
+    <HeroStats client:visible stats={[
+      { value: '4', label: pt ? 'tools MCP públicas' : 'public MCP tools' },
+      { value: '10+', label: pt ? 'superfícies para agentes' : 'agent-facing surfaces' },
+      { value: '2', label: pt ? 'idiomas no site' : 'languages across the site' },
+      { value: '0', label: pt ? 'contas necessárias para conectar' : 'accounts needed to connect' },
+    ]} />
+  </section>
+
+  <section class="container section-y workflow">
+    <span class="kicker" data-reveal="fade">02 / {pt ? 'Fluxo AI-native' : 'AI-native workflow'}</span>
+    <h2 class="h2" data-split>{pt ? 'Ferramentas de IA todos os dias, com o mesmo rigor de produção.' : 'AI tools every day, held to the same production bar.'}</h2>
+    <div class="workflow__grid">
+      <ul class="workflow__tools" data-reveal-group>
+        {tools.map((t) => <li class="card" data-reveal-item><span class="pulse-dot"></span><strong>{t}</strong><span class="mono muted">{pt ? 'uso diário' : 'daily'}</span></li>)}
+      </ul>
+      <div class="workflow__proof card" data-reveal>
+        <span class="chip chip--accent">{pt ? 'prova' : 'proof'}</span>
+        <p>{pt
+          ? 'Este portfólio — o site em Astro, o servidor MCP em Spring AI, os testes e o pipeline — foi construído em par com o Claude Code, com cada mudança revisada antes de ir ao ar.'
+          : 'This portfolio — the Astro site, the Spring AI MCP server, the tests and the pipeline — was built pair-programming with Claude Code, with every change reviewed before it shipped.'}</p>
+        <a class="term-link" href={href(lang, '/work/agent-ready-portfolio')}>{pt ? 'Ver o estudo de caso' : 'Read the case study'}</a>
+      </div>
+    </div>
+    {aiWork.length > 0 && (
+      <ul class="stack" data-reveal-group>
+        {aiWork.map((e) => (
+          <li data-reveal-item><strong>{l(e.title, lang)}</strong><span>{l(e.summary, lang)}</span><span class="chip chip--accent">{l(e.category, lang)}</span></li>
+        ))}
+      </ul>
+    )}
+  </section>
+
+  <section class="container section-y--tight ascii-band">
+    <AsciiField client:visible ramp=" ·.+×" cell={16} intensity={1.2} />
+    <div class="ascii-band__inner">
+      <span class="kicker">{pt ? 'Open source' : 'Open source'}</span>
+      <div class="grid grid-3" style="margin-top: var(--space-5)" data-reveal-group>
+        <a class="card" href={href(lang, '/work/agent-ready-portfolio')} data-reveal-item><span class="chip chip--accent">{pt ? 'no ar' : 'live'}</span><h3>{pt ? 'Portfólio + servidor MCP' : 'Portfolio + MCP server'}</h3><p class="muted">Spring AI · AWS Lambda · Astro</p></a>
+        <a class="card" href={href(lang, '/work/nimbus')} data-reveal-item><span class="chip chip--accent">{pt ? 'código aberto' : 'open source'}</span><h3>nimbus</h3><p class="muted">{pt ? 'Nó EVM em Rust' : 'EVM node in Rust'}</p></a>
+        <a class="card" href={href(lang, '/work/3d-portfolio')} data-reveal-item><span class="chip chip--accent">{pt ? 'código aberto' : 'open source'}</span><h3>3D Portfolio</h3><p class="muted">Three.js · WebGPU · GLSL</p></a>
+      </div>
+    </div>
+  </section>
+
+  <section class="container section-y">
+    <span class="kicker">03 / {pt ? 'Conhecimento prático' : 'Working knowledge'}</span>
+    <h2 class="h2" data-split>{pt ? 'A stack de IA que eu uso — e o que estou estudando.' : "The AI stack I use — and what I'm studying."}</h2>
+    <ul class="stack" data-reveal-group>
+      {stack.map(([k, v, s]) => (
+        <li data-reveal-item><strong>{k}</strong><span>{v}</span><span class:list={['chip', { 'chip--accent': s === 'live' }]}>{s === 'live' ? (pt ? 'neste site' : 'on this site') : (pt ? 'estudando' : 'studying')}</span></li>
+      ))}
+    </ul>
+    <div class="btn-row" style="margin-top: var(--space-7)">
+      <a class="btn btn-primary" href={href(lang, '/connect')} data-magnetic>{pt ? 'Conecte seu agente →' : 'Connect your agent →'}</a>
+      <a class="btn btn-secondary" href={href(lang, '/skills')} data-magnetic>{pt ? 'Ver playbooks' : 'Browse the playbooks'}</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .pillars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-4); }
+  .pillar { display: grid; gap: var(--space-3); align-content: start; }
+  .pillar__top { display: flex; justify-content: space-between; align-items: center; }
+  .pillar__glyph { font-size: 1.4rem; color: var(--accent); }
+  .pillar h2 { font-size: var(--step-2); }
+  .pillar p { color: var(--fg-2); }
+  .pillar__proof { font-size: 0.75rem; color: var(--fg) !important; border-top: 1px dashed var(--line-2); padding-top: var(--space-3); }
+  .pillar__proof span { color: var(--accent); }
+  .ascii-band { position: relative; border-block: 1px solid var(--line); overflow: hidden; }
+  .ascii-band__inner { position: relative; }
+  .ascii-band h3 { margin-top: var(--space-4); font-size: var(--step-2); }
+  .h2 { font-size: var(--step-4); margin-top: var(--space-4); max-width: 20ch; }
+  .workflow__grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: var(--space-4); margin-top: var(--space-6); }
+  .workflow__tools { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+  .workflow__tools li { display: flex; align-items: center; gap: 0.7rem; padding: var(--space-4); }
+  .workflow__tools strong { flex: 1; font-family: var(--font-display); font-size: var(--step-1); }
+  .workflow__tools .mono { font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase; }
+  .workflow__proof { display: grid; gap: var(--space-3); align-content: start; }
+  .workflow__proof p { color: var(--fg-2); }
+  .workflow__proof .term-link, .workflow__proof .chip { justify-self: start; }
+  @media (max-width: 860px) { .workflow__grid { grid-template-columns: 1fr; } }
+  .stack { list-style: none; margin-top: var(--space-6); border-top: 1px solid var(--line); }
+  .stack li { display: grid; grid-template-columns: 260px 1fr auto; gap: var(--space-5); padding: var(--space-4) 0; border-bottom: 1px solid var(--line); align-items: center; }
+  .stack span:not(.chip) { color: var(--fg-2); }
+  @media (max-width: 760px) { .stack li { grid-template-columns: 1fr; gap: 0.3rem; } }
+</style>

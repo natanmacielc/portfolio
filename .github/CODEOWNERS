@@ -1,0 +1,5 @@
+# Changes to CI, infrastructure and the API's configuration need the owner's review (enforced by the main ruleset).
+*                          @natanmacielc
+/.github/                  @natanmacielc
+/infra/                    @natanmacielc
+/api/src/main/resources/   @natanmacielc

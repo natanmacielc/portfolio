@@ -1,0 +1,99 @@
+---
+/**
+ * A company logo rendered as a green hologram: the official SVG is used only as a CSS mask over an animated
+ * dot-matrix + scan-shimmer fill, inside a wireframe cell. Pure CSS, no JS. Without a logo, a mono wordmark.
+ */
+interface Props {
+  name: string;
+  logo?: string;
+  emblem?: boolean;
+  note?: string;
+  href?: string;
+  current?: boolean;
+  tag?: string;
+  label?: string;
+}
+const { name, logo, emblem = false, note, href, current = false, tag, label } = Astro.props;
+const Tag = href ? 'a' : 'div';
+---
+
+<Tag class:list={['holo-logo', { current, emblem }]} href={href} aria-label={label ?? name}>
+  <span class="holo-logo__grid" aria-hidden="true"></span>
+  <span class="tick tl" aria-hidden="true"></span><span class="tick tr" aria-hidden="true"></span>
+  <span class="tick bl" aria-hidden="true"></span><span class="tick br" aria-hidden="true"></span>
+  {tag && <span class="holo-logo__tag mono" aria-hidden="true">{current && <i class="pulse-dot"></i>}{tag}</span>}
+  <span class="holo-logo__stage" aria-hidden="true">
+    {logo
+      ? <span class="holo-logo__glow"><span class="holo-logo__mark" style={`--logo:url('${logo}')`}></span></span>
+      : <span class="holo-logo__word mono">{name}</span>}
+  </span>
+  <span class="holo-logo__meta" aria-hidden="true">
+    <span class="holo-logo__name">{name}</span>
+    {note && <span class="holo-logo__note mono">{note}</span>}
+  </span>
+</Tag>
+
+<style>
+  .holo-logo {
+    position: relative; isolation: isolate; overflow: hidden;
+    display: grid; grid-template-rows: auto 1fr auto; gap: 0.4rem;
+    min-height: 176px; padding: 0.85rem 0.9rem 0.9rem;
+    border: 1px solid var(--line); border-radius: 14px;
+    background: linear-gradient(180deg, rgb(0 255 65 / 0.03), rgb(0 0 0 / 0.55));
+    transition: transform var(--dur-hover) var(--ease-out), border-color var(--dur-hover), background var(--dur-hover), box-shadow var(--dur-hover) var(--ease-out);
+  }
+  .holo-logo__grid {
+    position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.55;
+    background-image: linear-gradient(rgb(0 255 65 / 0.06) 1px, transparent 1px), linear-gradient(90deg, rgb(0 255 65 / 0.06) 1px, transparent 1px);
+    background-size: 14px 14px;
+    mask-image: radial-gradient(ellipse at 50% 45%, #000 20%, transparent 75%);
+    transition: opacity var(--dur-hover);
+  }
+  .tick { position: absolute; width: 9px; height: 9px; border: 0 solid var(--accent-soft); opacity: 0.4; transition: opacity var(--dur-hover), transform var(--dur-hover) var(--ease-out); }
+  .tl { top: 7px; left: 7px; border-top-width: 1px; border-left-width: 1px; }
+  .tr { top: 7px; right: 7px; border-top-width: 1px; border-right-width: 1px; }
+  .bl { bottom: 7px; left: 7px; border-bottom-width: 1px; border-left-width: 1px; }
+  .br { bottom: 7px; right: 7px; border-bottom-width: 1px; border-right-width: 1px; }
+
+  .holo-logo__tag { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+  .holo-logo__tag :global(.pulse-dot) { width: 6px; height: 6px; }
+  .current .holo-logo__tag { color: var(--accent); }
+
+  .holo-logo__stage { display: grid; place-items: center; min-height: 72px; }
+  .holo-logo__glow { display: block; width: 78%; height: 58px; filter: drop-shadow(0 0 5px rgb(0 255 65 / 0.35)); transition: filter var(--dur-hover), transform var(--dur-hover) var(--ease-out); }
+  .emblem .holo-logo__glow { width: 46%; height: 64px; }
+  .holo-logo__mark {
+    display: block; width: 100%; height: 100%;
+    -webkit-mask: var(--logo) center / contain no-repeat; mask: var(--logo) center / contain no-repeat;
+    background:
+      linear-gradient(180deg, transparent 0 42%, rgb(200 255 215 / 0.95) 50%, transparent 58%) 0 0 / 100% 300% no-repeat,
+      radial-gradient(circle, rgb(0 255 65 / 0.95) 0.75px, transparent 1.15px) 0 0 / 3px 3px,
+      rgb(0 255 65 / 0.42);
+    animation: holo-scan 5.5s linear infinite;
+    animation-delay: var(--d, 0s);
+  }
+  @keyframes holo-scan { from { background-position: 0 150%, 0 0, 0 0; } to { background-position: 0 -50%, 0 0, 0 0; } }
+  .holo-logo__word { font-size: 0.95rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); text-shadow: 0 0 12px rgb(0 255 65 / 0.5); text-align: center; line-height: 1.3; }
+
+  .holo-logo__meta { display: grid; gap: 0.15rem; }
+  .holo-logo__name { font-size: 0.82rem; font-weight: 600; color: var(--fg-2); transition: color var(--dur-hover); }
+  .holo-logo__note { font-size: 0.64rem; color: var(--muted); letter-spacing: 0.02em; }
+
+  .current { border-color: rgb(0 255 65 / 0.32); background: linear-gradient(180deg, rgb(0 255 65 / 0.07), rgb(0 0 0 / 0.55)); box-shadow: inset 0 0 0 1px rgb(0 255 65 / 0.08); }
+  .current .tick { opacity: 0.8; }
+
+  a.holo-logo:hover, a.holo-logo:focus-visible {
+    transform: translateY(-3px);
+    border-color: rgb(0 255 65 / 0.45);
+    background: linear-gradient(180deg, rgb(0 255 65 / 0.09), rgb(0 0 0 / 0.5));
+    box-shadow: inset 0 0 0 1px rgb(0 255 65 / 0.22), 0 0 28px rgb(0 255 65 / 0.16);
+  }
+  a.holo-logo:hover .holo-logo__glow, a.holo-logo:focus-visible .holo-logo__glow { transform: scale(1.065); filter: drop-shadow(0 0 10px rgb(0 255 65 / 0.7)); }
+  a.holo-logo:hover .holo-logo__grid { opacity: 1; }
+  a.holo-logo:hover .tick, a.holo-logo:focus-visible .tick { opacity: 1; }
+  a.holo-logo:hover .tl { transform: translate(-2px, -2px); }
+  a.holo-logo:hover .tr { transform: translate(2px, -2px); }
+  a.holo-logo:hover .bl { transform: translate(-2px, 2px); }
+  a.holo-logo:hover .br { transform: translate(2px, 2px); }
+  a.holo-logo:hover .holo-logo__name, a.holo-logo:focus-visible .holo-logo__name { color: var(--fg); }
+</style>

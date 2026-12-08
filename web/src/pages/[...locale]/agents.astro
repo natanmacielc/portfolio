@@ -1,0 +1,38 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/layout/PageHero.astro';
+import { localeParams, localeFromParam, href } from '../../i18n/utils';
+export const getStaticPaths = localeParams;
+const lang = localeFromParam(Astro.params.locale);
+const pt = lang === 'pt';
+const items = pt ? [
+  { t: 'Servidor MCP do portfólio', b: 'Um agente pode ler meu currículo, ver serviços e disponibilidade e — só depois de confirmar com você — agendar uma conversa. As tools de leitura são idempotentes; a de escrita passa pela mesma validação, rate limit e chave de idempotência da API REST.', l: '/connect', c: 'Conectar →' },
+  { t: 'API de contratação para agentes', b: 'POST /api/hire aceita um briefing de qualquer agente. Um cabeçalho Idempotency-Key faz com que retries devolvam a resposta original em vez de um segundo e-mail — o mesmo padrão que protege liquidações no banco.', l: '/developers', c: 'Ver o contrato →' },
+  { t: 'WebMCP e descoberta', b: 'No navegador, o site registra tools em navigator.modelContext. Fora dele, llms.txt, AGENTS.md, versões Markdown e um catálogo RFC 9727 dizem a qualquer agente o que existe e como chamar.', l: '/developers', c: 'Ver as superfícies →' },
+] : [
+  { t: 'Portfolio MCP server', b: 'An agent can read my resume, check services and availability, and — only after confirming with you — book an intro. Read tools are idempotent; the write tool goes through the same validation, rate limit, and idempotency key as the REST API.', l: '/connect', c: 'Connect →' },
+  { t: 'Hire API for agents', b: 'POST /api/hire accepts a brief from any agent. An Idempotency-Key header makes retries return the original response instead of a second email — the same pattern that protects settlements at the bank.', l: '/developers', c: 'See the contract →' },
+  { t: 'WebMCP & discovery', b: 'In the browser, the site registers tools on navigator.modelContext. Outside it, llms.txt, AGENTS.md, Markdown twins, and an RFC 9727 catalog tell any agent what exists and how to call it.', l: '/developers', c: 'See the surfaces →' },
+];
+---
+<Base lang={lang} title={pt ? 'Agentes' : 'Agents'} description={pt ? 'Interfaces para agentes de IA que construí e como verifico o que eles fazem.' : 'Interfaces for AI agents I built, and how I check what they do.'}>
+  <PageHero kicker={pt ? '07 / Agentes de IA' : '07 / AI agents'} title={pt ? 'Agentes de IA' : 'AI agents'} lede={pt ? 'Três interfaces onde eu defino o que o agente pode fazer e como o sistema verifica.' : 'Three interfaces where I define what the agent may do and how the system checks it.'} />
+  <section class="container" style="padding-bottom: var(--space-9)">
+    <ol class="agents" data-reveal-group>
+      {items.map((it) => (
+        <li class="agent" data-reveal-item>
+          <span class="agent__prompt mono" aria-hidden="true">&gt;</span>
+          <div><h2>{it.t}</h2><p>{it.b}</p><a class="link-inline" href={href(lang, it.l)}>{it.c}</a></div>
+        </li>
+      ))}
+    </ol>
+    <div class="chips" style="margin-top: var(--space-6)"><a class="chip chip--accent" href={href(lang, '/skills')}>Playbooks</a><a class="chip chip--accent" href={href(lang, '/connect')}>MCP</a></div>
+  </section>
+</Base>
+<style>
+  .agents { list-style: none; border-top: 1px solid var(--line); }
+  .agent { display: grid; grid-template-columns: 3rem 1fr; gap: var(--space-4); padding: var(--space-6) 0; border-bottom: 1px solid var(--line); }
+  .agent__prompt { color: var(--accent); font-size: var(--step-2); }
+  .agent h2 { font-size: var(--step-3); }
+  .agent p { color: var(--fg-2); margin-block: var(--space-3) var(--space-4); max-width: 70ch; }
+</style>

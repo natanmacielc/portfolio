@@ -1,0 +1,55 @@
+---
+import { availability } from '../../lib/site';
+import { l, type Locale } from '../../i18n/utils';
+interface Props { lang: Locale }
+const items = l(availability.marquee, Astro.props.lang);
+---
+
+<div class="band">
+  <p class="sr-only">{items.join(' · ')}</p>
+  <div class="band__track" aria-hidden="true">
+    {[0, 1].map(() => (
+      <div class="band__group">
+        {items.map((item, i) => (
+          <span class="band__item">
+            {i === 0 && <span class="band__dot" />}
+            {item}
+            <span class="band__sep">✦</span>
+          </span>
+        ))}
+      </div>
+    ))}
+  </div>
+</div>
+
+<style>
+  .band {
+    height: var(--band-h);
+    overflow: hidden;
+    background: linear-gradient(180deg, #010a05, #000);
+    color: var(--accent);
+    border-bottom: 1px solid rgb(0 255 65 / 0.28);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    text-shadow: 0 0 10px rgb(0 255 65 / 0.55);
+    display: flex;
+    align-items: center;
+    position: relative;
+    animation: band-pulse 6s ease-in-out infinite;
+  }
+  .band::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.25) 0 1px, transparent 1px 3px); }
+  .band__track { display: flex; width: max-content; animation: band-scroll 52s linear infinite; }
+  .band:hover .band__track, .band:focus-visible .band__track, .band:focus-within .band__track { animation-play-state: paused; }
+  .band:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; box-shadow: none; }
+  .band__group { display: flex; flex-shrink: 0; }
+  .band__item { display: inline-flex; align-items: center; gap: 1.1rem; padding-right: 1.1rem; white-space: nowrap; }
+  .band__sep { opacity: 0.55; }
+  .band__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 rgb(0 255 65 / 0.6); animation: dot 1.8s ease-out infinite; }
+  @keyframes band-scroll { to { transform: translateX(-50%); } }
+  @keyframes band-pulse { 50% { border-bottom-color: rgb(0 255 65 / 0.55); box-shadow: 0 1px 14px rgb(0 255 65 / 0.18); } }
+  @keyframes dot { 70% { box-shadow: 0 0 0 6px rgb(0 255 65 / 0); } 100% { box-shadow: 0 0 0 0 rgb(0 255 65 / 0); } }
+  @media (prefers-reduced-motion: reduce) { .band__track { animation: none; } }
+</style>

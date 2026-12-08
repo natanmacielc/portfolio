@@ -1,0 +1,192 @@
+[
+  {
+    "slug": "idempotent-consumer",
+    "group": "messaging",
+    "status": "documented",
+    "title": { "en": "Idempotent Consumer", "pt": "Consumidor Idempotente" },
+    "summary": {
+      "en": "Every financial event is processed exactly once in effect, even when the broker delivers it twice or a batch is replayed.",
+      "pt": "Cada evento financeiro é processado efetivamente uma única vez, mesmo quando o broker o entrega duas vezes ou um lote é reprocessado."
+    },
+    "contract": {
+      "en": "An at-least-once stream in; exactly-once side effects out, keyed by a business idempotency key with a bounded dedup window.",
+      "pt": "Um stream at-least-once na entrada; efeitos colaterais exactly-once na saída, com chave de idempotência de negócio e janela de deduplicação limitada."
+    },
+    "evidence": {
+      "en": "Guarantees correct settlement for 200M+ monthly automatic debits at Itaú across Kafka and SQS consumers. The hire API on this site uses the same pattern, with the email provider as the deduplication store.",
+      "pt": "Garante a liquidação correta de mais de 200M de débitos automáticos mensais no Itaú em consumidores Kafka e SQS. A API de contratação deste site usa o mesmo padrão, com o provedor de e-mail como armazenamento de deduplicação."
+    },
+    "proof": "/work/itau-auto-debit"
+  },
+  {
+    "slug": "backpressure-retry",
+    "group": "messaging",
+    "status": "documented",
+    "title": { "en": "Backpressure & Retry Budget", "pt": "Backpressure e Orçamento de Retry" },
+    "summary": {
+      "en": "Consumers slow down before downstream systems fall over, and retries are bounded, jittered, and routed to a DLQ with context.",
+      "pt": "Consumidores desaceleram antes que os sistemas downstream caiam, e retries são limitados, com jitter e roteados para uma DLQ com contexto."
+    },
+    "contract": {
+      "en": "A downstream capacity limit in; a consumer that sheds or delays load, with retry/DLQ policy and alerts out.",
+      "pt": "Um limite de capacidade downstream na entrada; um consumidor que descarta ou adia carga, com política de retry/DLQ e alertas na saída."
+    },
+    "evidence": {
+      "en": "Kept settlement stable through a 100x volume increase without overloading core banking dependencies.",
+      "pt": "Manteve a liquidação estável durante um aumento de 100x de volume sem sobrecarregar dependências do core bancário."
+    },
+    "proof": "/work/itau-auto-debit"
+  },
+  {
+    "slug": "kafka-partition-strategy",
+    "group": "messaging",
+    "status": "documented",
+    "title": { "en": "Kafka Partition Strategy", "pt": "Estratégia de Partições Kafka" },
+    "summary": {
+      "en": "Choose keys and partition counts so ordering holds where the business needs it and parallelism everywhere else.",
+      "pt": "Escolher chaves e número de partições para que a ordem seja mantida onde o negócio precisa e haja paralelismo em todo o resto."
+    },
+    "contract": {
+      "en": "Ordering requirements and throughput targets in; key design, partition count, and consumer concurrency model out.",
+      "pt": "Requisitos de ordenação e metas de throughput na entrada; desenho de chaves, número de partições e modelo de concorrência dos consumidores na saída."
+    },
+    "evidence": {
+      "en": "Combined with Java 25 multithreading to parallelize settlement processing at Itaú.",
+      "pt": "Combinada com multithreading do Java 25 para paralelizar o processamento de liquidação no Itaú."
+    },
+    "proof": "/work/itau-auto-debit"
+  },
+  {
+    "slug": "mainframe-strangler",
+    "group": "modernization",
+    "status": "documented",
+    "title": { "en": "Mainframe → Event-Driven Migration", "pt": "Migração Mainframe → Orientado a Eventos" },
+    "summary": {
+      "en": "Strangler-fig migration that runs a pilot slice in production and reconciles it against the legacy system before scaling.",
+      "pt": "Migração strangler-fig que roda uma fatia piloto em produção e a reconcilia com o sistema legado antes de escalar."
+    },
+    "contract": {
+      "en": "A COBOL/batch flow in; an event-driven service on AWS with a reconciliation gate and a scale-up plan out.",
+      "pt": "Um fluxo COBOL/batch na entrada; um serviço orientado a eventos na AWS com gate de reconciliação e plano de escala na saída."
+    },
+    "evidence": {
+      "en": "Took Itaú's automatic debit platform from a 2M-transaction pilot to 200M+ monthly debits under 24/7 operation.",
+      "pt": "Levou a plataforma de débito automático do Itaú de um piloto de 2M de transações para mais de 200M de débitos mensais em operação 24/7."
+    },
+    "proof": "/work/itau-auto-debit"
+  },
+  {
+    "slug": "slo-definition",
+    "group": "reliability",
+    "status": "documented",
+    "title": { "en": "SLI/SLO Definition", "pt": "Definição de SLI/SLO" },
+    "summary": {
+      "en": "Turn 'it must never go down' into measurable indicators, error budgets, and alerts that page only when users are affected.",
+      "pt": "Transformar 'não pode cair nunca' em indicadores mensuráveis, orçamentos de erro e alertas que só disparam quando usuários são afetados."
+    },
+    "contract": {
+      "en": "A critical user journey in; SLIs, SLO targets, dashboards, and burn-rate alerts out.",
+      "pt": "Uma jornada crítica do usuário na entrada; SLIs, metas de SLO, dashboards e alertas de burn rate na saída."
+    },
+    "evidence": {
+      "en": "Defined for high-availability services serving millions of customers at Itaú, with distributed tracing in Datadog.",
+      "pt": "Definidos para serviços de alta disponibilidade que atendem milhões de clientes no Itaú, com tracing distribuído no Datadog."
+    },
+    "proof": "/work/itau-auto-debit"
+  },
+  {
+    "slug": "multicloud-rollout",
+    "group": "platform",
+    "status": "documented",
+    "title": { "en": "Fleet-Wide Multi-Cloud Rollout", "pt": "Rollout Multicloud em Toda a Frota" },
+    "summary": {
+      "en": "Ship one release to thousands of edge devices across AWS, Azure, and GCP through OpenShift, with staged waves and fast rollback.",
+      "pt": "Publicar uma release para milhares de dispositivos de borda em AWS, Azure e GCP via OpenShift, com ondas graduais e rollback rápido."
+    },
+    "contract": {
+      "en": "A release artifact in; a staged rollout across the fleet with health gates out.",
+      "pt": "Um artefato de release na entrada; um rollout gradual na frota com gates de saúde na saída."
+    },
+    "evidence": {
+      "en": "Cut rollout time from months to minutes across F1RST's 18,000-terminal ATM network.",
+      "pt": "Reduziu o tempo de rollout de meses para minutos na rede de 18.000 caixas eletrônicos da F1RST."
+    },
+    "proof": "/work/f1rst-atm"
+  },
+  {
+    "slug": "device-orchestration",
+    "group": "platform",
+    "status": "documented",
+    "title": { "en": "Hardware State Orchestration", "pt": "Orquestração de Estado de Hardware" },
+    "summary": {
+      "en": "Keep UI state, transaction state, and physical device state in lockstep during a money movement.",
+      "pt": "Manter estado da interface, estado da transação e estado físico do dispositivo sincronizados durante uma movimentação de dinheiro."
+    },
+    "contract": {
+      "en": "Device events and UI intents in; a single consistent state machine over WebSockets out.",
+      "pt": "Eventos de dispositivos e intenções da interface na entrada; uma máquina de estados única e consistente via WebSockets na saída."
+    },
+    "evidence": {
+      "en": "Coordinates cash dispensers, card readers, PIN pads, and printers for 2M daily ATM transactions.",
+      "pt": "Coordena dispensadores, leitores de cartão, PIN pads e impressoras em 2M de transações diárias em caixas eletrônicos."
+    },
+    "proof": "/work/f1rst-atm"
+  },
+  {
+    "slug": "observability-pipeline",
+    "group": "reliability",
+    "status": "documented",
+    "title": { "en": "Observability Pipeline", "pt": "Pipeline de Observabilidade" },
+    "summary": {
+      "en": "Logs, metrics, and traces that answer 'which transaction, which hop, why' without SSH-ing into anything.",
+      "pt": "Logs, métricas e traces que respondem 'qual transação, qual salto, por quê' sem precisar acessar servidor nenhum."
+    },
+    "contract": {
+      "en": "A distributed flow in; correlated logs (ELK), dashboards (Grafana/Datadog), and trace IDs end to end out.",
+      "pt": "Um fluxo distribuído na entrada; logs correlacionados (ELK), dashboards (Grafana/Datadog) e trace IDs de ponta a ponta na saída."
+    },
+    "evidence": {
+      "en": "Elastic Stack and Grafana at F1RST, Elastic Stack pipelines at Accenture; Datadog and Athena forensics at Itaú.",
+      "pt": "Elastic Stack e Grafana na F1RST, pipelines de Elastic Stack na Accenture; Datadog e análises forenses no Athena no Itaú."
+    },
+    "proof": "/work/f1rst-atm"
+  },
+  {
+    "slug": "mcp-server-java",
+    "group": "ai",
+    "status": "documented",
+    "title": { "en": "MCP Server in Java", "pt": "Servidor MCP em Java" },
+    "summary": {
+      "en": "Expose a system to AI agents through Model Context Protocol with typed tools, honest annotations, and a human-confirmation step for side effects.",
+      "pt": "Expor um sistema a agentes de IA via Model Context Protocol com tools tipadas, annotations honestas e confirmação humana para efeitos colaterais."
+    },
+    "contract": {
+      "en": "A domain service in; a stateless Streamable HTTP MCP server with tools, resources, prompts, and rate limits out, ready for serverless.",
+      "pt": "Um serviço de domínio na entrada; um servidor MCP Streamable HTTP sem estado com tools, resources, prompts e rate limit na saída, pronto para serverless."
+    },
+    "evidence": {
+      "en": "Runs this portfolio: Spring AI MCP server at /api/mcp, with a manifest ready for the official MCP Registry.",
+      "pt": "Roda este portfólio: servidor MCP em Spring AI em /api/mcp, com manifesto pronto para o MCP Registry oficial."
+    },
+    "proof": "/work/agent-ready-portfolio"
+  },
+  {
+    "slug": "evm-node",
+    "group": "systems",
+    "status": "documented",
+    "title": { "en": "EVM Node from Scratch", "pt": "Nó EVM do Zero" },
+    "summary": {
+      "en": "Build a minimal Ethereum-compatible node to understand state, execution, and JSON-RPC from the inside.",
+      "pt": "Construir um nó mínimo compatível com Ethereum para entender estado, execução e JSON-RPC por dentro."
+    },
+    "contract": {
+      "en": "EVM bytecode and eth_* calls in; persisted state and spec-compatible JSON-RPC responses out.",
+      "pt": "Bytecode EVM e chamadas eth_* na entrada; estado persistido e respostas JSON-RPC compatíveis com a especificação na saída."
+    },
+    "evidence": {
+      "en": "nimbus: Rust, revm, sled, axum, 14+ eth_* methods, CI-gated tests.",
+      "pt": "nimbus: Rust, revm, sled, axum, mais de 14 métodos eth_*, testes com gates de CI."
+    },
+    "proof": "/work/nimbus"
+  }
+]

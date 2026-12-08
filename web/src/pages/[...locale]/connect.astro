@@ -1,0 +1,99 @@
+---
+import Base from '../../layouts/Base.astro';
+import CopyButton from '../../components/widgets/CopyButton.svelte';
+import { SITE, MCP_TOOLS } from '../../lib/site';
+import { agentsMd } from '../../lib/agents';
+import { localeParams, localeFromParam, href, t } from '../../i18n/utils';
+export const getStaticPaths = localeParams;
+const lang = localeFromParam(Astro.params.locale);
+const pt = lang === 'pt';
+const url = SITE.mcpUrl;
+const cc = `claude mcp add --transport http natan ${url}`;
+const clients = pt ? [
+  { name: 'Claude', steps: ['Abra Configurações → Conectores → Adicionar conector personalizado.', 'Dê o nome natan e cole a URL:'], copy: url, after: 'Conecte. Depois pergunte: o que o Natan já entregou?' },
+  { name: 'Claude Code', steps: ['Rode no terminal:'], copy: cc, after: 'Depois: /mcp para ver as quatro tools.' },
+  { name: 'ChatGPT', steps: ['Configurações → Apps e Conectores → modo desenvolvedor → Criar.', 'Cole a URL e salve:'], copy: url, after: 'Peça ao ChatGPT para chamar get_resume ou book_intro.' },
+  { name: 'Cursor / qualquer cliente MCP', steps: ['Adicione um servidor MCP Streamable HTTP:'], copy: url, after: 'Rode tools/list para ver as quatro tools.' },
+] : [
+  { name: 'Claude', steps: ['Open Claude settings → Connectors → Add custom connector.', 'Name it natan and paste the URL:'], copy: url, after: 'Connect. Then ask: what has Natan shipped?' },
+  { name: 'Claude Code', steps: ['Run in your terminal:'], copy: cc, after: 'Then: /mcp to see the four tools.' },
+  { name: 'ChatGPT', steps: ['Settings → Apps & Connectors → developer mode → Create.', 'Paste the URL and save:'], copy: url, after: 'Ask ChatGPT to call get_resume or book_intro.' },
+  { name: 'Cursor / any MCP client', steps: ['Add a Streamable HTTP MCP server:'], copy: url, after: 'Run tools/list to see the four tools.' },
+];
+const prompts = pt
+  ? ['O que o Natan já entregou?', 'Resuma a experiência do Natan com Kafka e pagamentos.', 'O Natan está disponível para uma vaga agora?', 'Quais serviços o Natan oferece?', 'Agende uma conversa com o Natan — quero migrar um batch COBOL para a AWS.']
+  : ['What has Natan shipped?', "Summarize Natan's experience with Kafka and payments.", 'Is Natan open to a new role right now?', 'What services does Natan offer?', 'Book an intro with Natan — I want to move a COBOL batch to AWS.'];
+const md = agentsMd();
+---
+<Base lang={lang} title="MCP" description={pt ? 'Conecte este portfólio ao Claude, ChatGPT ou Cursor via MCP.' : 'Connect this portfolio to Claude, ChatGPT, or Cursor over MCP.'}>
+  <section class="page-hero container">
+    <span class="kicker" data-reveal="fade">08 / {pt ? 'Pronto para agentes · MCP' : 'Agent-ready · MCP'}</span>
+    <h1 data-split>{pt ? 'Este site fala MCP.' : 'This site speaks MCP.'}</h1>
+    <p class="lede" data-reveal>{pt ? 'Pronto para agentes, humanos bem-vindos. Adicione este portfólio como conector e seu agente pode avaliar meu trabalho, ver minha disponibilidade e agendar uma conversa. Sem conta, autenticação ou cadastro.' : 'Agent-ready, humans welcome. Add this portfolio as a connector and your agent can evaluate my work, check availability, and book an intro. No account, auth, or signup.'}</p>
+    <div class="endpoint mono" data-reveal>
+      <span class="muted">{pt ? 'Endpoint MCP' : 'MCP endpoint'}</span><code tabindex="0">{url}</code><CopyButton client:visible text={url} label={t(lang, 'copy')} done={t(lang, 'copied')} />
+    </div>
+  </section>
+
+  <section class="container">
+    <ol class="clients" data-reveal-group>
+      {clients.map((c, i) => (
+        <li class="card" data-reveal-item>
+          <span class="num">0{i + 1}</span>
+          <h2>{c.name}</h2>
+          {c.steps.map((s) => <p>{s}</p>)}
+          <div class="snippet mono"><code tabindex="0">{c.copy}</code><CopyButton client:visible text={c.copy} label={t(lang, 'copy')} done={t(lang, 'copied')} /></div>
+          <p class="muted">{c.after}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="container section-y--tight two">
+    <div>
+      <span class="kicker">{pt ? 'As quatro tools' : 'The four tools'}</span>
+      <ul class="tools mono" data-reveal-group>
+        {MCP_TOOLS.map((tl) => <li data-reveal-item><strong>{tl.name}</strong><span>{pt ? tl.pt : tl.en}</span></li>)}
+      </ul>
+      <p class="muted plain">{pt ? 'Prefere HTTP puro?' : 'Prefer plain HTTP?'} <code>GET /api/resume.json</code> {pt ? 'retorna o currículo e' : 'returns the CV and'} <code>POST /api/hire</code> {pt ? 'recebe um briefing. Veja a' : 'takes a brief. See the'} <a class="underline" href={href(lang, '/developers')}>{pt ? 'referência para desenvolvedores' : 'developer reference'}</a>.</p>
+    </div>
+    <div>
+      <span class="kicker">{pt ? 'Experimente perguntar ao seu agente' : 'Try asking your agent'}</span>
+      <ul class="prompts" data-reveal-group>{prompts.map((p) => <li data-reveal-item>“{p}”</li>)}</ul>
+    </div>
+  </section>
+
+  <section class="container section-y--tight" style="padding-bottom: var(--space-9)">
+    <span class="kicker">AGENTS.md</span>
+    <h2 class="h2" data-split>{pt ? 'Me contrate pelo seu agente.' : 'Hire me from your agent.'}</h2>
+    <p class="muted" style="margin-block: var(--space-3) var(--space-5)">{pt ? 'Cole este briefing no ChatGPT, Claude ou no seu próprio harness. Qualquer agente consegue ler e agendar a conversa pela API.' : 'Paste this brief into ChatGPT, Claude, or your own harness. Any agent can read it and book the intro for you through the API.'}</p>
+    <div class="agentsmd">
+      <div class="agentsmd__bar mono"><span>AGENTS.md</span><CopyButton client:visible text={md} label={t(lang, 'copy')} done={t(lang, 'copied')} /></div>
+      <pre tabindex="0"><code>{md}</code></pre>
+    </div>
+  </section>
+</Base>
+<style>
+  .endpoint { margin-top: var(--space-6); display: inline-flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; padding: 0.7rem 0.8rem 0.7rem 1.1rem; border: 1px solid var(--accent); border-radius: 999px; font-size: 0.85rem; background: rgb(0 255 65 / 0.05); }
+  .endpoint code { color: var(--accent); }
+  .clients { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-4); }
+  .clients li { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
+  .clients h2 { font-size: var(--step-2); }
+  .clients p { color: var(--fg-2); font-size: 0.92rem; }
+  .snippet { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 0.55rem 0.6rem 0.55rem 0.8rem; font-size: 0.72rem; }
+  .snippet { min-width: 0; max-width: 100%; }
+  .snippet code { flex: 1; min-width: 0; overflow-x: auto; white-space: nowrap; scrollbar-width: thin; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-7); }
+  .tools, .prompts { list-style: none; margin-top: var(--space-5); border-top: 1px solid var(--line); }
+  .tools li { display: grid; grid-template-columns: 180px 1fr; gap: 1rem; padding: 0.8rem 0; border-bottom: 1px solid var(--line); font-size: 0.82rem; }
+  .tools strong { color: var(--accent); font-weight: 500; }
+  .tools span { color: var(--fg-2); }
+  .prompts li { padding: 0.8rem 0; border-bottom: 1px solid var(--line); font-family: var(--font-display); font-size: var(--step-1); }
+  .plain { margin-top: var(--space-5); font-size: 0.9rem; }
+  .plain code { font-family: var(--font-mono); font-size: 0.8em; color: var(--fg); }
+  .h2 { font-size: var(--step-4); margin-top: var(--space-4); }
+  .agentsmd { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .agentsmd__bar { display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 1rem; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 0.75rem; color: var(--muted); }
+  .agentsmd pre { margin: 0; padding: var(--space-5); max-height: 460px; overflow: auto; font-family: var(--font-mono); font-size: 0.78rem; line-height: 1.6; color: var(--fg-2); background: var(--bg-2); }
+  @media (max-width: 860px) { .two { grid-template-columns: 1fr; } .tools li { grid-template-columns: 1fr; gap: 0.2rem; } }
+</style>

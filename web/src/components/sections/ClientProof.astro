@@ -1,0 +1,53 @@
+---
+import HoloLogo from '../fx/HoloLogo.astro';
+import { href, t, type Locale } from '../../i18n/utils';
+import { getWork } from '../../lib/content';
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const pt = lang === 'pt';
+// Only some employers have a case study page (/work/<slug>); the rest link to the portfolio list instead of a 404.
+const cases = new Set((await getWork(lang)).filter((w) => w.data.caseStudy).map((w) => w.slug));
+const orgs = [
+  { name: 'Itaú Unibanco', logo: 'itau', work: 'itau-auto-debit', note: pt ? 'débito automático · 200M+/mês' : 'auto-debit · 200M+/mo', current: true },
+  { name: 'Santander · F1RST', logo: 'santander', work: 'f1rst-atm', note: pt ? '18.000 caixas eletrônicos' : '18,000 ATMs' },
+  { name: 'IBM', logo: 'ibm', work: 'ibm-payments', note: pt ? 'pagamentos com cartão' : 'card payments' },
+  { name: 'Tokio Marine', logo: 'tokio-marine', emblem: true, work: 'tokio-marine', note: pt ? 'seguros' : 'insurance' },
+  { name: 'Accenture', logo: 'accenture', work: 'accenture-bv', note: pt ? 'consultoria' : 'consulting' },
+  { name: 'Banco BV', logo: 'bv', work: 'accenture-bv', note: pt ? 'via Accenture' : 'via Accenture' },
+  { name: 'Pontual Systems', work: 'pontual', note: 'fullstack' },
+];
+---
+
+<section class="client-proof" aria-labelledby="client-proof-title">
+  <div class="container">
+    <div class="client-proof__head">
+      <h2 id="client-proof-title" class="kicker" data-reveal="fade">{t(lang, 'proof.title')}</h2>
+      <p class="client-proof__sub mono" data-reveal="fade">{pt ? 'bancos · pagamentos · seguros' : 'banking · payments · insurance'}</p>
+    </div>
+    <ul class="client-proof__grid" data-reveal-group>
+      {orgs.map((o, i) => (
+        <li data-reveal-item style={`--d:${(i * -0.7).toFixed(1)}s`}>
+          <HoloLogo
+            name={o.name}
+            logo={o.logo && `/art/logos/${o.logo}.svg`}
+            emblem={o.emblem}
+            note={o.note}
+            current={o.current}
+            tag={o.current ? t(lang, 'proof.current') : t(lang, 'proof.previous')}
+            href={href(lang, cases.has(o.work) ? `/work/${o.work}` : '/portfolio')}
+            label={`${o.name}: ${o.note} (${cases.has(o.work) ? (pt ? 'estudo de caso' : 'case study') : (pt ? 'portfólio' : 'portfolio')})`}
+          />
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .client-proof { padding-block: var(--space-8); }
+  .client-proof__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.5rem 1.5rem; margin-bottom: var(--space-5); }
+  .client-proof__sub { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .client-proof__grid { list-style: none; display: grid; gap: 0.75rem; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  @media (max-width: 1100px) { .client-proof__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 640px) { .client-proof__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>

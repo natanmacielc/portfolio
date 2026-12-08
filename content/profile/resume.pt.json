@@ -1,0 +1,329 @@
+{
+  "$schema": "../schema/resume.schema.json",
+  "lang": "pt",
+  "name": "Natan Cavalcanti",
+  "role": "Engenheiro de IA · Backend · Java · AWS",
+  "headline": "Engenheiro de IA construindo serviços de LLM e agentes (MCP), sobre mais de 6 anos de backend sênior em bancos e pagamentos de alto volume",
+  "base": "São Paulo, Brasil — aberto a remoto",
+  "years_experience": 6,
+  "summary": "Engenheiro de IA focado em integrações de LLMs e agentes com sistemas backend, com mais de 6 anos como engenheiro backend sênior em plataformas bancárias e de pagamentos distribuídas e orientadas a eventos em produção. Constrói serviços prontos para agentes em Java, incluindo um servidor MCP público em Spring AI com tools tipadas, ações idempotentes e rate limit, e estuda RAG, busca vetorial e evals na pós-graduação em Engenharia Java Aplicada. No maior banco privado do Brasil, escala uma plataforma central de débito automático do mainframe/COBOL para a AWS, hoje com mais de 200 milhões de transações por mês. Profundidade em Java, Spring Boot, Kafka e AWS sob restrições de alta disponibilidade e regulação; trabalha de forma AI-native todos os dias (Claude Code, GitHub Copilot, Cursor, ChatGPT/Codex).",
+  "proof": [
+    "Construiu e opera um servidor MCP público (Spring AI, Java 25) em AWS Lambda atrás do CloudFront, a US$ 0 por mês",
+    "Escalou uma plataforma central de débito automático de um piloto de 2M de transações para mais de 200M de débitos mensais na AWS (volume 100x maior)",
+    "Construiu a camada Java de orquestração de hardware para 18.000 caixas eletrônicos que atendem 2M de transações diárias",
+    "Reduziu o tempo de rollout de toda a frota de meses para minutos com deploy multicloud híbrido em OpenShift (AWS, Azure, GCP)",
+    "Construiu o nimbus, um nó blockchain compatível com EVM em Rust com API JSON-RPC 2.0 de mais de 14 métodos"
+  ],
+  "experience": [
+    {
+      "id": "itau",
+      "org": "Itaú Unibanco",
+      "role": "Engenheiro de Software Sênior",
+      "start": "2025-08",
+      "end": null,
+      "location": "São Paulo, Brasil",
+      "stack": [
+        "Java 25",
+        "Python",
+        "Kotlin",
+        "Spring Boot",
+        "Kafka",
+        "Kubernetes",
+        "Redis",
+        "Terraform",
+        "AWS SQS",
+        "AWS SNS",
+        "DynamoDB",
+        "Kinesis",
+        "Athena",
+        "ECS",
+        "EKS",
+        "RDS",
+        "S3",
+        "Docker",
+        "Datadog"
+      ],
+      "highlights": [
+        "Migrou uma plataforma central de débito automático de um ecossistema mainframe/COBOL para uma arquitetura distribuída orientada a eventos na AWS, escalando de um piloto de 2M de transações para mais de 200M de débitos automáticos mensais em operação contínua 24/7.",
+        "Implementou padrões de idempotência, backpressure e retry em consumidores Kafka e SQS para garantir a liquidação financeira correta sob falhas parciais e replay de eventos.",
+        "Desenhou a estratégia de particionamento do Kafka e aplicou multithreading do Java 25 para paralelizar o processamento de liquidação, sustentando o throughput no aumento de 100x de volume.",
+        "Definiu SLIs e SLOs para serviços de alta disponibilidade que atendem milhões de clientes, instrumentando tracing distribuído e alertas no Datadog.",
+        "Consultou grandes volumes de eventos de transação no Athena para diagnosticar divergências de liquidação em fluxos assíncronos."
+      ]
+    },
+    {
+      "id": "f1rst",
+      "org": "F1RST Digital Services (Grupo Santander)",
+      "role": "Engenheiro de Software Sênior",
+      "start": "2023-09",
+      "end": "2025-08",
+      "location": "São Paulo, Brasil",
+      "stack": [
+        "Java 17",
+        "TypeScript",
+        "Spring Boot",
+        "Angular 14+",
+        "WebSockets",
+        "Kafka",
+        "Redis",
+        "Apache Camel",
+        "RabbitMQ",
+        "IBM MQ",
+        "OpenShift",
+        "Kubernetes",
+        "AWS",
+        "Azure",
+        "GCP",
+        "Elastic Stack",
+        "Grafana"
+      ],
+      "highlights": [
+        "Construiu a camada Java de orquestração de hardware que coordena periféricos de caixas eletrônicos – dispensadores de cédulas, leitores de cartão, PIN pads, impressoras de recibo – em uma rede de 18.000 terminais que atendem 2M de transações diárias.",
+        "Entregou deploy multicloud híbrido em OpenShift abrangendo AWS, Azure e GCP, reduzindo o tempo de rollout da frota de meses para minutos nos 18.000 terminais.",
+        "Coordenou as jornadas do usuário no caixa eletrônico entre front ends Angular 14+ e a camada de hardware Java via WebSockets, mantendo o estado da interface sincronizado com o estado físico dos dispositivos durante transações monetárias.",
+        "Instrumentou observabilidade com Logstash, Elasticsearch e Kibana, além de dashboards no Grafana, permitindo monitoramento e análise de desempenho em serviços transacionais críticos."
+      ]
+    },
+    {
+      "id": "ibm",
+      "org": "IBM",
+      "role": "Engenheiro de Software",
+      "start": "2022-06",
+      "end": "2023-09",
+      "location": "São Paulo, Brasil",
+      "stack": [
+        "Java",
+        "Spring Boot",
+        "Quarkus",
+        "PostgreSQL",
+        "GraphQL",
+        "RabbitMQ",
+        "AWS"
+      ],
+      "highlights": [
+        "Desenvolveu microsserviços cloud-native para um sistema internacional de pagamentos com cartão de crédito, com foco em processamento seguro de transações e operações financeiras de alta disponibilidade.",
+        "Desenhou APIs GraphQL sobre PostgreSQL, permitindo que consumidores internos buscassem exatamente os dados necessários e reduzindo over-fetching entre serviços.",
+        "Implementou mensageria assíncrona com RabbitMQ para desacoplar fluxos de pagamento, melhorando a resiliência e a confiabilidade do processamento de transações."
+      ]
+    },
+    {
+      "id": "tokio-marine",
+      "org": "Tokio Marine",
+      "role": "Analista Desenvolvedor",
+      "start": "2022-02",
+      "end": "2022-06",
+      "location": "São Paulo, Brasil",
+      "stack": [
+        "Java 8",
+        "JavaScript",
+        "TypeScript",
+        "Spring Boot",
+        "ActiveMQ",
+        "RabbitMQ",
+        "PL/SQL",
+        "MongoDB",
+        "Vue.js",
+        "Angular"
+      ],
+      "highlights": [
+        "Construiu APIs REST em Spring Boot para sistemas de seguros, com filas ActiveMQ e RabbitMQ sobre persistência PL/SQL e MongoDB, além de monitorar e corrigir erros em aplicações de alto volume de requisições."
+      ]
+    },
+    {
+      "id": "accenture",
+      "org": "Accenture (cliente: Banco Votorantim)",
+      "role": "Engenheiro de Software",
+      "start": "2021-02",
+      "end": "2022-02",
+      "location": "São Paulo, Brasil",
+      "stack": [
+        "Java",
+        "Spring Boot",
+        "Apache Camel",
+        "Elastic Stack",
+        "Apigee",
+        "GCP",
+        "Angular"
+      ],
+      "highlights": [
+        "Construiu microsserviços Java/Spring Boot que automatizam a coleta de dados de auditoria e ciclo de vida de aplicações em sistemas bancários distribuídos.",
+        "Implementou rotas de integração com Apache Camel, pipelines de ingestão no Elastic Stack e APIs gerenciadas pelo Apigee no GCP."
+      ]
+    },
+    {
+      "id": "pontual",
+      "org": "Pontual Systems",
+      "role": "Desenvolvedor Fullstack",
+      "start": "2020-04",
+      "end": "2020-12",
+      "location": "São Paulo, Brasil",
+      "stack": [
+        "C#",
+        "Python",
+        "Java",
+        ".NET",
+        "Django",
+        "Flask",
+        "Spring Boot",
+        "Angular",
+        "React",
+        "Vue.js"
+      ],
+      "highlights": [
+        "Desenhou e entregou APIs backend em .NET, Django, Flask e Spring Boot, com front ends em Angular, React e Vue.js."
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "nimbus",
+      "name": "nimbus",
+      "tagline": "Nó blockchain compatível com EVM",
+      "stack": [
+        "Rust",
+        "revm",
+        "sled",
+        "axum",
+        "Docker"
+      ],
+      "url": "https://github.com/natanmacielc/nimbus-evm-compatible-node",
+      "highlights": [
+        "Construiu um nó blockchain compatível com Ethereum em Rust que executa bytecode EVM real via revm, com estado persistido em disco (sled) e uma API JSON-RPC 2.0 (axum) com mais de 14 métodos eth_*.",
+        "Validado com uma suíte de testes em várias camadas – ida e volta RPC, persistência após reinício, mempool e caminhos de falha – sob gates de CI com clippy e fmt, além de documentação de arquitetura e segurança."
+      ]
+    },
+    {
+      "id": "3d-portfolio",
+      "name": "Portfólio 3D",
+      "tagline": "Mundo interativo em Three.js / WebGPU",
+      "stack": [
+        "Three.js",
+        "WebGPU",
+        "TypeScript",
+        "GLSL"
+      ],
+      "url": "https://github.com/natanmacielc/portfolio-2026",
+      "highlights": [
+        "Construiu um mundo 3D interativo com personagem próprio, máquina de estados de animação e um pipeline de renderização refatorado com princípios SOLID."
+      ]
+    },
+    {
+      "id": "agent-ready-portfolio",
+      "name": "Portfólio pronto para agentes",
+      "tagline": "Este site: front end em Astro + servidor MCP em Spring AI",
+      "stack": [
+        "Java 25",
+        "Spring Boot",
+        "Spring AI",
+        "MCP",
+        "AWS Lambda",
+        "Astro",
+        "Svelte",
+        "WebGL",
+        "GSAP"
+      ],
+      "url": "https://github.com/natanmacielc/natanmacielc",
+      "highlights": [
+        "Servidor MCP público (Streamable HTTP) construído com Spring AI, expondo currículo, serviços, disponibilidade e uma ferramenta de agendamento para qualquer cliente MCP.",
+        "API de contratação idempotente sem banco de dados, cabeçalhos RateLimit da IETF, OpenAPI 3.1, serverless no AWS Lambda + CloudFront a custo zero."
+      ]
+    }
+  ],
+  "skills": {
+    "ai": [
+      "Model Context Protocol",
+      "Spring AI",
+      "RAG",
+      "Bancos de Dados Vetoriais"
+    ],
+    "ai_tools": [
+      "Claude Code",
+      "GitHub Copilot",
+      "Cursor",
+      "ChatGPT / Codex"
+    ],
+    "cloud": [
+      "AWS (SQS, SNS, DynamoDB, Kinesis, Athena, ECS, EKS, RDS, S3)",
+      "GCP",
+      "Azure",
+      "OpenShift",
+      "Docker",
+      "Kubernetes",
+      "Terraform",
+      "CI/CD"
+    ],
+    "languages": [
+      "Java",
+      "Python",
+      "Kotlin",
+      "SQL",
+      "TypeScript"
+    ],
+    "backend": [
+      "Spring Boot",
+      "Quarkus",
+      "REST",
+      "GraphQL",
+      "gRPC",
+      "Microsserviços",
+      "Arquitetura Orientada a Eventos"
+    ],
+    "messaging": [
+      "Kafka",
+      "Amazon SQS/SNS",
+      "RabbitMQ",
+      "IBM MQ",
+      "ActiveMQ",
+      "Apache Camel"
+    ],
+    "data": [
+      "PostgreSQL",
+      "Oracle",
+      "MongoDB",
+      "DynamoDB",
+      "Redis"
+    ],
+    "observability": [
+      "Datadog",
+      "Elastic Stack (Logstash, Elasticsearch, Kibana)",
+      "Grafana"
+    ],
+    "practices": [
+      "Design de Sistemas Distribuídos",
+      "Padrões de Idempotência e Backpressure",
+      "Definição de SLI/SLO",
+      "Clean Architecture",
+      "DDD"
+    ]
+  },
+  "education": [
+    {
+      "school": "Centro Universitário Anhanguera (UNIPDS)",
+      "program": "Pós-graduação, Engenharia Java Aplicada",
+      "period": "Em andamento",
+      "notes": "Disciplinas: Spring Boot, Quarkus, System Design, Arquitetura de Software, DDD, RAG, Bancos de Dados Vetoriais, Model Context Protocol"
+    },
+    {
+      "school": "Universidade Cruzeiro do Sul",
+      "program": "Curso Superior de Tecnologia, Análise e Desenvolvimento de Sistemas",
+      "period": "2021 – 2022"
+    }
+  ],
+  "certifications": [
+    {
+      "name": "AWS Certified Cloud Practitioner",
+      "issuer": "Amazon Web Services"
+    }
+  ],
+  "links": {
+    "site": "https://nimbos.solutions/pt",
+    "cv": "https://nimbos.solutions/cv-pt.pdf",
+    "github": "https://github.com/natanmacielc",
+    "linkedin": "https://www.linkedin.com/in/natan-cavalcanti-83694520b"
+  },
+  "contact": {
+    "email": "natan.macielc@gmail.com",
+    "hire_api": "https://nimbos.solutions/api/hire",
+    "mcp": "https://nimbos.solutions/api/mcp"
+  }
+}

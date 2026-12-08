@@ -1,0 +1,59 @@
+---
+import GridBg from '../fx/GridBg.svelte';
+import HeroTerminal from '../fx/HeroTerminal.svelte';
+import { href, t, type Locale } from '../../i18n/utils';
+import { ASK_ENABLED, resume } from '../../lib/site';
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+const current = resume(lang).experience.find((e) => !e.end);
+
+---
+
+<section class="hero">
+  <div class="hero__bg"><GridBg client:idle /></div>
+  <div class="container hero__grid">
+    <div class="hero__copy">
+      <p class="hero__hello mono" data-reveal="fade"><span class="hero__prompt" aria-hidden="true">&gt;_</span> <span data-decrypt>{t(lang, 'hero.hello')}</span></p>
+      <h1 class="hero__title" data-split="0.15">{t(lang, 'hero.title').split(' ').map((w, i) => <>{i > 0 && ' '}{w.includes('-') ? <span class="nowrap">{w}</span> : w}</>)}</h1>
+      <p class="hero__body" data-reveal>{t(lang, 'hero.body')}</p>
+      <div class="btn-row" data-reveal>
+        <a href={href(lang, '/contact')} class="btn btn-primary" data-magnetic>{t(lang, 'hero.cta.primary')} <span class="arrow" aria-hidden="true">→</span></a>
+        <a href="#selected-work" class="btn btn-secondary" data-magnetic>{t(lang, 'hero.cta.secondary')}</a>
+        {ASK_ENABLED && <button type="button" class="btn btn-secondary" data-ask-open data-magnetic><span aria-hidden="true">&gt;_</span> {lang === 'pt' ? 'Pergunte à minha IA' : 'Ask my AI'}</button>}
+      </div>
+      <div class="hero__meta mono" data-reveal="fade">
+        {current && <span><i class="pulse-dot"></i>{current.org} · {lang === 'pt' ? 'atual' : 'current'}</span>}
+        <span>AI · MCP · Java · AWS</span>
+        <span>São Paulo · UTC−3</span>
+      </div>
+    </div>
+    <div class="hero__visual">
+      <div class="hero__term"><HeroTerminal client:visible /></div>
+    </div>
+  </div>
+  <div class="hero__scroll mono" aria-hidden="true">scroll <span>↓</span></div>
+</section>
+
+<style>
+  .hero { position: relative; min-height: 100svh; display: flex; align-items: center; padding-top: calc(var(--header-h) + var(--band-h)); overflow: hidden; }
+  .hero__bg { position: absolute; inset: 0; z-index: 0; }
+  .hero__grid { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: var(--space-7); align-items: center; padding-block: var(--space-8); }
+  .hero__hello { color: var(--accent); font-size: var(--step-0); margin-bottom: var(--space-5); text-shadow: 0 0 14px rgb(0 255 65 / 0.4); }
+  .hero__prompt { animation: caret 1.05s steps(1) infinite; margin-right: 0.3em; }
+  .nowrap { white-space: nowrap; }
+  .hero__title { font-size: var(--step-5); max-width: 14ch; line-height: 0.98; letter-spacing: -0.035em; }
+  .hero__body { margin-top: var(--space-6); max-width: 46ch; font-size: var(--step-1); color: var(--fg-2); }
+  .btn-row { margin-top: var(--space-6); }
+  .hero__meta { margin-top: var(--space-7); display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; font-size: 0.75rem; color: var(--muted); letter-spacing: 0.04em; }
+  .hero__meta span { display: inline-flex; align-items: center; gap: 0.5rem; }
+  .hero__visual { position: relative; justify-self: end; width: 100%; max-width: 560px; }
+  .hero__scroll { position: absolute; bottom: 1.5rem; left: 50%; translate: -50% 0; font-size: 0.68rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); display: flex; gap: 0.5rem; z-index: 2; }
+  .hero__scroll span { animation: bob 1.8s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(4px); } }
+  @media (max-width: 900px) {
+    .hero__grid { grid-template-columns: 1fr; gap: var(--space-6); }
+    .hero__visual { justify-self: stretch; max-width: none; }
+    .hero__term :global(.term__body) { min-height: calc(9 * 1.6em + 2.2rem); }
+    .hero__scroll { display: none; }
+  }
+</style>

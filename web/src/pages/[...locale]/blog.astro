@@ -1,0 +1,23 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/layout/PageHero.astro';
+import FromBlog from '../../components/sections/FromBlog.astro';
+import Signup from '../../components/widgets/Signup.svelte';
+import { localeParams, localeFromParam, t } from '../../i18n/utils';
+export const getStaticPaths = localeParams;
+const lang = localeFromParam(Astro.params.locale);
+const pt = lang === 'pt';
+---
+<Base lang={lang} title="Blog" description={pt ? 'Notas sobre sistemas distribuídos, Java, pagamentos e construir para agentes.' : 'Notes on distributed systems, Java, payments, and building for agents.'}>
+  <PageHero kicker={pt ? '03 / Textos' : '03 / Writing'} title={pt ? 'Notas do sistema em produção.' : 'Notes from production.'} lede={pt ? 'Sobre o que eu entrego e os padrões por trás.' : 'About what I ship and the patterns underneath it.'}>
+    <div class="notes" data-reveal>
+      <p class="mono muted">{t(lang, 'footer.notes')} — {t(lang, 'footer.notes.body')}</p>
+      <Signup client:visible lang={lang} placeholder={t(lang, 'footer.email')} label={t(lang, 'footer.subscribe')} done={t(lang, 'footer.subscribed')} />
+      <a class="link-inline" href={pt ? '/rss-pt.xml' : '/rss.xml'}>RSS ↗</a>
+    </div>
+  </PageHero>
+  <FromBlog lang={lang} limit={100} kicker={false} />
+</Base>
+<style>
+  .notes { margin-top: var(--space-6); display: grid; gap: var(--space-3); max-width: 480px; font-size: 0.82rem; }
+</style>

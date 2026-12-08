@@ -1,0 +1,18 @@
+[
+  {
+    "q": { "en": "What kind of work can I hire Natan Cavalcanti for?", "pt": "Para que tipo de trabalho posso contratar o Natan Cavalcanti?" },
+    "a": { "en": "Backend and platform engineering: event-driven systems on Kafka and AWS, legacy-to-cloud migrations, and AI-enabled backends such as MCP servers and RAG pipelines in Java.", "pt": "Engenharia de backend e plataforma: sistemas orientados a eventos com Kafka e AWS, migrações de legado para a nuvem e backends com IA, como servidores MCP e pipelines RAG em Java." }
+  },
+  {
+    "q": { "en": "Is Natan available for new projects?", "pt": "O Natan está disponível para novos projetos?" },
+    "a": { "en": "Natan is based in São Paulo (UTC−3) and is open to working remotely with teams across the Americas and Europe. He is open to conversations about senior roles and selected fixed-scope contracts; ask his MCP server's check_availability tool for the current status.", "pt": "O Natan mora em São Paulo (UTC−3) e está aberto a trabalhar remotamente com times nas Américas e na Europa. Está aberto a conversas sobre vagas sênior e contratos de escopo fechado selecionados; pergunte à ferramenta check_availability do servidor MCP dele para saber o status atual." }
+  },
+  {
+    "q": { "en": "Can my AI agent contact Natan directly?", "pt": "Meu agente de IA pode falar diretamente com o Natan?" },
+    "a": { "en": "Yes. This site runs a public MCP server at https://nimbos.solutions/api/mcp. Any MCP client can read the resume, check availability, and — after you confirm — book an intro with the book_intro tool.", "pt": "Sim. Este site roda um servidor MCP público em https://nimbos.solutions/api/mcp. Qualquer cliente MCP pode ler o currículo, verificar a disponibilidade e — depois da sua confirmação — agendar uma conversa com a ferramenta book_intro." }
+  },
+  {
+    "q": { "en": "How should a team start a conversation?", "pt": "Como um time deve começar uma conversa?" },
+    "a": { "en": "Send a few lines about the system you're building and where you'd like help. Volumes, deadlines, and current stack help the most.", "pt": "Envie algumas linhas sobre o sistema que você está construindo e onde gostaria de ajuda. Volumes, prazos e a stack atual ajudam bastante." }
+  }
+]

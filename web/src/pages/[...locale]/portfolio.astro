@@ -1,0 +1,31 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/layout/PageHero.astro';
+import PortfolioFilter from '../../components/widgets/PortfolioFilter.svelte';
+import { getWork } from '../../lib/content';
+import { localeParams, localeFromParam, href } from '../../i18n/utils';
+
+export const getStaticPaths = localeParams;
+const lang = localeFromParam(Astro.params.locale);
+const pt = lang === 'pt';
+const work = await getWork(lang);
+const items = work.map((w) => ({
+  slug: w.slug, title: w.data.title, org: w.data.org, company: w.data.company, category: w.data.category,
+  period: w.data.period, summary: w.data.summary, tech: w.data.tech, caseStudy: w.data.caseStudy,
+  href: href(lang, `/work/${w.slug}`), site: w.data.links?.site, repo: w.data.links?.repo, metric: w.data.metrics[0],
+}));
+const labels = pt
+  ? { filters: 'Filtros', type: 'Tipo', company: 'Empresa', tech: 'Tecnologia', all: 'Todos', client: 'Cliente', 'open-source': 'Open source', personal: 'Pessoal', of: 'de', projects: 'projetos', reset: 'limpar filtros', case: 'estudo de caso', visit: 'visitar' }
+  : { filters: 'Filters', type: 'Type', company: 'Company', tech: 'Tech', all: 'All', client: 'Client work', 'open-source': 'Open source', personal: 'Personal', of: 'of', projects: 'projects', reset: 'reset filters', case: 'case study', visit: 'visit' };
+---
+
+<Base lang={lang} title={pt ? 'Portfólio' : 'Portfolio'} description={pt ? 'Arquivo filtrável de projetos: bancos, pagamentos, seguros e open source.' : 'Filterable project archive: banking, payments, insurance, and open source.'}>
+  <PageHero
+    kicker={pt ? '01 / Trabalhos selecionados' : '01 / Selected work'}
+    title={pt ? 'Sistemas em produção e projetos próprios' : 'Production systems and my own projects'}
+    lede={pt ? 'O que construí para bancos, pagamentos e seguros — e o que construo por conta própria para aprender.' : 'What I built for banks, payment platforms, and insurers — and what I build on my own to learn.'}
+  />
+  <section class="container" style="padding-bottom: var(--space-9)">
+    <PortfolioFilter client:load items={items} labels={labels} />
+  </section>
+</Base>

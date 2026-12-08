@@ -1,0 +1,69 @@
+plugins {
+    java
+    id("org.springframework.boot") version "4.2.0"
+    id("io.spring.dependency-management") version "1.1.7"
+}
+
+group = "solutions.nimbos"
+version = "1.0.0"
+
+java {
+    toolchain { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+repositories { mavenCentral() }
+
+extra["springAiVersion"] = "2.1.0"
+extra["awsSdkVersion"] = "2.60.1"
+
+dependencyManagement {
+    imports {
+        mavenBom("org.springframework.ai:spring-ai-bom:${property("springAiVersion")}")
+        mavenBom("software.amazon.awssdk:bom:${property("awsSdkVersion")}")
+    }
+}
+
+dependencies {
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("org.springframework.boot:spring-boot-starter-validation")
+    implementation("org.springframework.boot:spring-boot-starter-restclient")
+    implementation("org.springframework.ai:spring-ai-starter-mcp-server-webmvc")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1")
+    implementation("com.bucket4j:bucket4j_jdk17-core:8.23.0")
+    // Secrets come from SSM Parameter Store at startup (see SsmParameters); the JDK HTTP client keeps the jar small.
+    implementation("software.amazon.awssdk:ssm") {
+        exclude(group = "software.amazon.awssdk", module = "apache-client")
+        exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
+    }
+    implementation("software.amazon.awssdk:url-connection-client")
+    // Ask Natan (feature-flagged, off by default): the official Anthropic Java SDK.
+    implementation("com.anthropic:anthropic-java:3.16.0")
+
+    testImplementation("org.springframework.boot:spring-boot-starter-test")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+// content/ is the single source of truth shared with the website: profile JSON for every endpoint,
+// plus case studies, blog posts and evals for Ask Natan's retrieval.
+val copyContent by tasks.registering(Copy::class) {
+    from(rootProject.layout.projectDirectory.dir("../content")) {
+        include("profile/**", "work/**", "blog/**", "evals/**")
+    }
+    into(layout.buildDirectory.dir("generated-resources/content"))
+}
+sourceSets.main { resources.srcDir(copyContent.map { layout.buildDirectory.dir("generated-resources").get() }) }
+tasks.processResources { dependsOn(copyContent) }
+
+// build-info.properties → BuildProperties, so /api/health and OpenAPI report the real version.
+springBoot { buildInfo() }
+
+// The Lambda package: the boot jar plus run.sh, which the Lambda Web Adapter layer starts (handler = run.sh).
+val lambdaZip by tasks.registering(Zip::class) {
+    archiveFileName = "lambda.zip"
+    destinationDirectory = layout.buildDirectory.dir("dist")
+    from(tasks.bootJar) { rename { "app.jar" } }
+    from("src/lambda") { filePermissions { unix("rwxr-xr-x") } }
+}
+
+tasks.withType<JavaCompile> { options.compilerArgs.add("-parameters") }
+tasks.test { useJUnitPlatform() }

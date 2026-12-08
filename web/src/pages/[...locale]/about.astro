@@ -1,0 +1,138 @@
+---
+import Base from '../../layouts/Base.astro';
+import HeroStats from '../../components/fx/HeroStats.svelte';
+import { resume, SITE, monthYear, availability, cvPath } from '../../lib/site';
+import SkillsMatrix from '../../components/sections/SkillsMatrix.astro';
+import { localeParams, localeFromParam, href, l } from '../../i18n/utils';
+export const getStaticPaths = localeParams;
+const lang = localeFromParam(Astro.params.locale);
+const pt = lang === 'pt';
+const r = resume(lang);
+const now = r.experience[0];
+const rec = availability.recruiter;
+// Recruiter TL;DR: only facts on file; English level, work authorization and notice appear once Natan fills them in.
+const glance = ([
+  [pt ? 'Cargo-alvo' : 'Target role', r.role],
+  [pt ? 'Atual' : 'Current', `${now.role} · ${now.org}`],
+  [pt ? 'Anos em software' : 'Years in software', `${r.years_experience}+`],
+  [pt ? 'Base' : 'Based', pt ? 'São Paulo, Brasil · UTC−3' : 'São Paulo, Brazil · UTC−3'],
+  [pt ? 'Modelo' : 'Work model', l(rec.remote, lang)],
+  [pt ? 'Disponibilidade' : 'Availability', l(availability.full_time, lang)],
+  [pt ? 'Inglês' : 'English', l(rec.english, lang)],
+  [pt ? 'Autorização de trabalho' : 'Work authorization', l(rec.work_authorization, lang)],
+  [pt ? 'Aviso prévio' : 'Notice period', l(rec.notice, lang)],
+  [pt ? 'Principais' : 'Top skills', [...r.skills.ai_tools.slice(0, 1), 'MCP', 'Spring AI', 'AWS', 'Java', 'Kafka'].join(' · ')],
+  [pt ? 'Idiomas' : 'Languages', pt ? 'Português (nativo), Inglês' : 'Portuguese (native), English'],
+] as [string, string][]).filter(([, v]) => v);
+const years = `${r.years_experience}+`;
+const fmt = (n: number) => n.toLocaleString(pt ? 'pt-BR' : 'en');
+---
+
+<Base lang={lang} title={pt ? 'Sobre' : 'About'} description={SITE.description[lang]}>
+  <section class="page-hero container about">
+    <div class="about__text">
+      <span class="kicker" data-reveal="fade">04 / {pt ? 'Sobre' : 'About'}</span>
+      <h1 data-split>{pt ? 'Engenheiro de IA e backend em São Paulo' : 'AI and backend engineer in São Paulo'}</h1>
+      <div class="prose about__bio" data-reveal>
+        {pt ? (
+          <>
+            <p>Passei os últimos {r.years_experience}+ anos construindo os sistemas por trás de movimentações de dinheiro: débitos automáticos, caixas eletrônicos, pagamentos com cartão e seguros — para Itaú, Santander (F1RST), IBM, Tokio Marine e Accenture.</p>
+            <p>Hoje, no <strong>Itaú Unibanco</strong>, ajudo a levar a plataforma de débito automático do mainframe/COBOL para uma arquitetura orientada a eventos na AWS — de um piloto de 2M de transações para <strong>mais de 200M por mês</strong>. Antes disso, na <strong>F1RST</strong>, construí a camada Java que orquestra os periféricos de <strong>18.000 caixas eletrônicos</strong>.</p>
+            <p>Me interesso pelas costuras: como uma mensagem duplicada vira (ou não) uma cobrança duplicada, como um SLO muda uma conversa, e como expor sistemas reais a agentes de IA com segurança. Por isso este site tem um <a href={href(lang, '/connect')}>servidor MCP</a> em Spring AI.</p>
+          </>
+        ) : (
+          <>
+            <p>I've spent the last {r.years_experience}+ years building the systems behind money movement: automatic debits, ATMs, card payments, and insurance — for Itaú, Santander (F1RST), IBM, Tokio Marine, and Accenture.</p>
+            <p>Today at <strong>Itaú Unibanco</strong> I help move the automatic debit platform from mainframe/COBOL to an event-driven architecture on AWS — from a 2M-transaction pilot to <strong>200M+ a month</strong>. Before that, at <strong>F1RST</strong>, I built the Java layer that orchestrates the peripherals of <strong>18,000 ATMs</strong>.</p>
+            <p>I care about the seams: how a duplicate message does (or doesn't) become a duplicate charge, how an SLO changes a conversation, and how to expose real systems to AI agents safely. That's why this site runs a Spring AI <a href={href(lang, '/connect')}>MCP server</a>.</p>
+          </>
+        )}
+      </div>
+    </div>
+    <aside class="glance" data-reveal>
+      <p class="kicker">{pt ? 'Resumo para recrutadores' : 'Recruiter TL;DR'}</p>
+      <dl>
+        {glance.map(([k, v]) => (<div><dt>{k}</dt><dd>{v}</dd></div>))}
+        <div><dt>CV</dt><dd><a class="underline" href={cvPath(lang)} download>{pt ? 'Baixar PDF ↓' : 'Download PDF ↓'}</a> · <a class="underline" href={href(lang, '/resume')}>{pt ? 'versão web' : 'web version'}</a></dd></div>
+        {SITE.booking && <div><dt>{pt ? 'Conversa' : 'Call'}</dt><dd><a class="underline" href={SITE.booking} target="_blank" rel="noopener">{pt ? 'Agendar 20 min ↗' : 'Book 20 min ↗'}</a></dd></div>}
+        <div><dt>Email</dt><dd><a class="underline" href={SITE.socials.email}>{SITE.email}</a></dd></div>
+      </dl>
+    </aside>
+  </section>
+
+  <section class="container section-y--tight">
+    <HeroStats client:visible stats={[
+      { value: '200M+', label: pt ? 'débitos automáticos por mês' : 'monthly automatic debits' },
+      { value: fmt(18000), label: pt ? 'caixas eletrônicos orquestrados' : 'ATMs orchestrated' },
+      { value: '2M', label: pt ? 'transações diárias em ATMs' : 'daily ATM transactions' },
+      { value: years, label: pt ? 'anos em produção' : 'years in production' },
+    ]} />
+  </section>
+
+  <SkillsMatrix lang={lang} kicker="04.1 / Stack" />
+
+  <section class="container section-y">
+    <span class="kicker">04.2 / {pt ? 'Linha do tempo' : 'Timeline'}</span>
+    <ol class="timeline" data-reveal-group>
+      {r.experience.map((e) => (
+        <li class="tl" data-reveal-item>
+          <div class="tl__when mono">
+            <span class="tl__year">{e.start.slice(0, 4)}</span>
+            <span>{monthYear(e.start, lang)} → {monthYear(e.end, lang)}</span>
+            <span>{e.location}</span>
+          </div>
+          <div class="tl__body">
+            <h2>{e.role} <span class="muted">· {e.org}</span></h2>
+            <ul>{e.highlights.map((h) => <li>{h}</li>)}</ul>
+            <div class="chips">{e.stack.map((s) => <span class="chip">{s}</span>)}</div>
+          </div>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="container section-y--tight edu" style="padding-bottom: var(--space-9)">
+    <div>
+      <span class="kicker">04.3 / {pt ? 'Formação' : 'Education'}</span>
+      <ul class="edu__list">
+        {r.education.map((ed) => (<li><strong>{ed.school}</strong><span>{ed.program}</span><span class="mono muted">{ed.period}</span>{ed.notes && <span class="muted small">{ed.notes}</span>}</li>))}
+      </ul>
+    </div>
+    <div>
+      <span class="kicker">04.4 / {pt ? 'Certificações' : 'Certifications'}</span>
+      <ul class="edu__list">
+        {r.certifications.map((c) => (<li><strong>{c.name}</strong><span class="mono muted">{c.issuer}</span></li>))}
+      </ul>
+      <span class="kicker" style="margin-top: var(--space-7)">04.5 / {pt ? 'Palestras' : 'Talks'}</span>
+      <p class="muted" style="margin-top: var(--space-4)">{pt ? 'Em breve. Quer me convidar para falar sobre migração de mainframe, idempotência ou MCP em Java?' : 'Coming soon. Want me to speak about mainframe migration, idempotency, or MCP in Java?'} <a class="underline" href={href(lang, '/contact')}>{pt ? 'Fale comigo.' : 'Get in touch.'}</a></p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .about { display: grid; grid-template-columns: 1.4fr 1fr; gap: var(--space-8); align-items: start; }
+  .about h1 { margin-top: var(--space-5); }
+  .about__bio { margin-top: var(--space-6); }
+  .glance { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-5); background: rgb(255 255 255 / 0.015); position: sticky; top: calc(var(--header-h) + var(--band-h) + var(--space-5)); }
+  dl { margin: var(--space-4) 0 0; display: grid; }
+  dl div { display: grid; grid-template-columns: 9rem 1fr; gap: 0.5rem; padding: 0.6rem 0; border-top: 1px solid var(--line); font-size: 0.9rem; }
+  dt { color: var(--muted); }
+  dd { margin: 0; }
+  .timeline { list-style: none; margin-top: var(--space-6); border-left: 1px solid var(--line); }
+  .tl { display: grid; grid-template-columns: 220px 1fr; gap: var(--space-6); padding: var(--space-6) 0 var(--space-6) var(--space-6); position: relative; }
+  .tl::before { content: ''; position: absolute; left: -5px; top: calc(var(--space-6) + 0.6rem); width: 9px; height: 9px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); }
+  .tl__when { display: grid; gap: 0.2rem; font-size: 0.75rem; color: var(--muted); align-content: start; }
+  .tl__year { font-family: var(--font-display); font-size: var(--step-3); color: var(--fg); font-weight: 600; }
+  .tl__body h2 { font-size: var(--step-2); }
+  .tl__body ul { margin: var(--space-4) 0; padding-left: 1.1em; color: var(--fg-2); display: grid; gap: 0.45rem; }
+  .edu { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-7); }
+  .edu__list { list-style: none; margin-top: var(--space-5); display: grid; gap: var(--space-4); }
+  .edu__list li { display: grid; gap: 0.2rem; padding-top: var(--space-4); border-top: 1px solid var(--line); }
+  .edu__list strong { font-family: var(--font-display); font-weight: 600; font-size: var(--step-1); letter-spacing: -0.01em; }
+  .edu__list li:hover strong { color: var(--accent); }
+  .edu__list .mono { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-soft); opacity: 0.85; }
+  .edu__list .small { font-size: 0.8rem; }
+  .small { font-size: 0.85rem; }
+  .kicker { display: flex; }
+  @media (max-width: 960px) { .about, .edu { grid-template-columns: 1fr; } .glance { position: static; } .tl { grid-template-columns: 1fr; gap: var(--space-3); } }
+</style>

@@ -1,0 +1,34 @@
+---
+title: My portfolio speaks MCP
+description: Why this site runs a public Model Context Protocol server, what the four tools do, and how to connect Claude, ChatGPT, or Cursor to it in under a minute.
+date: 2026-12-07
+tags: [mcp, ai, agents, portfolio]
+---
+
+More and more, the first reader of a portfolio is not a person. It's an agent a recruiter or engineering manager asked to "summarize this candidate". Agents can scrape HTML, but they do better with a typed interface.
+
+So this site exposes one: a public [Model Context Protocol](https://modelcontextprotocol.io) server at `https://nimbos.solutions/api/mcp`, over Streamable HTTP, with no account or auth.
+
+## The four tools
+
+| Tool | What it returns | Side effects |
+| --- | --- | --- |
+| `get_resume` | Structured resume: experience, skills, proof points, links | None (read-only) |
+| `get_services` | The three fixed-scope offers, with fit and deliverables | None (read-only) |
+| `check_availability` | Current engagement status and time zone | None (read-only) |
+| `book_intro` | Sends a project brief to my inbox | Yes — the agent must confirm with you first |
+
+Each tool carries honest annotations: the first three are `readOnlyHint: true` and `idempotentHint: true`; `book_intro` is `openWorldHint: true` because it sends a real message.
+
+## Connect in a minute
+
+- **Claude**: Settings → Connectors → Add custom connector → paste the URL.
+- **Claude Code**: `claude mcp add --transport http natan https://nimbos.solutions/api/mcp`
+- **ChatGPT**: Settings → Apps & Connectors → developer mode → Create → paste the URL.
+- **Cursor / any client**: add a Streamable HTTP server with the same URL.
+
+Then ask: *what has Natan shipped?*
+
+## Everything else an agent can read
+
+The MCP server is the front door, but not the only one. Every content page has a Markdown twin (send `Accept: text/markdown`), `curl nimbos.solutions` returns a plain-text resume, and there's an `llms.txt`, an `AGENTS.md`, an RFC 9727 API catalog, and an OpenAPI 3.1 document. The [developers page](/developers) lists all of them.

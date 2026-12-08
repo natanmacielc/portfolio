@@ -1,65 +1,134 @@
-## Hi! I'm Natan Maciel 👋
+# nimbos.solutions — Natan Cavalcanti's agent-ready portfolio
 
-I'm a Software Engineer focused on backend development, software architecture, cloud computing, and distributed systems. I have experience building robust, secure, and scalable solutions for critical environments, especially in the financial sector.
+A portfolio for humans and AI agents: an Astro + Svelte + WebGL site, plus a Spring Boot (Java 25)
+service that serves the public MCP server and REST API. Both read the same `content/` folder, so the
+website, `llms-full.txt`, `/api/resume.json`, and the MCP `get_resume` tool can't drift apart.
+It runs on AWS for $0 a month, with no database: S3 + CloudFront for the site, Lambda for the API
+(see [infra/README.md](infra/README.md)).
 
-I mainly work with Java, AWS, REST APIs, microservices, relational databases, and event-driven architecture. I also have experience and interest in Python, Kotlin, Go, TypeScript, and Angular, especially for backend services, automation, cloud-native applications, and full-stack product development.
+```
+content/   single source of truth: profile JSON (EN + PT), case studies, blog (MDX), JSON Schema
+web/       Astro 7 static site, Svelte 5 islands, GSAP/Lenis motion, WebGL shaders, agent surfaces
+api/       Spring Boot 4.2 + Spring AI 2.1 MCP server (stateless), REST API, Bucket4j, Resend
+infra/     AWS CDK (TypeScript): CloudFront + S3 + Lambda + Route 53, and the CloudFront Functions in infra/edge
+```
 
-My goal is to build products and platforms that solve real-world problems by combining software engineering, business vision, performance, security, and practical impact.
+## Run it locally
 
----
+Node 22.23.4 or newer (`nvm install 22`; Astro 7.4 requires it) and Java 25 (Gradle downloads it if missing).
 
-## Contact
+```sh
+npm install
+npm run dev                         # site at http://localhost:4321 (stop: cd web && npx astro dev stop)
+cd api && ./gradlew bootRun         # API at http://localhost:8080 (mail logged, no secrets needed)
+```
 
-[![Whatsapp](https://img.shields.io/badge/WhatsApp-25D366?style=for-the-badge&logo=whatsapp&logoColor=white)](https://api.whatsapp.com/send?phone=5511958337983)
-[![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/natan-maciel-cavalcanti-83694520b/)
-[![Portfolio](https://img.shields.io/badge/Portfolio-000000?style=for-the-badge)](https://nimbos.solutions/)
+The site's dev server proxies `/api/*` to `API_ORIGIN` (default `http://localhost:8080`).
+Gradle downloads a Java 25 toolchain automatically if one isn't installed.
 
----
+| Check | Command |
+|---|---|
+| Content schema | `node content/schema/validate.mjs` |
+| Types | `npm run check` |
+| Build | `npm run build` (≈40 s, mostly OG images) |
+| E2E | `npm run test:e2e -w web` (uses local Chrome; CI uses Chromium). The server runs the real CloudFront Functions, so routing is tested too |
+| CV PDFs | `npm run cv -w web`: prints `/resume` and `/pt/resume` to `web/public/cv.pdf` and `cv-pt.pdf` (2 pages each, A4); fails if a phone number appears |
+| API tests | `cd api && ./gradlew test` |
+| Lambda package | `cd api && ./gradlew lambdaZip` → `api/build/dist/lambda.zip` |
+| Infra | `npm test -w infra` (edge functions) · `npm run typecheck -w infra` · `npx -w infra cdk synth` |
+| MCP by hand | `npx @modelcontextprotocol/inspector` → `http://localhost:8080/api/mcp` |
 
-## GitHub Stats
+## How the pieces fit
 
-| GitHub Stats | Top Languages |
-|-------------|---------------|
-| ![Cavalcanti GitHub stats](https://readme-stats-three-sepia.vercel.app/api?username=natanmacielc&show_icons=true&theme=dark&count_private=true) | <img align="center" src="https://readme-stats-three-sepia.vercel.app/api/top-langs/?username=natanmacielc&hide=jinja,cython,jupyter%20notebook,css,html,scss&layout=compact&theme=dark&hide_border=true&show_icons=true&exclude_repo=backend-djangoapi" /></a> |
+- **Edge routing.** Two CloudFront Functions (`infra/edge/`) do what a web server would:
+  clean URLs (`/about` → `/about/index.html`), `Accept: text/markdown` → the page's Markdown twin,
+  `curl`/`wget`/HTTPie → the plain-text resume, and the discovery headers (`Link`, `Vary`, CORS).
+  CloudFront sends `/api/*`, `/oauth/*`, `/openapi.json` and the OAuth discovery paths to the Lambda.
+- **MCP** (`api/.../mcp/PortfolioMcp.java`): stateless Streamable HTTP at `/api/mcp`, no auth and no sessions,
+  so any Lambda instance answers any request.
+  - Tools: `get_resume`, `get_services`, `check_availability`, `book_intro`, each with MCP tool annotations.
+  - Resources: `resume://en`, `resume://pt`. Prompt: `evaluate-fit`.
+  - Each tool call writes one `mcp_call tool=…` log line; usage is read in CloudWatch Logs Insights.
+- **Hire API, idempotent without a database.** `POST /api/hire` with an `Idempotency-Key` header.
+  - The key goes to Resend, which keeps it 24 h: the same key and message are delivered once, and the brief id
+    is derived from the key, so a retry gets the same response.
+  - Reusing a key with a different body returns 422; a key still in flight returns 409.
+  - `book_intro` derives its key from the brief, so it is idempotent as well.
+- **Errors and limits.**
+  - Every error is RFC 9457 `application/problem+json`.
+  - At the edge, rate-based rules in the WAF web ACL that the CloudFront Free plan includes at no cost
+    (`infra/scripts/waf-rules.mjs`). Behind it, Bucket4j keeps per-instance buckets keyed on `X-Viewer-Address` (set by a CloudFront
+    Function, so clients can't forge it; IPv6 clients by /64) and sends IETF `RateLimit` / `RateLimit-Policy` headers
+    (writes, including MCP `book_intro`: 5/hour; reads and MCP: 120/min). Writes and Ask Natan also have a ceiling
+    per instance shared by every client, and MCP bodies are capped at 64 KB.
+  - A kill switch (CloudWatch alarms → a small Lambda) sets the API's concurrency to 0 past an invocation budget, so a
+    flood can switch the API off but can't run up a bill (see infra/README.md).
+  - The function URL refuses anything without CloudFront's `X-Origin-Verify` header, so the limits can't be bypassed.
+  - The endpoints that send email or spend money only accept browser calls from the site itself (CORS); the newsletter
+    uses double opt-in; the site ships a hash-based Content-Security-Policy (tested by `web/e2e/csp.spec.ts`).
+  - Security reports: see [SECURITY.md](SECURITY.md).
+- **Discovery.**
+  - `/llms.txt`, `/llms-full.txt`, `/AGENTS.md`, `/ai-index.json`, `/docs.json`.
+  - `/.well-known/{api-catalog, ard.json, ai-catalog.json, mcp/server.json, mcp/server-card.json, agent-skills/…}`.
+  - Markdown twins at `/<page>.md`, JSON-LD, hreflang, and per-page OG images generated at build time.
+- **WebMCP.** `web/src/lib/webmcp.ts` registers browser-side tools via `navigator.modelContext`.
 
----
-## Main Technologies
+## Deploy
 
-<div style="display: inline_block">
-  <img align="center" alt="Java" src="https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" />
-  <img align="center" alt="Python" src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" />
-  <img align="center" alt="Kotlin" src="https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white" />
-  <img align="center" alt="Go" src="https://img.shields.io/badge/Go-00ADD8?style=for-the-badge&logo=go&logoColor=white" />
-  <img align="center" alt="Angular" src="https://img.shields.io/badge/Angular-DD0031?style=for-the-badge&logo=angular&logoColor=white" />
-  <img align="center" alt="TypeScript" src="https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white" />
-  <img align="center" alt="JavaScript" src="https://img.shields.io/badge/JavaScript-FFDE21?style=for-the-badge&logo=javascript&logoColor=black" />
-</div>
+Everything is in AWS CDK; [infra/README.md](infra/README.md) has the one-time setup (SSM parameters, CDK bootstrap,
+the CloudFront Free plan) and the cost breakdown. After that:
 
----
+```sh
+(cd api && ./gradlew lambdaZip) && npm run build && npm run deploy   # cdk deploy + upload the site + invalidate
+```
 
-## Areas of Interest
+Pushes to `main` deploy from CI once the repository variable `AWS_DEPLOY_ROLE_ARN` is set (GitHub OIDC, no keys).
 
-- Backend Engineering
-- Software Architecture
-- Distributed Systems
-- Cloud Computing
-- AWS Serverless
-- Microservices
-- REST APIs
-- Event-Driven Architecture
-- Application Security
-- FinOps
-- AI Engineering
-- Multi-Agent Systems
-- Process Automation
-- Observability and Performance
+**MCP Registry.** After the first deploy: `mcp-publisher login github && mcp-publisher publish`, using the manifest
+served at `/.well-known/mcp/server.json` (name `io.github.natanmacielc/portfolio`).
 
----
+**Check production:** `curl https://nimbos.solutions`, `curl -H 'Accept: text/markdown' https://nimbos.solutions/about`,
+and `claude mcp add --transport http natan https://nimbos.solutions/api/mcp`.
 
-## About Me
+## Assets to supply
 
-My current focus is to keep growing as a software engineer in high-complexity environments, working with scalable, resilient, and well-architected solutions.
+- Audio tracks in `web/src/lib/audio/tracks.ts`. Until then, the player uses its built-in generative synth.
 
-I am especially interested in projects involving backend engineering, cloud computing, security, applied artificial intelligence, and digital products capable of creating real impact for people and businesses.
+## Ask Natan (local only until phase 3)
 
-I believe technology should be used to simplify complex problems, democratize opportunities, and build useful, efficient, and accessible solutions.
+Ask Natan answers visitors' questions about Natan from this site's own content (resume, case studies, blog), streamed
+from the Claude API. It is **off by default** in two places, and phase 1 deploys with both off:
+
+| Switch | Where | Off means |
+| --- | --- | --- |
+| `ASK_ENABLED` | API environment (`-c askEnabled=true` in CDK) | none of its beans load; `/api/ask` doesn't exist |
+| `PUBLIC_ASK_ENABLED` | site build (`web/.env`) | no chat button, no "Ask my AI" CTA, no widget script on any page |
+
+Run it locally:
+
+```bash
+brew install anthropics/tap/ant && ant auth login   # or export ANTHROPIC_API_KEY=... (a Console key)
+cd api && ASK_ENABLED=true ./gradlew bootRun         # optional: ASK_MODEL=claude-haiku-5-5
+cp web/.env.example web/.env                         # then set PUBLIC_ASK_ENABLED=true
+npm run dev                                          # /api is proxied to localhost:8080
+```
+
+How it works (`api/src/main/java/.../ask/`):
+- Retrieval: `Corpus` cuts `content/` into passages per language and ranks them with BM25 (no embedding model needed).
+- Prompt: a fixed system prompt per language (cached), plus the top passages as numbered sources; the model must cite them.
+  Questions outside Natan's profile, prompt-injection attempts and salary questions are declined.
+- Limits: 10 questions per hour per visitor. The API keeps no spend counter: set a monthly spend limit on the
+  Anthropic Console, and Lambda reserved concurrency bounds how many answers run at once.
+- Cost and latency: every answer's `done` event carries its cost, and an `ask_answer …` log line records tokens,
+  cost and latency for CloudWatch Logs Insights.
+
+Evals (`content/evals/ask.json`, 27 recruiter-style questions):
+- `./gradlew test` checks offline that retrieval finds the right source for each question.
+- `ASK_EVAL=1 ./gradlew test --tests '*AskLiveEval*'` asks Claude for real (it costs cents), grades every answer, needs ≥90%
+  to pass and writes `api/build/ask-eval.json`.
+
+## Editing content
+
+Edit `content/profile/*.json` (keep `en` and `pt` in sync; CI checks this),
+`content/work/{en,pt}/*.md`, and `content/blog/{en,pt}/*.mdx`. The site, the API, the Markdown
+twins, the feeds, and the agent manifests all rebuild from these files.

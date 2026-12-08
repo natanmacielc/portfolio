@@ -1,0 +1,20 @@
+{
+  "name": "natanmacielc",
+  "private": true,
+  "workspaces": [
+    "web",
+    "infra"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w web",
+    "build": "npm run build -w web",
+    "check": "npm run check -w web",
+    "deploy": "npm run deploy -w infra && npm run publish-site -w infra"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0"
+  },
+  "engines": {
+    "node": ">=22.23.4"
+  }
+}

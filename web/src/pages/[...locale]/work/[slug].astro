@@ -1,0 +1,82 @@
+---
+import { render } from 'astro:content';
+import Base from '../../../layouts/Base.astro';
+import HeroStats from '../../../components/fx/HeroStats.svelte';
+import { getWork } from '../../../lib/content';
+import { breadcrumbGraph } from '../../../lib/seo';
+import { SITE } from '../../../lib/site';
+import { href, type Locale } from '../../../i18n/utils';
+
+export async function getStaticPaths() {
+  const out = [];
+  for (const lang of ['en', 'pt'] as Locale[]) {
+    for (const w of (await getWork(lang)).filter((w) => w.data.caseStudy)) {
+      out.push({ params: { locale: lang === 'pt' ? 'pt' : undefined, slug: w.slug }, props: { lang, entry: w } });
+    }
+  }
+  return out;
+}
+const { lang, entry } = Astro.props;
+const pt = lang === 'pt';
+const { Content } = await render(entry);
+const d = entry.data;
+const crumbs = breadcrumbGraph([
+  { name: pt ? 'Portfólio' : 'Portfolio', url: SITE.url + href(lang, '/portfolio') },
+  { name: d.title, url: SITE.url + href(lang, `/work/${entry.slug}`) },
+]);
+---
+
+<Base lang={lang} title={d.title} description={d.summary} path={`/work/${entry.slug}`} jsonLd={[crumbs]}>
+  <article class="case">
+    <header class="page-hero container">
+      <span class="kicker" data-reveal="fade">06 / {pt ? 'Estudo de caso' : 'Case study'} — {d.org}</span>
+      <h1 data-split>{d.title}</h1>
+      <p class="lede" data-reveal>{d.summary}</p>
+      <dl class="case__meta" data-reveal-group>
+        <div data-reveal-item><dt>{pt ? 'Papel' : 'Role'}</dt><dd>{d.role}</dd></div>
+        <div data-reveal-item><dt>{pt ? 'Período' : 'Period'}</dt><dd>{d.period}</dd></div>
+        {d.stack && <div data-reveal-item><dt>Stack</dt><dd>{d.stack}</dd></div>}
+        {d.status && <div data-reveal-item><dt>Status</dt><dd>{d.status}</dd></div>}
+      </dl>
+    </header>
+
+    {d.metrics.length > 0 && (
+      <div class="container case__stats" data-reveal>
+        <HeroStats client:visible stats={d.metrics} />
+      </div>
+    )}
+
+    <div class="container case__body">
+      <aside class="case__aside mono">
+        <p class="muted">{lang === 'pt' ? 'Tecnologias' : 'Tech'}</p>
+        <div class="chips">{d.tech.map((t) => <span class="chip">{t}</span>)}</div>
+        {d.links?.repo && <a class="link-inline" href={d.links.repo} target="_blank" rel="noopener">repo ↗</a>}
+        {d.links?.site && <a class="link-inline" href={d.links.site} target="_blank" rel="noopener">{pt ? 'site' : 'visit'} ↗</a>}
+      </aside>
+      <div class="prose case__prose" data-reveal>
+        <Content />
+      </div>
+    </div>
+
+    <div class="container case__foot">
+      <a class="btn btn-primary" href={href(lang, '/contact')} data-magnetic>{pt ? 'Discutir um projeto parecido →' : 'Discuss a similar project →'}</a>
+      <a class="link-inline" href={href(lang, '/portfolio')}>← {pt ? 'arquivo completo' : 'full archive'}</a>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .case__meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--space-4); margin: var(--space-7) 0 0; padding-top: var(--space-5); border-top: 1px solid var(--line); }
+  .case__meta dt { font-family: var(--font-mono); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); }
+  .case__meta dd { margin: 0.3rem 0 0; font-weight: 500; }
+  .case__stats { margin-bottom: var(--space-8); }
+  .case__body { display: grid; grid-template-columns: 240px 1fr; gap: var(--space-7); }
+  .case__aside { display: grid; gap: var(--space-4); align-content: start; position: sticky; top: calc(var(--header-h) + var(--space-6)); font-size: 0.8rem; }
+  .case__prose :global(h2) { font-size: var(--step-3); margin-top: 1.2em; }
+  .case__prose :global(h2:first-child) { margin-top: 0; }
+  .case__prose :global(ol) { list-style: none; padding: 0; counter-reset: s; display: grid; gap: var(--space-4); }
+  .case__prose :global(ol li) { counter-increment: s; display: grid; grid-template-columns: 3rem 1fr; padding: var(--space-4) 0; border-top: 1px solid var(--line); }
+  .case__prose :global(ol li::before) { content: '0' counter(s); font-family: var(--font-mono); color: var(--accent); font-size: 0.85rem; }
+  .case__foot { display: flex; flex-wrap: wrap; gap: var(--space-5); align-items: center; padding-block: var(--space-8) var(--space-9); }
+  @media (max-width: 860px) { .case__body { grid-template-columns: 1fr; } .case__aside { position: static; } }
+</style>

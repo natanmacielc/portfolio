@@ -1,0 +1,42 @@
+---
+title: Construindo um servidor MCP público com Spring AI
+description: Como o servidor MCP por trás deste portfólio foi construído em Java 25 com Spring AI — tools anotadas, Streamable HTTP sem estado no AWS Lambda e rate limit — e o que eu faria diferente em um ambiente regulado.
+date: 2026-12-05
+tags: [java, spring-ai, mcp, backend]
+---
+
+A maioria dos exemplos de MCP é em TypeScript ou Python. Eu passo meus dias em Java, assim como as plataformas que eu mais gostaria de ver expondo ferramentas para agentes — bancos, seguradoras, processadoras de pagamento. Por isso o servidor deste site é Spring Boot sobre Java 25 com Spring AI.
+
+## Tools são métodos anotados
+
+O Spring AI procura métodos `@McpTool` nos beans e transforma suas assinaturas em JSON Schema. Uma tool é um método:
+
+```java
+@McpTool(name = "check_availability",
+         description = "Current availability for full-time roles and contracts.",
+         annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false,
+                                               idempotentHint = true, openWorldHint = false))
+public String checkAvailability(@McpToolParam(description = "'en' or 'pt'", required = false) String lang) {
+    log.info("mcp_call tool=check_availability");
+    return json(content.availability(Lang.of(lang)));
+}
+```
+
+Uma pegadinha: no Spring AI 2.1, `destructiveHint` e `openWorldHint` têm `true` como padrão, então uma tool somente leitura precisa dizer o contrário explicitamente.
+
+A tool com efeito colateral, `book_intro`, reutiliza o mesmo `HireService` do endpoint REST, então os dois caminhos compartilham validação, rate limit e envio de e-mail.
+
+## Transporte: Streamable HTTP
+
+O servidor roda em modo Streamable HTTP sem estado (`spring.ai.mcp.server.protocol=STATELESS`) sobre Spring MVC. Sem estado significa sem sessões MCP: qualquer instância responde qualquer requisição, e é isso que permite rodar de graça no AWS Lambda (Java 25, SnapStart, Lambda Web Adapter). O CloudFront encaminha `/api/*` para a função, então a URL pública fica no próprio domínio do site.
+
+## Hábitos de produção que se aplicam
+
+- **Rate limit** em duas camadas: uma regra de taxa do WAF no CloudFront para o limite rígido, e Bucket4j por instância, anunciado com os cabeçalhos IETF `RateLimit` e `RateLimit-Policy`.
+- **Erros tipados** com `ProblemDetail` da RFC 9457.
+- **Idempotência sem banco de dados**: `book_intro` deriva a chave do briefing e a repassa ao provedor de e-mail, que entrega uma chave repetida uma única vez.
+- **Uso nos logs**: cada chamada de tool grava uma linha de log estruturada, consultada no CloudWatch Logs Insights.
+
+## Em um ambiente regulado
+
+Um portfólio público pode dispensar autenticação. Um banco não. A mesma estrutura funciona atrás de OAuth 2.1 com escopos por tool, logs de auditoria para cada chamada e confirmação humana exigida no servidor para qualquer coisa que movimente dinheiro — e não apenas sugerida em uma descrição.

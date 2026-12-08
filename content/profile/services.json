@@ -1,0 +1,133 @@
+[
+  {
+    "slug": "ai-enabled-backends",
+    "n": "01",
+    "motif": "tokens",
+    "title": {
+      "en": "AI-enabled backends & MCP servers",
+      "pt": "Backends com IA e servidores MCP"
+    },
+    "summary": {
+      "en": "Expose your systems to AI agents safely: MCP servers, RAG pipelines, and LLM features built in Java with Spring AI.",
+      "pt": "Exponha seus sistemas a agentes de IA com segurança: servidores MCP, pipelines RAG e funcionalidades com LLM construídas em Java com Spring AI."
+    },
+    "tags": [
+      "MCP",
+      "Spring AI",
+      "RAG"
+    ],
+    "fit": {
+      "en": "For Java shops that want agents to read and act on internal data without bolting a Python sidecar onto a regulated platform.",
+      "pt": "Para empresas Java que querem que agentes leiam e ajam sobre dados internos sem acoplar um sidecar Python a uma plataforma regulada."
+    },
+    "deliverables": {
+      "en": [
+        "MCP server design: tools, resources, prompts, and annotations",
+        "Streamable HTTP deployment with rate limits, auth, and audit logs",
+        "RAG pipeline with a vector store and evaluation set",
+        "Agent-readable surfaces: OpenAPI, llms.txt, discovery manifests"
+      ],
+      "pt": [
+        "Desenho de servidor MCP: tools, resources, prompts e annotations",
+        "Deploy Streamable HTTP com rate limit, autenticação e logs de auditoria",
+        "Pipeline RAG com vector store e conjunto de avaliação",
+        "Superfícies legíveis por agentes: OpenAPI, llms.txt, manifestos de descoberta"
+      ]
+    },
+    "engagement": {
+      "en": "2–6 weeks",
+      "pt": "2–6 semanas"
+    },
+    "evidence": [
+      "agent-ready-portfolio"
+    ]
+  },
+  {
+    "slug": "cloud-modernization",
+    "n": "02",
+    "motif": "ring",
+    "title": {
+      "en": "Legacy → cloud modernization",
+      "pt": "Modernização de legado → nuvem"
+    },
+    "summary": {
+      "en": "Move mainframe or monolith workloads to AWS in increments, running old and new side by side until the numbers match.",
+      "pt": "Migração incremental de workloads de mainframe ou monólitos para a AWS, rodando o antigo e o novo lado a lado até os números baterem."
+    },
+    "tags": [
+      "AWS",
+      "strangler fig",
+      "Terraform"
+    ],
+    "fit": {
+      "en": "For organizations with critical batch or COBOL flows that need to scale, deploy faster, or leave a data center without a big-bang cutover.",
+      "pt": "Para organizações com fluxos batch ou COBOL críticos que precisam escalar, publicar mais rápido ou sair de um data center sem um corte big-bang."
+    },
+    "deliverables": {
+      "en": [
+        "Migration map and target event-driven architecture",
+        "Pilot slice in production behind a reconciliation gate",
+        "Infrastructure as code (Terraform) and CI/CD",
+        "Runbook for scale-up and rollback"
+      ],
+      "pt": [
+        "Mapa de migração e arquitetura-alvo orientada a eventos",
+        "Fatia piloto em produção atrás de um gate de reconciliação",
+        "Infraestrutura como código (Terraform) e CI/CD",
+        "Runbook de escala e rollback"
+      ]
+    },
+    "engagement": {
+      "en": "6–12 weeks",
+      "pt": "6–12 semanas"
+    },
+    "evidence": [
+      "itau-auto-debit",
+      "f1rst-atm"
+    ]
+  },
+  {
+    "slug": "event-driven-backends",
+    "n": "03",
+    "motif": "stream",
+    "title": {
+      "en": "Event-driven & distributed backends",
+      "pt": "Backends distribuídos e orientados a eventos"
+    },
+    "summary": {
+      "en": "Design and build Kafka/SQS-based services that stay correct under retries, replays, and partial failure — with the SLOs to prove it.",
+      "pt": "Desenho e construção de serviços com Kafka/SQS que continuam corretos sob retries, replays e falhas parciais — com os SLOs para provar."
+    },
+    "tags": [
+      "Kafka",
+      "idempotency",
+      "SLOs"
+    ],
+    "fit": {
+      "en": "For teams whose transactional flows are outgrowing a synchronous design, or whose consumers double-process, stall, or lose events under load.",
+      "pt": "Para times cujos fluxos transacionais estão superando um desenho síncrono, ou cujos consumidores processam em duplicidade, travam ou perdem eventos sob carga."
+    },
+    "deliverables": {
+      "en": [
+        "Architecture review of producers, consumers, and partitioning",
+        "Idempotency, backpressure, and retry/DLQ patterns implemented in your services",
+        "SLIs/SLOs, tracing, and alerting wired into your observability stack",
+        "Load test and failure-injection report"
+      ],
+      "pt": [
+        "Revisão de arquitetura de produtores, consumidores e particionamento",
+        "Padrões de idempotência, backpressure e retry/DLQ implementados nos seus serviços",
+        "SLIs/SLOs, tracing e alertas integrados à sua stack de observabilidade",
+        "Relatório de teste de carga e injeção de falhas"
+      ]
+    },
+    "engagement": {
+      "en": "3–8 weeks",
+      "pt": "3–8 semanas"
+    },
+    "evidence": [
+      "itau-auto-debit",
+      "ibm-payments"
+    ]
+  }
+]

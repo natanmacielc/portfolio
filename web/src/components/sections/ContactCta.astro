@@ -1,0 +1,31 @@
+---
+import AsciiField from '../fx/AsciiField.svelte';
+import { href, t, type Locale } from '../../i18n/utils';
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+---
+
+<section id="contact-cta" class="section-y section-y--tight">
+  <div class="container">
+    <div class="cta">
+      <AsciiField client:visible />
+      <div class="cta__inner">
+        <span class="kicker" data-reveal="fade">{t(lang, 'cta.kicker')}</span>
+        <h2 class="cta-title" data-split>{t(lang, 'cta.title')}</h2>
+        <p data-reveal>{t(lang, 'cta.body')}</p>
+        <div class="btn-row" data-reveal>
+          <a href={href(lang, '/contact')} class="btn btn-primary" data-magnetic>{t(lang, 'cta.primary')} <span aria-hidden="true">→</span></a>
+          <a href={href(lang, '/connect')} class="btn btn-secondary" data-magnetic>{t(lang, 'cta.secondary')}</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .cta { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.6); min-height: 460px; display: grid; place-items: center; text-align: center; background: radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 65%), var(--bg); }
+  .cta__inner { position: relative; z-index: 1; display: grid; gap: var(--space-5); justify-items: center; padding: var(--space-8) var(--gutter); max-width: 760px; }
+  .cta-title { font-size: var(--step-5); letter-spacing: -0.035em; }
+  .cta p { color: var(--fg-2); font-size: var(--step-1); }
+  .btn-row { justify-content: center; }
+</style>

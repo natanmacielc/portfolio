@@ -1,0 +1,64 @@
+---
+import { resume } from '../../lib/site';
+import type { Locale } from '../../i18n/utils';
+interface Props { lang: Locale; kicker?: string }
+const { lang, kicker } = Astro.props;
+const pt = lang === 'pt';
+const r = resume(lang);
+// Group order comes from the resume (AI first). Each group says where the evidence comes from, honestly.
+const META: Record<string, { en: string; pt: string; level: 'production' | 'daily' | 'project' }> = {
+  ai: { en: 'AI engineering', pt: 'Engenharia de IA', level: 'project' },
+  ai_tools: { en: 'AI-native tools', pt: 'Ferramentas AI-native', level: 'daily' },
+  cloud: { en: 'Cloud', pt: 'Nuvem', level: 'production' },
+  languages: { en: 'Languages', pt: 'Linguagens', level: 'production' },
+  backend: { en: 'Backend', pt: 'Backend', level: 'production' },
+  messaging: { en: 'Messaging', pt: 'Mensageria', level: 'production' },
+  data: { en: 'Data', pt: 'Dados', level: 'production' },
+  observability: { en: 'Observability', pt: 'Observabilidade', level: 'production' },
+  practices: { en: 'Practices', pt: 'Práticas', level: 'production' },
+};
+const LEVEL = {
+  production: pt ? 'em produção' : 'in production',
+  daily: pt ? 'uso diário' : 'daily use',
+  project: pt ? 'em projetos' : 'in projects',
+};
+const groups = Object.entries(r.skills as Record<string, string[]>).map(([k, items]) => ({ k, items, meta: META[k] ?? { en: k, pt: k, level: 'production' as const } }));
+---
+
+<section class="matrix section-y section-y--tight" aria-labelledby="skills-matrix-title">
+  <div class="container">
+    <header class="section-header section-header--left">
+      {kicker && <span class="kicker" data-reveal="fade">{kicker}</span>}
+      <h2 id="skills-matrix-title" class="section-header__title" data-split>{pt ? 'Stack, com a IA primeiro' : 'Stack, AI first'}</h2>
+      <p class="section-header__body" data-reveal>
+        {pt ? 'Cada grupo diz de onde vem a evidência: produção, uso diário ou projetos.' : 'Each group says where the evidence comes from: production, daily use, or projects.'}
+      </p>
+    </header>
+    <dl class="matrix__grid" data-reveal-group>
+      {groups.map((g, i) => (
+        <div class:list={['matrix__row', { 'is-ai': g.k.startsWith('ai') }]} data-reveal-item>
+          <dt>
+            <span class="matrix__n mono">{String(i + 1).padStart(2, '0')}</span>
+            <span class="matrix__name">{pt ? g.meta.pt : g.meta.en}</span>
+            <span class:list={['matrix__level mono', `lvl-${g.meta.level}`]}>{LEVEL[g.meta.level]}</span>
+          </dt>
+          <dd class="chips">{g.items.map((s) => <span class="chip">{s}</span>)}</dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+</section>
+
+<style>
+  .matrix__grid { display: grid; gap: 0; border-top: 1px solid var(--line); }
+  .matrix__row { display: grid; grid-template-columns: minmax(220px, 0.32fr) 1fr; gap: var(--space-4); align-items: center; padding: var(--space-4) var(--space-3); border-bottom: 1px solid var(--line); transition: background 0.22s var(--ease-out); }
+  .matrix__row:hover { background: var(--bg-1); }
+  .matrix__row.is-ai { background: linear-gradient(90deg, rgb(0 255 65 / 0.05), transparent 70%); }
+  .matrix__row dt { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.8rem; align-items: baseline; }
+  .matrix__n { color: var(--accent); font-size: 0.72rem; grid-row: span 2; }
+  .matrix__name { font-family: var(--font-display); font-size: var(--step-1); color: var(--fg); }
+  .matrix__level { font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .matrix__level.lvl-project, .matrix__level.lvl-daily { color: var(--accent-soft); }
+  .matrix__row dd { margin: 0; }
+  @media (max-width: 760px) { .matrix__row { grid-template-columns: 1fr; } }
+</style>

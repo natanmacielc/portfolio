@@ -1,0 +1,167 @@
+---
+import Base from '../../layouts/Base.astro';
+import { resume, SITE, SKILL_GROUPS, monthYear, cvPath } from '../../lib/site';
+import { localeParams, localeFromParam, href } from '../../i18n/utils';
+export const getStaticPaths = localeParams;
+const lang = localeFromParam(Astro.params.locale);
+const pt = lang === 'pt';
+const r = resume(lang);
+const pdf = cvPath(lang);
+const host = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '');
+// Plain, single-column, semantic HTML: what ATS parsers and screen readers read best. The print stylesheet below is
+// what `npm run cv` turns into cv.pdf / cv-pt.pdf. No phone number, ever: email, site and LinkedIn are the contacts.
+---
+
+<Base lang={lang} title={pt ? 'Currículo' : 'Resume'} description={SITE.description[lang]}>
+  <div class="container resume-wrap">
+    <div class="resume-actions no-print" data-reveal="fade">
+      <a class="btn btn-primary" href={pdf} download>{pt ? 'Baixar PDF' : 'Download PDF'} <span aria-hidden="true">↓</span></a>
+      <a class="btn btn-secondary" href="/resume.txt">resume.txt</a>
+      <span class="mono muted small">curl nimbos.solutions</span>
+    </div>
+
+    <article class="resume" aria-label={pt ? 'Currículo de Natan Cavalcanti' : 'Resume of Natan Cavalcanti'}>
+      <header class="resume__head">
+        <h1>{r.name}</h1>
+        <p class="resume__role">{r.role}</p>
+        <p class="resume__contact">
+          <span>{pt ? 'São Paulo, Brasil · UTC−3 · remoto' : 'São Paulo, Brazil · UTC−3 · remote'}</span>
+          <a href={`mailto:${SITE.email}`}>{SITE.email}</a>
+          <a href={SITE.url}>{host(SITE.url)}</a>
+          <a href={r.links.linkedin}>{host(r.links.linkedin)}</a>
+          <a href={r.links.github}>{host(r.links.github)}</a>
+        </p>
+      </header>
+
+      <section>
+        <h2>{pt ? 'Resumo' : 'Summary'}</h2>
+        <p>{r.summary}</p>
+      </section>
+
+      <section>
+        <h2>{pt ? 'Destaques' : 'Highlights'}</h2>
+        <ul>{r.proof.map((p) => <li>{p}</li>)}</ul>
+      </section>
+
+      <section>
+        <h2>{pt ? 'Experiência' : 'Experience'}</h2>
+        {r.experience.map((e) => (
+          <div class="job">
+            <h3>{e.role} <span class="at">· {e.org}</span></h3>
+            <p class="job__meta">{monthYear(e.start, lang)} – {monthYear(e.end, lang)} · {e.location}</p>
+            <ul>{e.highlights.map((h) => <li>{h}</li>)}</ul>
+            <p class="job__stack"><strong>{pt ? 'Tecnologias:' : 'Stack:'}</strong> {e.stack.join(', ')}</p>
+          </div>
+        ))}
+      </section>
+
+      <section class="projects">
+        <h2>{pt ? 'Projetos' : 'Projects'}</h2>
+        {r.projects.map((p) => (
+          <div class="job">
+            <h3>{p.name} <span class="at">· {p.tagline}</span></h3>
+            <ul>{p.highlights.map((h) => <li>{h}</li>)}</ul>
+            <p class="job__stack"><strong>{pt ? 'Tecnologias:' : 'Stack:'}</strong> {p.stack.join(', ')}</p>
+          </div>
+        ))}
+      </section>
+
+      <section>
+        <h2>{pt ? 'Habilidades' : 'Skills'}</h2>
+        <dl class="skills">
+          {Object.entries(r.skills as Record<string, string[]>).map(([k, v]) => (
+            <div><dt>{SKILL_GROUPS[k]?.[lang] ?? k}</dt><dd>{v.join(', ')}</dd></div>
+          ))}
+        </dl>
+      </section>
+
+      <section>
+        <h2>{pt ? 'Formação' : 'Education'}</h2>
+        <ul class="plain">
+          {r.education.map((e) => (
+            <li><strong>{e.program}</strong> — {e.school} ({e.period}){'notes' in e && e.notes ? <span class="note">. {e.notes}</span> : ''}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section>
+        <h2>{pt ? 'Certificações e idiomas' : 'Certifications and languages'}</h2>
+        <ul class="plain">
+          {r.certifications.map((c) => <li><strong>{c.name}</strong> — {c.issuer}</li>)}
+          <li>{pt ? 'Português (nativo), Inglês' : 'Portuguese (native), English'}</li>
+        </ul>
+      </section>
+
+      <footer class="resume__foot">
+        {pt ? 'Versão online e para agentes de IA:' : 'Online and agent-readable version:'} {host(SITE.url)}/{pt ? 'pt/' : ''}resume · MCP {host(SITE.mcpUrl)}
+      </footer>
+    </article>
+
+    <p class="no-print muted small resume-note">
+      {pt ? 'Este currículo é gerado do mesmo conteúdo que o site, a API e o servidor MCP.' : 'This resume is generated from the same content as the site, the API and the MCP server.'}
+      <a class="underline" href={href(lang, '/about')}>{pt ? 'Sobre' : 'About'}</a>
+    </p>
+  </div>
+</Base>
+
+<style>
+  .resume-wrap { padding-top: calc(var(--header-h) + var(--band-h) + var(--space-7)); padding-bottom: var(--space-9); max-width: 900px; }
+  .resume-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-6); }
+  .small { font-size: 0.75rem; }
+  .resume { border: 1px solid var(--line); border-radius: var(--radius); background: rgb(0 10 3 / 0.7); padding: clamp(1.5rem, 4vw, 3.5rem); display: grid; gap: var(--space-6); }
+  .resume h1 { font-size: var(--step-4); line-height: 1; }
+  .resume__role { margin-top: var(--space-3); color: var(--accent); font-family: var(--font-mono); font-size: 0.9rem; }
+  .resume__contact { margin-top: var(--space-3); display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; font-size: 0.85rem; color: var(--fg-2); }
+  .resume__contact a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line-strong, var(--line)); text-underline-offset: 3px; }
+  .resume h2 { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); padding-bottom: var(--space-2); border-bottom: 1px solid var(--line); margin-bottom: var(--space-4); }
+  .resume h3 { font-size: var(--step-1); }
+  .resume .at { color: var(--fg-2); font-weight: 400; }
+  .resume p, .resume li { color: var(--fg-2); line-height: 1.6; }
+  .resume ul { padding-left: 1.1rem; display: grid; gap: 0.35rem; }
+  .resume ul.plain { list-style: none; padding: 0; }
+  .job + .job { margin-top: var(--space-5); }
+  .job__meta { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted) !important; margin: 0.25rem 0 0.6rem; }
+  .job__stack { margin-top: 0.5rem; font-size: 0.85rem; }
+  .skills { display: grid; gap: 0.45rem; }
+  .skills div { display: grid; grid-template-columns: 180px 1fr; gap: var(--space-4); }
+  .skills dt { color: var(--fg); font-weight: 600; }
+  .skills dd { margin: 0; color: var(--fg-2); }
+  .note { color: var(--muted); }
+  .resume__foot { font-family: var(--font-mono); font-size: 0.7rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: var(--space-4); }
+  .resume-note { margin-top: var(--space-5); }
+  @media (max-width: 640px) { .skills div { grid-template-columns: 1fr; gap: 0; } }
+
+  /* ---- Print / PDF: black on white, no site chrome, tight A4 layout ---------------------------------------- */
+  @media print {
+    @page { size: A4; margin: 10mm 12mm; }
+    :global(html), :global(body) { background: #fff !important; color: #111 !important; }
+    /* Everything but the page content: header, marquee, footer, background canvas, floating widgets. */
+    :global(body > :not(main)), :global(body::before), :global(body::after), .no-print { display: none !important; }
+    :global(main) { padding: 0 !important; }
+    .resume-wrap { padding: 0; max-width: none; }
+    .resume { border: 0; background: none; padding: 0; gap: 7pt; font-size: 8.7pt; }
+    .resume p, .resume li { line-height: 1.3; }
+    .resume h1 { font-size: 20pt; color: #000; }
+    .resume__role { color: #14532d; font-size: 10pt; margin-top: 3pt; }
+    .resume__contact { font-size: 8.8pt; color: #333; margin-top: 4pt; gap: 2pt 10pt; }
+    .resume__contact a { color: #111; text-decoration: none; }
+    /* Grey on white for secondary text: the screen colours (light grey for a dark page) fail contrast on paper. */
+    .resume :global(.muted), .resume :global(.note), .resume small { color: #555 !important; }
+    .resume h2 { color: #14532d; font-size: 8.4pt; border-color: #bbb; margin-bottom: 5pt; padding-bottom: 2pt; }
+    .resume h3 { font-size: 10.4pt; color: #000; }
+    .resume p, .resume li, .skills dd, .resume .at { color: #222 !important; }
+    .resume ul { gap: 1pt; }
+    .resume li { break-inside: avoid; }
+    .job h3, .job__meta { break-after: avoid; }
+    .job + .job { margin-top: 6pt; }
+    .job__meta { color: #555 !important; font-size: 8pt; margin: 1pt 0 3pt; }
+    .job__stack { font-size: 8.4pt; margin-top: 2pt; }
+    .skills div { grid-template-columns: 120pt 1fr; gap: 8pt; }
+    .skills dt { color: #000; }
+    .resume__foot { color: #555; border-color: #bbb; padding-top: 5pt; font-size: 7.6pt; }
+    section { break-inside: auto; }
+    h2 { break-after: avoid; }
+    /* Side projects get one line each on paper; the web version keeps every detail. */
+    .projects li:nth-child(n + 2) { display: none; }
+  }
+</style>

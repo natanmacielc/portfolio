@@ -1,0 +1,67 @@
+---
+import Base from '../../../layouts/Base.astro';
+import ServiceCanvas from '../../../components/fx/ServiceCanvas.svelte';
+import { services } from '../../../lib/site';
+import { getWork } from '../../../lib/content';
+import { href, l, type Locale } from '../../../i18n/utils';
+
+export function getStaticPaths() {
+  return (['en', 'pt'] as Locale[]).flatMap((lang) =>
+    services.map((s) => ({ params: { locale: lang === 'pt' ? 'pt' : undefined, slug: s.slug }, props: { lang, service: s } })));
+}
+const { lang, service: s } = Astro.props;
+const pt = lang === 'pt';
+const work = await getWork(lang);
+const evidence = s.evidence.map((slug) => work.find((w) => w.slug === slug)).filter(Boolean);
+---
+
+<Base lang={lang} title={l(s.title, lang)} description={l(s.summary, lang)} path={`/services/${s.slug}`}>
+  <section class="page-hero container svc">
+    <div>
+      <span class="kicker" data-reveal="fade">{pt ? 'Serviço / escopo fechado' : 'Service / fixed scope'}</span>
+      <h1 data-split>{l(s.title, lang)}</h1>
+      <p class="lede" data-reveal>{l(s.summary, lang)}</p>
+      <p class="fit" data-reveal>{l(s.fit, lang)}</p>
+      <div class="btn-row" data-reveal>
+        <a class="btn btn-primary" href={`${href(lang, '/contact')}?interest=${s.slug}`} data-magnetic>{pt ? 'Discutir este projeto →' : 'Discuss this project →'}</a>
+        <span class="mono muted engagement">{pt ? 'Duração típica' : 'Typical engagement'}: {l(s.engagement, lang)}</span>
+      </div>
+    </div>
+    <div class="svc__art" data-reveal="fade"><ServiceCanvas client:visible motif={s.motif as 'stream' | 'ring' | 'tokens'} /></div>
+  </section>
+
+  <section class="container section-y--tight">
+    <span class="kicker">01 / {pt ? 'O que você recebe' : 'What you receive'}</span>
+    <ol class="deliv" data-reveal-group>
+      {l(s.deliverables, lang).map((d, i) => (
+        <li data-reveal-item><span class="num">{String(i + 1).padStart(2, '0')}</span><span>{d}</span></li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="container section-y--tight" style="padding-bottom: var(--space-9)">
+    <span class="kicker">02 / {pt ? 'Evidências relevantes' : 'Relevant evidence'}</span>
+    <div class="grid grid-2" style="margin-top: var(--space-5)" data-reveal-group>
+      {evidence.map((w) => (
+        <a class="card" href={href(lang, `/work/${w!.slug}`)} data-reveal-item>
+          <span class="mono muted" style="font-size:.72rem">{w!.data.org}</span>
+          <h2 style="font-size: var(--step-2); margin-block: .5rem">{w!.data.title}</h2>
+          <p class="muted">{w!.data.summary}</p>
+          <span class="link-inline" style="display:inline-block;margin-top:1rem">{pt ? 'Leia o estudo de caso →' : 'Read the case study →'}</span>
+        </a>
+      ))}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .svc { display: grid; grid-template-columns: 1.3fr 1fr; gap: var(--space-7); align-items: center; }
+  .svc h1 { font-size: var(--step-5); }
+  .fit { margin-top: var(--space-4); color: var(--muted); max-width: 60ch; }
+  .btn-row { margin-top: var(--space-6); align-items: center; }
+  .engagement { font-size: 0.78rem; }
+  .svc__art { aspect-ratio: 1; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .deliv { list-style: none; margin-top: var(--space-5); border-top: 1px solid var(--line); }
+  .deliv li { display: grid; grid-template-columns: 4rem 1fr; padding: var(--space-5) 0; border-bottom: 1px solid var(--line); font-size: var(--step-1); }
+  @media (max-width: 860px) { .svc { grid-template-columns: 1fr; } .svc__art { aspect-ratio: 16/9; } }
+</style>

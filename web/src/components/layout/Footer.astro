@@ -1,0 +1,79 @@
+---
+import GithubStats from '../widgets/GithubStats.svelte';
+import Signup from '../widgets/Signup.svelte';
+import { SITE } from '../../lib/site';
+import { href, t, l, type Locale } from '../../i18n/utils';
+interface Props { lang: Locale }
+const { lang } = Astro.props;
+
+const pages = [
+  ['nav.portfolio', '/portfolio'], ['nav.ai', '/ai'], ['nav.demos', '/demos'],
+  ['nav.blog', '/blog'], ['nav.about', '/about'], ['nav.resume', '/resume'], ['nav.contact', '/contact'],
+] as const;
+const year = new Date().getFullYear();
+const logo = ['█▄  █    ', '█ ▀▄█    ', '▀   ▀ ▀▀▀'];
+---
+
+<footer class="footer">
+  <div class="container footer__grid">
+    <div class="footer__brand">
+      <pre class="footer__ascii" aria-hidden="true">{logo.join('\n')}</pre>
+      <p class="footer__name">{SITE.name}</p>
+      <p class="muted">{l(SITE.role, lang)}</p>
+      <p class="muted mono small">{l(SITE.location, lang)}</p>
+    </div>
+
+    <nav class="footer__col" aria-label={t(lang, 'footer.pages')}>
+      <p class="footer__head">{t(lang, 'footer.pages')}</p>
+      {pages.map(([key, p]) => <a href={href(lang, p)}>{t(lang, key)}</a>)}
+    </nav>
+
+    <nav class="footer__col" aria-label={t(lang, 'footer.projects')}>
+      <p class="footer__head">{t(lang, 'footer.projects')}</p>
+      {SITE.projects.map((p) => <a href={href(lang, p.href)}>{p.name}</a>)}
+      <a href={href(lang, '/developers')}>{lang === 'pt' ? 'Desenvolvedores' : 'Developers'}</a>
+      <a href={href(lang, '/docs/api')}>API Docs</a>
+      <a href={href(lang, '/privacy')}>{lang === 'pt' ? 'Privacidade' : 'Privacy'}</a>
+    </nav>
+
+    <div class="footer__col">
+      <p class="footer__head">{t(lang, 'footer.socials')}</p>
+      <a href={SITE.socials.github} target="_blank" rel="noopener me">GitHub ↗</a>
+      <a href={SITE.socials.linkedin} target="_blank" rel="noopener me">LinkedIn ↗</a>
+      <a href={SITE.socials.email}>Email ↗</a>
+      <a href={lang === 'pt' ? '/rss-pt.xml' : '/rss.xml'}>RSS ↗</a>
+    </div>
+
+    <div class="footer__signup">
+      <p class="footer__head">{t(lang, 'footer.notes')}</p>
+      <p class="muted small">{t(lang, 'footer.notes.body')}</p>
+      <Signup client:visible lang={lang} placeholder={t(lang, 'footer.email')} label={t(lang, 'footer.subscribe')} done={t(lang, 'footer.subscribed')} />
+      <GithubStats client:visible title={t(lang, 'footer.github')} labels={{ total: t(lang, 'footer.total'), month: t(lang, 'footer.month'), today: t(lang, 'footer.today') }} />
+    </div>
+  </div>
+
+  <div class="container footer__bottom mono">
+    <span>© {year} {SITE.name}</span>
+    <span>{t(lang, 'footer.built')}</span>
+    <a href={href(lang, '/connect')} class="footer__agent">AGENT-READY · MCP ↗</a>
+    <span class="muted">{t(lang, 'footer.ai')}</span>
+  </div>
+</footer>
+
+<style>
+  .footer { position: relative; z-index: 1; border-top: 1px solid var(--line); background: linear-gradient(180deg, transparent, rgb(0 0 0 / 0.85)); padding-top: var(--space-8); padding-bottom: calc(var(--space-6) + 70px); }
+  .footer__grid { display: grid; grid-template-columns: 1.3fr repeat(3, 1fr) 1.6fr; gap: var(--space-6); }
+  .footer__ascii { font-family: var(--font-mono); color: var(--accent); font-size: 0.9rem; line-height: 1.1; margin: 0 0 var(--space-4); text-shadow: 0 0 12px rgb(0 255 65 / 0.5); }
+  .footer__name { font-family: var(--font-display); font-size: var(--step-1); font-weight: 600; }
+  .footer__col { display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.92rem; }
+  .footer__col a { color: var(--fg-2); width: fit-content; transition: color 0.2s, transform 0.3s var(--ease-out); }
+  .footer__col a:hover, .footer__col a:focus-visible { color: var(--accent-soft); transform: translateX(3px); }
+  .footer__col a:hover::before, .footer__col a:focus-visible::before { content: '> '; color: var(--accent); font-family: var(--font-mono); }
+  .footer__head { font-family: var(--font-mono); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); margin-bottom: 0.4rem; }
+  .footer__signup { display: grid; gap: 0.7rem; align-content: start; }
+  .small { font-size: 0.85rem; }
+  .footer__bottom { display: flex; flex-wrap: wrap; gap: 0.6rem 1.6rem; justify-content: space-between; margin-top: var(--space-8); padding-top: var(--space-5); border-top: 1px solid var(--line); font-size: 0.72rem; color: var(--fg-2); letter-spacing: 0.04em; }
+  .footer__agent { color: var(--accent); text-shadow: 0 0 10px rgb(0 255 65 / 0.45); transition: color 0.2s; }
+  .footer__agent:hover { color: #fff; }
+  @media (max-width: 960px) { .footer__grid { grid-template-columns: 1fr 1fr; } .footer__brand, .footer__signup { grid-column: 1 / -1; } }
+</style>

@@ -1,0 +1,57 @@
+---
+import Base from '../../layouts/Base.astro';
+import ContactForm from '../../components/widgets/ContactForm.svelte';
+import AsciiField from '../../components/fx/AsciiField.svelte';
+import { SITE, services, availability } from '../../lib/site';
+import { localeParams, localeFromParam, href, l } from '../../i18n/utils';
+export const getStaticPaths = localeParams;
+const lang = localeFromParam(Astro.params.locale);
+const pt = lang === 'pt';
+const labels = pt
+  ? { name: 'Nome', email: 'Email', company: 'Empresa', budget: 'Orçamento do projeto (opcional)', interest: 'Tenho interesse em', message: 'Mensagem', placeholder: 'O que você está construindo, volumes, prazos, stack atual…', send: 'Enviar →', sending: 'Enviando…', error: 'Não foi possível enviar. Tente de novo ou mande um email.', rateLimited: 'Muitos envios seguidos. Tente de novo em {min} min ou mande um email.', checkFields: 'Revise os campos destacados.', fieldInvalid: 'Confira este campo.', briefInvalid: 'Escreva pelo menos 10 caracteres.', sentTitle: 'Mensagem enviada', sentBody: 'Obrigado. Respondo em um ou dois dias.' }
+  : { name: 'Name', email: 'Email', company: 'Company', budget: 'Project budget (optional)', interest: "I'm interested in", message: 'Message', placeholder: "What you're building, volumes, deadlines, current stack…", send: 'Send inquiry →', sending: 'Sending…', error: "Couldn't send. Try again or email me directly.", rateLimited: 'Too many sends in a row. Try again in {min} min or email me directly.', checkFields: 'Please check the highlighted fields.', fieldInvalid: 'Please check this field.', briefInvalid: 'Write at least 10 characters.', sentTitle: 'Message sent', sentBody: "Thanks. I'll reply within a day or two." };
+const budgets = pt ? ['Ainda não sei', '< R$ 15 mil', 'R$ 15–40 mil', 'R$ 40 mil+'] : ['Not sure yet', '< $3k', '$3–8k', '$8k+'];
+const interests = [
+  { id: 'full-time', label: pt ? 'Vaga CLT/PJ' : 'Full-time role' },
+  ...services.map((s) => ({ id: s.slug, label: l(s.title, lang) })),
+  { id: 'talk', label: pt ? 'Palestra' : 'Talk' },
+  { id: 'other', label: pt ? 'Outro' : 'Something else' },
+];
+---
+<Base lang={lang} title={pt ? 'Contato' : 'Contact'} description={pt ? 'Fale com Natan Cavalcanti sobre vagas, contratos e projetos de backend.' : 'Contact Natan Cavalcanti about roles, contracts, and backend projects.'}>
+  <section class="page-hero container contact">
+    <div>
+      <span class="kicker" data-reveal="fade">05 / {pt ? 'Contato' : 'Contact'}</span>
+      <h1 data-split>{pt ? 'Vamos conversar.' : "Let's talk."}</h1>
+      <p class="lede" data-reveal>{l(availability.summary, lang)}</p>
+      <div class="side" data-reveal>
+        <div class="side__art"><AsciiField client:visible cell={12} /></div>
+        <div class="side__card">
+          <p class="kicker">{pt ? 'Mensagem direta' : 'Direct message'}</p>
+          <a class="underline" href={SITE.socials.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a>
+          <a class="underline" href={SITE.socials.email}>{SITE.email}</a>
+          {SITE.booking && <a class="underline" href={SITE.booking} target="_blank" rel="noopener">{pt ? 'Agendar uma conversa de 20 min ↗' : 'Book a 20-min call ↗'}</a>}
+        </div>
+        <div class="side__card">
+          <p class="kicker">{pt ? 'Para agentes' : 'For agents'}</p>
+          <p class="muted">{pt ? 'Seu agente pode agendar por você via MCP.' : 'Your agent can book an intro for you over MCP.'}</p>
+          <a class="underline" href={href(lang, '/connect')}>/connect →</a>
+        </div>
+      </div>
+    </div>
+    <div class="form-wrap" data-reveal>
+      <h2 class="form-title">{pt ? 'Comece um projeto' : 'Start a project'}</h2>
+      <p class="muted">{pt ? 'Poucas linhas bastam. Campos com * são obrigatórios.' : 'A few lines are enough. Fields marked * are required.'}</p>
+      <ContactForm client:load labels={labels} budgets={budgets} interests={interests} />
+    </div>
+  </section>
+</Base>
+<style>
+  .contact { display: grid; grid-template-columns: 1fr 1.1fr; gap: var(--space-8); padding-bottom: var(--space-9); }
+  .side { margin-top: var(--space-7); display: grid; gap: var(--space-4); }
+  .side__art { position: relative; height: 140px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .side__card { display: grid; gap: 0.4rem; padding: var(--space-5); border: 1px solid var(--line); border-radius: var(--radius); }
+  .form-wrap { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.4); padding: var(--space-6); background: rgb(255 255 255 / 0.02); display: grid; gap: var(--space-3); align-content: start; }
+  .form-title { font-size: var(--step-3); }
+  @media (max-width: 960px) { .contact { grid-template-columns: 1fr; } }
+</style>

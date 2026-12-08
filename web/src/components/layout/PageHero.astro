@@ -1,0 +1,15 @@
+---
+interface Props { kicker: string; title: string; lede?: string }
+const { kicker, title, lede } = Astro.props;
+---
+<section class="page-hero">
+  <div class="container">
+    <span class="kicker" data-reveal="fade">{kicker}</span>
+    <h1 data-split>{title}</h1>
+    {lede && <p class="lede" data-reveal>{lede}</p>}
+    <slot />
+  </div>
+</section>
+<style>
+  .page-hero .kicker { margin-bottom: var(--space-5); }
+</style>
