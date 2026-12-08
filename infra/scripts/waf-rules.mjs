@@ -7,8 +7,7 @@
 // Needs the AWS CLI v2, credentials for the account, and "webAclArn" in infra/cdk.json.
 //
 // The WAF is the first line; the API still limits each client itself (RateLimitFilter) and the kill switch still caps
-// the bill, so nothing breaks if a rule is missing. On the Free plan a blocked request gets a 403, which the
-// distribution renders as the 404 page.
+// the bill, so nothing breaks if a rule is missing. A blocked request answers 429 with Retry-After (see `rule`).
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

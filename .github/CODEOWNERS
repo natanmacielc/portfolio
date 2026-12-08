@@ -1,4 +1,7 @@
-# Changes to CI, infrastructure and the API's configuration need the owner's review (enforced by the main ruleset).
+# Owners of CI, infrastructure and the API's configuration. With a single maintainer this documents ownership only:
+# GitHub doesn't let an author approve their own pull request, so the ruleset requires no approval and the human gate
+# is the deploy approval on the `production` environment. With a second maintainer, turn on require_code_owner_review
+# in scripts/github-settings.sh.
 *                          @natanmacielc
 /.github/                  @natanmacielc
 /infra/                    @natanmacielc

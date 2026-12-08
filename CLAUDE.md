@@ -25,7 +25,13 @@ Roda na AWS (S3 + CloudFront + Lambda com SnapStart), sem banco de dados. Infra 
   i18n), `e2e/` (Playwright; `e2e/serve.mjs` serve `dist/` com as CloudFront Functions reais).
 - `infra/` → AWS CDK TS: `lib/site-stack.ts` (principal), `certificate-stack.ts`, `github-deploy-stack.ts`;
   `edge/` (CloudFront Functions), `scripts/` (publish-site, waf-rules), `test/*.test.mjs`.
-- `.github/workflows/ci.yml` → content → web (check, build, e2e) → api (`test lambdaZip`) → infra → deploy (main).
+- `.github/workflows/ci.yml` → content · security (gitleaks, zizmor) · dependency-review · web (check, build, cv,
+  e2e) → lighthouse · api (`test lambdaZip`, Grype) → infra → deploy (main, aprovação manual, smoke + rollback do
+  alias). `smoke.yml` (agendado), `codeql.yml`. Decisões e riscos: `docs/ci-cd-review.md`.
+- `scripts/` → `pii-guard`, `content-diff`, `content-guard` (escopo da skill), `smoke` (pós-deploy, só leitura),
+  `github-settings.sh` (configurações do repo; só roda com pedido explícito); testes em `scripts/test/`.
+- `.claude/skills/update-career` (atualizar carreira em `content/`) e `.claude/agents/career-reviewer` (revisor
+  somente leitura).
 
 ## Comandos (sempre silenciosos e filtrados)
 API (rodar de `api/`):
@@ -45,10 +51,15 @@ Web:
 Infra e conteúdo:
 - Teste de um arquivo: `node --test infra/test/edge.test.mjs 2>&1 | tail -n 40`
 - Typecheck: `npm run typecheck -w infra 2>&1 | head -n 40`
-- Schema do conteúdo: `node content/schema/validate.mjs 2>&1 | tail -n 20`
+- Conteúdo (schema, paridade EN/PT, datas, PII): `npm run content:check 2>&1 | grep -E "✗|✓ no phone" | head -n 40`
+- Diff semântico do conteúdo vs main: `npm run content:diff` · escopo de branch `content/*`: `npm run content:scope`
+- Testes dos scripts: `npm run test:scripts 2>&1 | grep -E "^not ok|^# (pass|fail)"`
+- Contrato MCP: `./gradlew -q test --tests '*McpContractTest'`; mudança intencional: `-Pmcp.contract.update=true`
+- Smoke contra produção (só leitura): `npm run smoke 2>&1 | tail -n 20`
 
 Nunca rodar sem pedido explícito: `ASK_EVAL=1 ... AskLiveEval` (custa dinheiro), `npm run deploy`,
-`npm run publish-site`, `cdk deploy`, `npm run cv -w web` (reescreve PDFs versionados).
+`npm run publish-site`, `cdk deploy`, `npm run deploy:github-role`, `npm run cv -w web` (reescreve PDFs versionados),
+`scripts/github-settings.sh` (altera o repo no GitHub), qualquer comando `aws` que escreva.
 
 ## Regras de trabalho para o Claude
 - Nunca rodar a suíte completa de testes sem eu pedir; rodar só os testes afetados.
@@ -58,7 +69,7 @@ Nunca rodar sem pedido explícito: `ASK_EVAL=1 ... AskLiveEval` (custa dinheiro)
 - Revisões partem do diff: `git diff main...HEAD --stat` primeiro, depois o diff por arquivo; não ler módulos inteiros.
 - Não alterar comportamento ao refatorar, documentar ou revisar, a menos que eu peça.
 - Antes de tarefas grandes, propor um plano curto.
-- Mudou `content/`? Atualizar EN e PT juntos e rodar `validate.mjs`.
+- Mudou `content/`? Usar a skill `/update-career`, ou atualizar EN e PT juntos e rodar `npm run content:check`.
 
 ## Arquivos grandes (ler só por faixas / grep)
 - `package-lock.json` (~7.2k linhas): só `grep -n`.

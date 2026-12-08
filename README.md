@@ -78,11 +78,22 @@ Gradle downloads a Java 25 toolchain automatically if one isn't installed.
 Everything is in AWS CDK; [infra/README.md](infra/README.md) has the one-time setup (SSM parameters, CDK bootstrap,
 the CloudFront Free plan) and the cost breakdown. After that:
 
+- **CI** (`.github/workflows/ci.yml`) runs on every pull request: content checks (schema, EN/PT parity, dates, no
+  phone numbers), secret and workflow scanning, dependency review, the site's type check, build, end-to-end tests
+  and Lighthouse, the API's tests (including the MCP contract in `api/src/test/resources/mcp-contract.json`) and a
+  vulnerability scan of its jar, and the infrastructure's tests and synth. All of them must pass to merge.
+- **Deploy**: merging into `main` runs the same jobs, then waits for the owner's approval on the `production`
+  environment. It deploys with short-lived AWS credentials (GitHub OIDC, no keys), smoke-tests the API and the MCP
+  server before publishing the site (rolling the API back by itself if they fail), and smoke-tests the site after.
+  Rolling back by hand: [infra/README.md#rolling-back](infra/README.md#rolling-back).
+- **By hand**, with your own credentials:
+
 ```sh
 (cd api && ./gradlew lambdaZip) && npm run build && npm run deploy   # cdk deploy + upload the site + invalidate
+npm run smoke -- --commit "$(git rev-parse HEAD)"                       # the deploy's checks, from your machine
 ```
 
-Pushes to `main` deploy from CI once the repository variable `AWS_DEPLOY_ROLE_ARN` is set (GitHub OIDC, no keys).
+Why the pipeline looks like this, and what is left to do: [docs/ci-cd-review.md](docs/ci-cd-review.md).
 
 **MCP Registry.** After the first deploy: `mcp-publisher login github && mcp-publisher publish`, using the manifest
 served at `/.well-known/mcp/server.json` (name `io.github.natanmacielc/portfolio`).
@@ -129,6 +140,21 @@ Evals (`content/evals/ask.json`, 27 recruiter-style questions):
 
 ## Editing content
 
-Edit `content/profile/*.json` (keep `en` and `pt` in sync; CI checks this),
-`content/work/{en,pt}/*.md`, and `content/blog/{en,pt}/*.mdx`. The site, the API, the Markdown
-twins, the feeds, and the agent manifests all rebuild from these files.
+Everything lives in `content/`: `profile/*.json`, `work/{en,pt}/*.md` and `blog/{en,pt}/*.mdx`. The site, the API,
+the MCP server, the Markdown twins, the feeds, the CV PDFs and the agent manifests all rebuild from these files.
+
+The usual way is the Claude Code skill: `/update-career <what changed, and the source>` (for example, a new
+certification, a job change, an updated availability). It creates a `content/…` branch, edits EN and PT together,
+runs the checks, has a read-only reviewer compare the change with the source, shows you the semantic diff, and
+commits; it pushes and opens the pull request only when you say so. It can't touch anything outside the content
+data (`scripts/content-guard.mjs` enforces that, locally and in CI), deploy, or merge.
+
+By hand, the same checks:
+
+```sh
+npm run content:check     # schema, EN/PT parity, dates, no phone numbers or personal e-mails
+npm run content:diff      # what changed, item by item, against main (CI posts this on the pull request)
+npm run content:scope     # on a content/* branch: nothing outside the content data changed
+```
+
+Then: pull request → CI → merge (squash) → approve the deploy. To undo, revert the pull request.

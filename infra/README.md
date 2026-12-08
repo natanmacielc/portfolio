@@ -5,7 +5,7 @@ that is always running. The only recurring cost is the domain registration.
 
 ```
 visitor / agent
-   │  nimbos.solutions (Route 53 alias, A + AAAA)
+   │  nimbos.solutions (Route 53 alias A record; IPv4 only, see Trade-offs)
    ▼
 CloudFront  ── flat-rate Free plan: WAF, DDoS protection, Route 53 DNS and 5 GB of S3 included, no overage charges
    │            WAF: rate-based rules on /api/* and /oauth/* (infra/scripts/waf-rules.mjs)
@@ -30,7 +30,7 @@ CloudFront  ── flat-rate Free plan: WAF, DDoS protection, Route 53 DNS and 5
 | ACM, IAM, GitHub OIDC | Free. |
 | SSM Parameter Store | Standard parameters are free. Decryption goes through the `aws/ssm` KMS key once per snapshot, well inside KMS's 20,000 free requests a month. |
 | CloudWatch Logs | 5 GB a month free; API logs are kept 14 days. |
-| CloudWatch alarms + SNS | The kill switch uses 2 alarms (10 are free), SNS (1M publishes and 1,000 emails free) and a 128 MB Lambda that runs only when an alarm fires. |
+| CloudWatch alarms + SNS | The kill switch uses 2 alarms and, with `alertEmail`, one more watches API errors (10 are free); SNS (1M publishes and 1,000 emails free) and a 128 MB Lambda that runs only when a kill-switch alarm fires. |
 | Resend (outside AWS) | 3,000 emails a month on the free plan. |
 
 What stays outside AWS's free allowances, and how it is bounded:
@@ -69,41 +69,52 @@ What stays outside AWS's free allowances, and how it is bounded:
    ```
    Every parameter under the path becomes a property with the same name (`api/.../SsmParameters.java`). After
    changing one, redeploy: SnapStart captures them in the snapshot.
-3. **DNS.** The stack creates the apex `A`/`AAAA` alias records in the existing hosted zone. If the apex still has
-   records pointing elsewhere, delete those first: CloudFormation won't overwrite them, and the site is offline
-   between the delete and the deploy.
-4. **Bootstrap and first deploy**, from the repo root. By default the bootstrap gives CloudFormation
-   `AdministratorAccess`, and the CI role can deploy through it, which would make that role an account administrator.
-   Bootstrap with the least-privilege policy in `infra/bootstrap/cfn-exec-policy.json` instead: it covers the services
-   these stacks use, lets IAM touch only the project's own roles (`Nimbos-*`, `nimbos-github-deploy`) and the GitHub
-   OIDC provider, and denies creating users, access keys and groups. It narrows what a compromised deploy can do; it
-   doesn't make it harmless (a project role's inline policy can still be widened). If a deploy fails on a missing
-   permission, add that action to the policy rather than going back to AdministratorAccess.
+3. **DNS.** The stack creates the apex `A` alias record in the existing hosted zone (`hostedZoneId` in `cdk.json`,
+   so synth needs no lookup). CloudFormation won't overwrite a record that already exists, and CloudFront won't take
+   an alias another distribution holds: moving the domain from the old hosting is the [cutover](#cutover-from-the-old-hosting).
+4. **Bootstrap**, once per region, with admin credentials. The account is shared with other projects, whose CDK
+   bootstrap (`CDKToolkit`, qualifier `hnb659fds`) gives CloudFormation `AdministratorAccess`. This project gets its
+   own bootstrap instead (qualifier `nimbos`, stack `NimbosToolkit`), whose CloudFormation role has only
+   `infra/bootstrap/cfn-exec-policy.json`: S3, Lambda, logs, SNS, alarms and SSM limited to `nimbos-*`/`Nimbos-*`
+   names, Route 53 changes only to this domain's own records, IAM only on `Nimbos-*` roles, and explicit denies on the
+   CI role, the OIDC providers, the CDK roles, users and access keys. The shared bootstrap is not touched.
    ```sh
+   ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
    aws iam create-policy --policy-name NimbosCfnExec --policy-document file://infra/bootstrap/cfn-exec-policy.json
+   # later changes: aws iam create-policy-version --policy-arn arn:aws:iam::$ACCOUNT:policy/NimbosCfnExec \
+   #                  --policy-document file://infra/bootstrap/cfn-exec-policy.json --set-as-default
    for r in sa-east-1 us-east-1; do
-     npx -w infra cdk bootstrap aws://ACCOUNT_ID/$r --cloudformation-execution-policies arn:aws:iam::ACCOUNT_ID:policy/NimbosCfnExec
+     npx -w infra cdk bootstrap aws://$ACCOUNT/$r --qualifier nimbos --toolkit-stack-name NimbosToolkit \
+       --cloudformation-execution-policies arn:aws:iam::$ACCOUNT:policy/NimbosCfnExec
    done
-   (cd api && ./gradlew lambdaZip) && npm run build
-   npm run deploy -w infra -- -c githubRepo=OWNER/REPO -c alertEmail=you@example.com
-   npm run publish-site -w infra
    ```
-   `githubRepo` adds the role CI deploys with. Its ARN is the `Nimbos-GithubDeploy.RoleArn` output; set it as the
-   repository variable `AWS_DEPLOY_ROLE_ARN`. Commit `infra/cdk.context.json` (the cached hosted-zone lookup) so CI
-   can synth without lookups. Confirm the SNS subscription email that `alertEmail` receives, or the kill-switch
-   notices never arrive.
-5. **GitHub repository settings** (the code can't set these):
-   - *Environments → production*: deployment branches = `main` only. The deploy role trusts this environment, so
-     without the rule any branch whose workflow names it could deploy. Add yourself as required reviewer if you want
-     to approve each deploy.
-   - *Secrets and variables → Actions*: secret `ALERT_EMAIL`; variables `AWS_DEPLOY_ROLE_ARN` and, once Resend gives
-     it, `RESEND_DKIM` (the `p=…` DKIM value; see step 7).
-   - *Settings → Actions → General*: workflow permissions "Read repository contents"; don't let Actions create or
-     approve pull requests; require approval for workflows from outside collaborators.
-   - *Rules → Rulesets* on `main`: require a pull request, the CI and CodeQL checks, signed commits and linear history;
-     block force pushes and deletion.
-   - *Security*: private vulnerability reporting, Dependabot alerts, secret scanning and push protection on.
-6. **CloudFront Free plan and its WAF** (console only; CloudFormation can't do it). Open the distribution and choose
+   It narrows what a compromised deploy can do; it doesn't make it harmless: CloudFront and ACM stay account-wide
+   (their create calls have no resource to scope), and a `Nimbos-*` role could still get a broad inline policy (a
+   permissions boundary is the next step, see `docs/ci-cd-review.md`). If a deploy fails on a missing permission, add
+   that one action, scoped, rather than going back to AdministratorAccess.
+5. **The CI role**, deployed by you and never by CI (it can't change its own trust or permissions):
+   ```sh
+   npm run deploy:github-role -w infra            # add -c createGithubOidcProvider=true if the account has no
+                                                  # token.actions.githubusercontent.com provider yet
+   gh variable set AWS_DEPLOY_ROLE_ARN --body "$(aws cloudformation describe-stacks --stack-name Nimbos-GithubDeploy \
+     --query "Stacks[0].Outputs[?OutputKey=='RoleArn'].OutputValue" --output text)"
+   ```
+   The role trusts only this repository's `production` environment (`githubRepo` in `cdk.json`). It can assume the
+   `nimbos` bootstrap roles, write the site bucket, invalidate CloudFront and move the API's `live` alias (the
+   automatic rollback), nothing else.
+6. **GitHub repository settings**: `scripts/github-settings.sh` applies them (squash-only merges, Actions allowlist
+   and SHA pinning, read-only token, secret scanning and push protection, the `production` environment with you as
+   required reviewer and `main` only, and the `main` ruleset). `--check` shows the current state. Then the values the
+   script must not see:
+   ```sh
+   gh secret set ALERT_EMAIL                       # kill switch, API errors and budget alerts
+   gh variable set RESEND_DKIM --body 'p=…'        # once Resend shows it (step 9)
+   ```
+   Confirm the SNS subscription emails after the first deploy, or the alerts never arrive.
+7. **First deploy, through CI.** Follow the [cutover](#cutover-from-the-old-hosting): it moves the domain from the old
+   hosting and approves the first `deploy` job, which creates everything (15–30 minutes: certificate validation and a
+   new distribution).
+8. **CloudFront Free plan and its WAF** (console only; CloudFormation can't do it). Open the distribution and choose
    *Manage plan* → *Free*, then attach the `nimbos.solutions` hosted zone so the plan covers Route 53. Subscribing
    creates a WAF web ACL, at no cost:
    - put its ARN in `cdk.json` as `"webAclArn"` (without it, the next deploy would try to detach the ACL, which the plan
@@ -111,25 +122,81 @@ What stays outside AWS's free allowances, and how it is bounded:
    - add the API's rules: `npm run waf-rules -w infra` shows the change, `npm run waf-rules -w infra -- --apply` makes
      it. It only touches rules named `nimbos-*`, so the plan's own rules stay, and it is safe to run again. If AWS
      refuses because the plan's rule limit is reached, the API's own limits and the kill switch still apply.
-7. **Email authentication.** The stack publishes CAA (only Amazon may issue certificates), SPF `-all` on the apex and
+9. **Email authentication.** The stack publishes CAA (only Amazon may issue certificates), SPF `-all` on the apex and
    DMARC `p=reject`: nobody can send mail as `@nimbos.solutions` unless it carries the domain's DKIM signature. Verify
    the domain in Resend, then deploy with `-c resendDkim='p=…'` (and `-c resendRegion=…` if Resend shows another
    region than us-east-1), or set the `RESEND_DKIM` variable for CI: that adds Resend's DKIM, bounce MX and SPF
    records. Until then, Resend can't send from the domain (it couldn't before either, without DKIM). DNSSEC is not
    enabled: it needs a KMS key, which costs US$ 1 a month.
-8. **Verify, then tear down the old hosting**: the Vercel project, the Fly.io app and the Upstash database.
+10. **Verify.** The deploy already ran `scripts/smoke.mjs`; `npm run smoke` repeats it from your machine. By hand:
+    ```sh
+    curl -sI https://nimbos.solutions/about | grep -i -E 'link|vary'
+    curl -s -H 'Accept: text/markdown' https://nimbos.solutions/about | head -3
+    curl -s https://nimbos.solutions/api/health                      # {"version":"1.0.0+<commit>","status":"ok"}
+    curl -s -o /dev/null -w '%{http_code}\n' "$(aws cloudformation describe-stacks --stack-name Nimbos-Site \
+      --query "Stacks[0].Outputs[?OutputKey=='FunctionUrl'].OutputValue" --output text)api/resume.json"   # 403
+    ```
+    Then `gh variable set SMOKE_SCHEDULED --body true` turns on the smoke test every 6 hours. Two weeks after the
+    cutover (until then the old hosting is the way back), tear the old hosting down: what the cutover's inventory
+    listed for the old site and the old `api.nimbos.solutions`.
+
+## Cutover from the old hosting
+
+`nimbos.solutions` is served by the old site until this runs; the first deploy can't take the domain while the old
+distribution holds the alias and the apex record exists. The site is offline from step 3 until the deploy finishes
+(about 20 minutes), so pick a quiet hour. Prerequisites: steps 1–6 done, and a green CI run on `main` whose
+`deploy` job is waiting for approval (or was skipped because `AWS_DEPLOY_ROLE_ARN` wasn't set yet: re-run it).
+
+1. **Inventory**, kept until the teardown (this is what rolling back restores):
    ```sh
-   curl -sI https://nimbos.solutions/about | grep -i -E 'link|vary'
-   curl -s -H 'Accept: text/markdown' https://nimbos.solutions/about | head -3
-   curl -s https://nimbos.solutions/api/health
-   curl -s -o /dev/null -w '%{http_code}\n' "$(aws cloudformation describe-stacks --stack-name Nimbos-Site \
-     --query "Stacks[0].Outputs[?OutputKey=='FunctionUrl'].OutputValue" --output text)api/resume.json"   # 403
+   ZONE=$(node -p "require('./infra/cdk.json').context.hostedZoneId")
+   aws cloudfront list-distributions --output table \
+     --query "DistributionList.Items[].{id:Id,domain:DomainName,aliases:join(',',Aliases.Items||[]),origin:Origins.Items[0].DomainName}"
+   aws route53 list-resource-record-sets --hosted-zone-id "$ZONE" \
+     --query "ResourceRecordSets[?Name=='nimbos.solutions.' && (Type=='A' || Type=='AAAA')]" > old-apex.json
    ```
+   Note the id and domain of the distribution whose aliases include `nimbos.solutions` (`OLD_ID`, `OLD_DOMAIN`).
+2. **Free the alias**: CloudFront console → `OLD_ID` → *Edit* → remove `nimbos.solutions` from the alternate domain
+   names → save, and wait until it shows *Deployed*.
+3. **Free the apex**: delete the records saved in `old-apex.json` (Route 53 console, or `change-resource-record-sets`
+   with `DELETE` and the exact record). The site is offline from here.
+4. **Deploy**: Actions → CI → that run → approve `production` (or *Re-run jobs*, then approve). The job deploys, runs
+   the API smoke test, publishes the site and runs the site smoke test.
+5. **Done** when the job is green and `npm run smoke` passes from your machine.
+
+**If it fails before the new apex record exists**, CloudFormation rolls the stack back by itself: put the alias back
+on `OLD_ID` (console, step 2 in reverse) and recreate the records from `old-apex.json` (`UPSERT`). The old site is back.
+
+**If it fails after** (the new distribution holds the alias), move the domain back without waiting for a fix:
+```sh
+aws route53 change-resource-record-sets --hosted-zone-id "$ZONE" --change-batch \
+  '{"Changes":[{"Action":"UPSERT","ResourceRecordSet":{"Name":"_nimbos.solutions","Type":"TXT","TTL":300,"ResourceRecords":[{"Value":"\"OLD_DOMAIN\""}]}}]}'
+aws cloudfront associate-alias --target-distribution-id OLD_ID --alias nimbos.solutions
+# then UPSERT the apex records from old-apex.json
+```
+(`associate-alias` moves an alias between distributions once a `_<alias>` TXT record names the target; the target's
+certificate must still cover the domain.) The stack is then out of sync with DNS: fix forward, delete the TXT record,
+and redo steps 2–4 of the cutover.
+
+## Rolling back
+
+| What broke | Automatic | By hand |
+|---|---|---|
+| API after a deploy | The deploy smoke-tests the API before publishing the site; on failure it points the `live` alias back at the previous version and stops. | `aws lambda list-versions-by-function --function-name <ApiFunctionName> --query 'Versions[-5:].[Version,LastModified]'`, then `aws lambda update-alias --function-name <ApiFunctionName> --name live --function-version N`. The next deploy moves it forward again. |
+| Site after a deploy | The job fails, and its summary links here. | Re-run the `deploy` job of the last green run on `main` (Actions → CI → run → *Re-run jobs*, then approve): it redeploys that run's tested artifacts, API and infrastructure included. Artifacts expire after 90 days; past that, revert the commit. Single files: the bucket is versioned (30 days), so restore an earlier object version and invalidate. |
+| Infrastructure | A failed CloudFormation update rolls itself back. | Revert the pull request; the next deploy applies the previous template. |
+| Content | — | Revert the content pull request (one squash commit); the deploy republishes the site and the API reads the reverted files. |
+| The CI role | — | `git revert` the change and `npm run deploy:github-role -w infra` (you, not CI). |
+| DNS at the cutover | — | See the cutover above. |
 
 ## Day to day
 
-- **Deploy.** Push to `main`: CI tests, builds the Lambda zip and the site, runs `cdk deploy`, uploads the site and
-  invalidates CloudFront. To deploy by hand, run `npm run deploy` from the repo root.
+- **Deploy.** Merge a pull request into `main`: CI tests and builds everything, then the `deploy` job waits for your
+  approval (GitHub notifies you). It deploys `Nimbos-Certificate` and `Nimbos-Site` only, smoke-tests the API (rolling
+  the alias back on failure), publishes the site, waits for the CloudFront invalidation and smoke-tests the site.
+  By hand, with your own credentials: `npm run deploy` from the repo root, then `npm run smoke -- --commit $(git rev-parse HEAD)`.
+- **API errors** (an email from the `ApiHealth` topic: five or more Lambda errors in 5 minutes). Check
+  `/aws/lambda/nimbos-api` in CloudWatch Logs; roll back the alias if the last deploy caused it (see *Rolling back*).
 - **Usage.** CloudWatch Logs Insights on `/aws/lambda/nimbos-api`:
   `filter @message like /mcp_call/ | parse @message "tool=*" as tool | stats count() by tool`.
   For page traffic, use CloudFront's built-in reports.
@@ -140,7 +207,6 @@ What stays outside AWS's free allowances, and how it is bounded:
 - **Rotating `APP_SECRET`.** Copy the current value to `APP_SECRET_PREVIOUS`, put a new `APP_SECRET`, and deploy:
   the API accepts both while CloudFront picks up the new header. On the next deploy, delete `APP_SECRET_PREVIOUS`.
   Rotating also invalidates pending newsletter links and OAuth client ids (clients register again on their own).
-- **Rolling back the site.** The bucket is versioned (30 days): restore earlier object versions, then invalidate.
 - **Clean-up.** Each deploy publishes a Lambda version (about 100 MB; 75 GB of code storage is free), and the CDK
   asset bucket keeps old zips. Run `npx -w infra cdk gc` occasionally.
 
@@ -150,7 +216,9 @@ What stays outside AWS's free allowances, and how it is bounded:
   That is much faster than a plain JVM start, but it is not instant. MCP clients retry, and the site doesn't need
   the API to render.
 - **Rate limiting.** The WAF counts per IP across the whole distribution, and its blocks cost nothing; it can't read
-  every MCP body or return a custom 429 on the Free plan (blocked requests get 403, rendered as the 404 page).
+  every MCP body. Its rules answer 429 with `Retry-After` (`waf-rules.mjs`), because the distribution renders a 403 as
+  the 404 page; if the Free plan refuses custom responses when you apply them, drop the `CustomResponse` and accept
+  the 404.
   Bucket4j, behind it, keeps buckets per Lambda instance, so a client spread across N instances gets up to N times its
   quota; the per-instance ceilings on writes and Ask Natan, reserved concurrency and the kill switch bound the total.
   Requests the API itself rejects still invoke the Lambda (cheaply): that is what the kill switch budgets for.
