@@ -20,14 +20,19 @@ const bucket = `s3://${outputs.BucketName}`;
 
 const PAGES = 'public, max-age=0, s-maxage=31536000, must-revalidate';
 const ASSETS = 'public, max-age=31536000, immutable';
-const run = (...args) => { console.log(`aws ${args.join(' ')}`); aws(...args, '--only-show-errors'); };
+// --only-show-errors exists for `aws s3` only; other commands reject it as an unknown option.
+const s3 = (...args) => { console.log(`aws s3 ${args.join(' ')}`); aws('s3', ...args, '--only-show-errors'); };
 
-run('s3', 'sync', `${dist}_astro`, `${bucket}/_astro`, '--cache-control', ASSETS);
-run('s3', 'sync', dist, bucket, '--delete', '--exclude', '_astro/*', '--cache-control', PAGES);
+s3('sync', `${dist}_astro`, `${bucket}/_astro`, '--cache-control', ASSETS);
+s3('sync', dist, bucket, '--delete', '--exclude', '_astro/*', '--cache-control', PAGES);
 for (const [include, type] of UPLOAD_TYPES) {
-  run('s3', 'cp', dist, bucket, '--recursive', '--exclude', '*', '--include', include, '--content-type', type, '--cache-control', PAGES);
+  s3('cp', dist, bucket, '--recursive', '--exclude', '*', '--include', include, '--content-type', type, '--cache-control', PAGES);
 }
 
-// One "/*" path counts as one invalidation; 1,000 paths a month are free.
-run('cloudfront', 'create-invalidation', '--distribution-id', outputs.DistributionId, '--paths', '/*');
+// One "/*" path counts as one invalidation; 1,000 paths a month are free. Waiting for it means that when this script
+// returns, every edge serves the new site, so the deploy's smoke test checks what visitors get.
+const id = aws('cloudfront', 'create-invalidation', '--distribution-id', outputs.DistributionId, '--paths', '/*',
+  '--query', 'Invalidation.Id', '--output', 'text').trim();
+console.log(`invalidation ${id}: waiting for it to complete`);
+aws('cloudfront', 'wait', 'invalidation-completed', '--distribution-id', outputs.DistributionId, '--id', id);
 console.log(`published ${dist} → ${bucket}`);

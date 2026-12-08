@@ -27,6 +27,8 @@ export interface SiteStackProps extends StackProps {
   domain: string;
   hostedZoneId?: string;
   certificate: ICertificate;
+  /** The API package; defaults to api/build/dist/lambda.zip (`./gradlew lambdaZip`). Tests pass a stand-in. */
+  apiZip?: string;
   /** SSM path holding the API's settings and secrets, e.g. /nimbos/api/ (see infra/README.md). */
   ssmPath: string;
   apiMemoryMb: number;
@@ -90,7 +92,7 @@ export class SiteStack extends Stack {
       runtime: Runtime.JAVA_25,
       architecture: Architecture.ARM_64,
       handler: 'run.sh',
-      code: Code.fromAsset(file('../../api/build/dist/lambda.zip')),
+      code: Code.fromAsset(props.apiZip ?? file('../../api/build/dist/lambda.zip')),
       memorySize: props.apiMemoryMb,
       timeout: Duration.seconds(60),
       snapStart: SnapStartConf.ON_PUBLISHED_VERSIONS,
@@ -235,6 +237,22 @@ exports.handler = async (event) => {
         comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
         treatMissingData: TreatMissingData.NOT_BREACHING,
       }).addAlarmAction(new SnsAction(alerts));
+    }
+
+    // Failing invocations (crashes, timeouts, failed SnapStart restores) email the owner. Its own topic: the one above
+    // feeds the kill switch, which would switch the API off on any alarm. The deploy's smoke test and the scheduled
+    // one (.github/workflows/smoke.yml) cover HTTP-level failures.
+    if (props.alertEmail) {
+      const health = new Topic(this, 'ApiHealth', { displayName: 'nimbos API errors' });
+      health.addSubscription(new EmailSubscription(props.alertEmail));
+      new Alarm(this, 'ApiErrors', {
+        alarmDescription: 'The API Lambda failed 5 or more invocations in 5 minutes (see /aws/lambda/nimbos-api)',
+        metric: api.metricErrors({ period: Duration.minutes(5), statistic: 'Sum' }),
+        threshold: 5,
+        evaluationPeriods: 1,
+        comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+        treatMissingData: TreatMissingData.NOT_BREACHING,
+      }).addAlarmAction(new SnsAction(health));
     }
 
     // The design targets $0; this says so the moment it isn't. Two budgets per account are free.

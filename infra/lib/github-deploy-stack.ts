@@ -1,62 +1,77 @@
 import { CfnOutput, Duration, Stack, type StackProps } from 'aws-cdk-lib';
-import type { IDistribution } from 'aws-cdk-lib/aws-cloudfront';
 import { OpenIdConnectProvider, PolicyStatement, Role, WebIdentityPrincipal, type IOpenIdConnectProvider } from 'aws-cdk-lib/aws-iam';
-import type { IBucket } from 'aws-cdk-lib/aws-s3';
 import type { Construct } from 'constructs';
 
 export interface GithubDeployStackProps extends StackProps {
   /** owner/name */
   repo: string;
-  bucket: IBucket;
-  distribution: IDistribution;
-  /** An account has one GitHub OIDC provider; pass its ARN if it already exists. */
-  existingOidcProviderArn?: string;
+  /** The CDK bootstrap qualifier the application stacks deploy through (`nimbos`). */
+  qualifier: string;
+  /**
+   * An account has one GitHub OIDC provider, usually created already by another project: by default it is imported.
+   * Set `-c createGithubOidcProvider=true` only in an account that has none.
+   */
+  createOidcProvider?: boolean;
 }
 
 /**
  * The role GitHub Actions assumes over OIDC: no access keys stored anywhere. IAM is free.
- * Only a job running in the `production` environment gets it. In the repository settings, restrict that environment's
- * deployment branches to `main`, or any branch whose workflow says `environment: production` could deploy.
- * It can assume the CDK bootstrap roles a deploy needs, and nothing else. Those roles are as powerful as the bootstrap's
- * CloudFormation execution policy: bootstrap with a least-privilege one (infra/README.md), not the default
- * AdministratorAccess, or this role is effectively an account administrator.
+ *
+ * - Only a job running in the `production` environment gets it. In the repository settings, restrict that
+ *   environment's deployment branches to `main` (scripts/github-settings.sh does), or any branch whose workflow says
+ *   `environment: production` could deploy.
+ * - It can assume the `nimbos` bootstrap roles and nothing else of CloudFormation's: what a deploy can create is
+ *   bounded by that bootstrap's execution policy (infra/bootstrap/cfn-exec-policy.json), never AdministratorAccess.
+ * - This stack is deployed by an administrator through the account's default bootstrap, never by CI, so a pipeline
+ *   run can't widen its own trust or permissions, nor touch the shared OIDC provider.
+ * - Site resources are matched by the names CloudFormation gives them (stack `Nimbos-Site`), not imported from
+ *   that stack, so this role can exist before the site and the first site deploy can run in CI.
  */
 export class GithubDeployStack extends Stack {
   constructor(scope: Construct, id: string, props: GithubDeployStackProps) {
     super(scope, id, props);
-    const provider: IOpenIdConnectProvider = props.existingOidcProviderArn
-      ? OpenIdConnectProvider.fromOpenIdConnectProviderArn(this, 'Github', props.existingOidcProviderArn)
-      : new OpenIdConnectProvider(this, 'Github', { url: 'https://token.actions.githubusercontent.com', clientIds: ['sts.amazonaws.com'] });
+    const providerUrl = 'token.actions.githubusercontent.com';
+    const provider: IOpenIdConnectProvider = props.createOidcProvider
+      ? new OpenIdConnectProvider(this, 'Github', { url: `https://${providerUrl}`, clientIds: ['sts.amazonaws.com'] })
+      : OpenIdConnectProvider.fromOpenIdConnectProviderArn(this, 'Github', `arn:aws:iam::${this.account}:oidc-provider/${providerUrl}`);
 
     const role = new Role(this, 'Deploy', {
       roleName: 'nimbos-github-deploy',
       maxSessionDuration: Duration.hours(1),
       assumedBy: new WebIdentityPrincipal(provider.openIdConnectProviderArn, {
         StringEquals: {
-          'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+          [`${providerUrl}:aud`]: 'sts.amazonaws.com',
           // The deploy job declares `environment: production`, so that is the subject its token carries.
-          'token.actions.githubusercontent.com:sub': `repo:${props.repo}:environment:production`,
+          [`${providerUrl}:sub`]: `repo:${props.repo}:environment:production`,
         },
       }),
     });
-    // `cdk deploy` works through the bootstrap roles (default qualifier), in every region the app deploys to.
-    const bootstrap = (kind: string) => `arn:aws:iam::${this.account}:role/cdk-hnb659fds-${kind}-role-${this.account}-*`;
-    role.addToPolicy(new PolicyStatement({
-      actions: ['sts:AssumeRole'],
-      resources: [bootstrap('deploy'), bootstrap('file-publishing'), bootstrap('lookup')],
-    }));
-    // Publishing the site needs the bucket and an invalidation; reading the stacks' outputs needs DescribeStacks.
+    // `cdk deploy` works through the bootstrap roles, in both regions the app deploys to. No lookup role: the hosted
+    // zone id is in cdk.json, so synthesis makes no AWS calls.
+    const bootstrap = (kind: string) => `arn:aws:iam::${this.account}:role/cdk-${props.qualifier}-${kind}-role-${this.account}-*`;
+    role.addToPolicy(new PolicyStatement({ actions: ['sts:AssumeRole'], resources: [bootstrap('deploy'), bootstrap('file-publishing')] }));
+
+    // Publishing the site: the bucket and an invalidation (CloudFormation names the bucket nimbos-site-site…).
     // Exactly what `s3 sync --delete` uses. Not s3:DeleteObjectVersion: a compromised job can replace the site, but the
     // bucket's previous versions survive, so the site can be rolled back.
-    role.addToPolicy(new PolicyStatement({ actions: ['s3:ListBucket'], resources: [props.bucket.bucketArn] }));
+    const bucket = 'arn:aws:s3:::nimbos-site-*';
+    role.addToPolicy(new PolicyStatement({ actions: ['s3:ListBucket'], resources: [bucket] }));
+    role.addToPolicy(new PolicyStatement({ actions: ['s3:GetObject', 's3:PutObject', 's3:DeleteObject'], resources: [`${bucket}/*`] }));
+    // A distribution's id is random, so it can't be named in advance; invalidating only costs a cache refill.
     role.addToPolicy(new PolicyStatement({
-      actions: ['s3:GetObject', 's3:PutObject', 's3:DeleteObject'],
-      resources: [props.bucket.arnForObjects('*')],
+      actions: ['cloudfront:CreateInvalidation', 'cloudfront:GetInvalidation'],
+      resources: [`arn:aws:cloudfront::${this.account}:distribution/*`],
     }));
-    role.addToPolicy(new PolicyStatement({ actions: ['cloudfront:CreateInvalidation'], resources: [props.distribution.distributionArn] }));
+    // The stacks' outputs (bucket, distribution, function names), read by publish-site and the deploy job.
     role.addToPolicy(new PolicyStatement({
       actions: ['cloudformation:DescribeStacks'],
       resources: [`arn:aws:cloudformation:*:${this.account}:stack/Nimbos-*/*`],
+    }));
+    // Rollback of the API: the deploy job points the `live` alias back at the previous version when the smoke test
+    // fails. Only the API function (CloudFormation names it Nimbos-Site-Api…), only its aliases.
+    role.addToPolicy(new PolicyStatement({
+      actions: ['lambda:GetAlias', 'lambda:UpdateAlias'],
+      resources: [`arn:aws:lambda:${this.region}:${this.account}:function:Nimbos-Site-Api*`],
     }));
     new CfnOutput(this, 'RoleArn', { value: role.roleArn, description: 'Set as the GitHub repository variable AWS_DEPLOY_ROLE_ARN' });
   }

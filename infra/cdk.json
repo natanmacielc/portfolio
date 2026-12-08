@@ -3,6 +3,9 @@
   "context": {
     "domain": "nimbos.solutions",
     "region": "sa-east-1",
+    "hostedZoneId": "Z01956972R2F9F1D8YPHW",
+    "githubRepo": "natanmacielc/natanmacielc",
+    "bootstrapQualifier": "nimbos",
     "ssmPath": "/nimbos/api/",
     "apiMemoryMb": 1024,
     "webAdapterLayerVersion": 30,

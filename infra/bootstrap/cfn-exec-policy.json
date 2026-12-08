@@ -2,18 +2,60 @@
   "Version": "2012-10-17",
   "Statement": [
     {
-      "Sid": "ServicesTheStacksUse",
+      "Sid": "SiteBucket",
+      "Effect": "Allow",
+      "Action": "s3:*",
+      "Resource": "arn:aws:s3:::nimbos-site-*"
+    },
+    {
+      "Sid": "ReadCdkAssetsForLambdaCode",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:GetObjectVersion", "s3:ListBucket", "s3:GetBucketLocation"],
+      "Resource": "arn:aws:s3:::cdk-nimbos-assets-*"
+    },
+    {
+      "Sid": "ProjectLambdas",
+      "Effect": "Allow",
+      "Action": "lambda:*",
+      "Resource": "arn:aws:lambda:*:*:function:Nimbos-*"
+    },
+    {
+      "Sid": "LambdaWebAdapterLayer",
+      "Effect": "Allow",
+      "Action": "lambda:GetLayerVersion",
+      "Resource": "arn:aws:lambda:*:753240598075:layer:LambdaAdapterLayerArm64:*"
+    },
+    {
+      "Sid": "ProjectLogs",
+      "Effect": "Allow",
+      "Action": "logs:*",
+      "Resource": [
+        "arn:aws:logs:*:*:log-group:/aws/lambda/nimbos-api",
+        "arn:aws:logs:*:*:log-group:/aws/lambda/nimbos-api:*",
+        "arn:aws:logs:*:*:log-group:Nimbos-*",
+        "arn:aws:logs:*:*:log-group:/aws/lambda/Nimbos-*"
+      ]
+    },
+    {
+      "Sid": "ProjectTopicsAlarmsAndBudget",
+      "Effect": "Allow",
+      "Action": ["sns:*", "cloudwatch:*", "budgets:*"],
+      "Resource": [
+        "arn:aws:sns:*:*:Nimbos-*",
+        "arn:aws:cloudwatch:*:*:alarm:Nimbos-*",
+        "arn:aws:budgets::*:budget/nimbos-*"
+      ]
+    },
+    {
+      "Sid": "ListCallsWithoutResourceLevelPermissions",
+      "Effect": "Allow",
+      "Action": ["logs:DescribeLogGroups", "cloudwatch:DescribeAlarms", "sns:ListTopics"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "SsmBootstrapVersionApiSecretAndCrossRegionExports",
       "Effect": "Allow",
       "Action": [
-        "acm:*",
-        "budgets:*",
-        "cloudfront:*",
-        "cloudwatch:*",
-        "lambda:*",
-        "logs:*",
-        "route53:*",
-        "s3:*",
-        "sns:*",
         "ssm:GetParameter",
         "ssm:GetParameters",
         "ssm:PutParameter",
@@ -22,10 +64,42 @@
         "ssm:AddTagsToResource",
         "ssm:RemoveTagsFromResource"
       ],
+      "Resource": [
+        "arn:aws:ssm:*:*:parameter/cdk-bootstrap/nimbos/*",
+        "arn:aws:ssm:*:*:parameter/nimbos/api/*",
+        "arn:aws:ssm:*:*:parameter/cdk/exports/Nimbos-*"
+      ]
+    },
+    {
+      "Sid": "CdnAndCertificate",
+      "Effect": "Allow",
+      "Action": ["cloudfront:*", "acm:*"],
       "Resource": "*"
     },
     {
-      "Sid": "OnlyTheProjectsOwnRolesAndOidcProvider",
+      "Sid": "DnsOnlyTheSitesOwnRecords",
+      "Effect": "Allow",
+      "Action": ["route53:ChangeResourceRecordSets"],
+      "Resource": "arn:aws:route53:::hostedzone/Z01956972R2F9F1D8YPHW",
+      "Condition": {
+        "ForAllValues:StringLike": {
+          "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
+            "nimbos.solutions",
+            "_*.nimbos.solutions",
+            "send.nimbos.solutions",
+            "resend._domainkey.nimbos.solutions"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "DnsReads",
+      "Effect": "Allow",
+      "Action": ["route53:GetHostedZone", "route53:ListResourceRecordSets", "route53:GetChange", "route53:ListHostedZones", "route53:ListHostedZonesByName"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "OnlyTheProjectsOwnRoles",
       "Effect": "Allow",
       "Action": [
         "iam:CreateRole",
@@ -38,33 +112,28 @@
         "iam:DeleteRolePolicy",
         "iam:GetRolePolicy",
         "iam:UpdateAssumeRolePolicy",
-        "iam:PassRole",
-        "iam:CreateOpenIDConnectProvider",
-        "iam:DeleteOpenIDConnectProvider",
-        "iam:GetOpenIDConnectProvider",
-        "iam:UpdateOpenIDConnectProviderThumbprint",
-        "iam:AddClientIDToOpenIDConnectProvider",
-        "iam:TagOpenIDConnectProvider"
+        "iam:PassRole"
       ],
-      "Resource": [
-        "arn:aws:iam::*:role/Nimbos-*",
-        "arn:aws:iam::*:role/nimbos-github-deploy",
-        "arn:aws:iam::*:oidc-provider/token.actions.githubusercontent.com"
-      ]
+      "Resource": "arn:aws:iam::*:role/Nimbos-*"
     },
     {
       "Sid": "ManagedPoliciesOnlyLambdaBasicExecution",
       "Effect": "Allow",
-      "Action": [
-        "iam:AttachRolePolicy",
-        "iam:DetachRolePolicy"
-      ],
+      "Action": ["iam:AttachRolePolicy", "iam:DetachRolePolicy"],
       "Resource": "arn:aws:iam::*:role/Nimbos-*",
       "Condition": {
-        "ArnEquals": {
-          "iam:PolicyARN": "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
-        }
+        "ArnEquals": { "iam:PolicyARN": "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole" }
       }
+    },
+    {
+      "Sid": "NeverTheCiRoleOrTheSharedOidcProvider",
+      "Effect": "Deny",
+      "Action": "iam:*",
+      "Resource": [
+        "arn:aws:iam::*:role/nimbos-github-deploy",
+        "arn:aws:iam::*:oidc-provider/*",
+        "arn:aws:iam::*:role/cdk-*"
+      ]
     },
     {
       "Sid": "NeverAccountWideIdentity",
@@ -77,6 +146,7 @@
         "iam:PutUserPolicy",
         "iam:CreateGroup",
         "iam:AddUserToGroup",
+        "iam:CreatePolicy",
         "iam:CreatePolicyVersion",
         "iam:SetDefaultPolicyVersion",
         "organizations:*",

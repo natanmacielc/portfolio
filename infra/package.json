@@ -5,9 +5,10 @@
   "scripts": {
     "cdk": "cdk",
     "synth": "cdk synth --quiet",
-    "deploy": "cdk deploy --all --require-approval never",
+    "deploy": "cdk deploy Nimbos-Certificate Nimbos-Site --exclusively --require-approval never",
+    "deploy:github-role": "cdk deploy Nimbos-GithubDeploy --exclusively",
     "publish-site": "node scripts/publish-site.mjs",
-    "test": "node --test test/*.test.mjs",
+    "test": "node --import tsx --test test/*.test.mjs",
     "typecheck": "tsc --noEmit",
     "waf-rules": "node scripts/waf-rules.mjs"
   },
