@@ -9,7 +9,10 @@
     "dev": "npm run dev -w web",
     "build": "npm run build -w web",
     "check": "npm run check -w web",
-    "deploy": "npm run deploy -w infra && npm run publish-site -w infra"
+    "deploy": "npm run deploy -w infra && npm run publish-site -w infra",
+    "content:check": "node content/schema/validate.mjs && node scripts/pii-guard.mjs",
+    "content:diff": "node scripts/content-diff.mjs",
+    "test:scripts": "node --test scripts/test/*.test.mjs"
   },
   "devDependencies": {
     "ajv": "^8.20.0"
