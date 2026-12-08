@@ -17,6 +17,9 @@ repositories { mavenCentral() }
 
 extra["springAiVersion"] = "2.1.0"
 extra["awsSdkVersion"] = "2.60.1"
+// Spring Boot 4.2.0 manages Tomcat 11.0.27, which has critical CVEs (CVE-2026-116561, CVE-2026-118028) fixed in
+// 11.0.29; Grype fails the build on them. Remove this once Spring Boot manages 11.0.29 or later.
+extra["tomcat.version"] = "11.0.30"
 
 dependencyManagement {
     imports {
