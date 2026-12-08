@@ -5,7 +5,9 @@ plugins {
 }
 
 group = "solutions.nimbos"
-version = "1.0.0"
+// In CI the commit goes into the version (1.0.0+abc1234), so /api/health tells which build is live: the deploy's
+// smoke test checks it before publishing the site.
+version = "1.0.0" + (providers.environmentVariable("GITHUB_SHA").orNull?.let { "+" + it.take(7) } ?: "")
 
 java {
     toolchain { languageVersion = JavaLanguageVersion.of(25) }
@@ -66,4 +68,8 @@ val lambdaZip by tasks.registering(Zip::class) {
 }
 
 tasks.withType<JavaCompile> { options.compilerArgs.add("-parameters") }
-tasks.test { useJUnitPlatform() }
+tasks.test {
+    useJUnitPlatform()
+    // `-Pmcp.contract.update=true` rewrites src/test/resources/mcp-contract.json (see McpContractTest).
+    systemProperty("mcp.contract.update", providers.gradleProperty("mcp.contract.update").getOrElse("false"))
+}

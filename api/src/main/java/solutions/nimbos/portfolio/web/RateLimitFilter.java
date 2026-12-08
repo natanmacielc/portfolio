@@ -109,6 +109,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain) throws ServletException, IOException {
         Policy policy = policyFor(req);
         if (policy == MCP && "POST".equals(req.getMethod())) {
+            if (!jsonUtf8(req.getContentType())) {
+                jsonRpcError(res, HttpStatus.UNSUPPORTED_MEDIA_TYPE, "MCP requests must be JSON in UTF-8: 'Content-Type: application/json'.");
+                return;
+            }
             byte[] body = req.getInputStream().readNBytes(MAX_MCP_BODY + 1);
             if (body.length > MAX_MCP_BODY) {
                 Problems.write(res, json, Problems.of(HttpStatus.CONTENT_TOO_LARGE, "payload_too_large",
@@ -118,17 +122,17 @@ public class RateLimitFilter extends OncePerRequestFilter {
             req = new CachedBodyRequest(req, body);
             if (!acceptsMcp(req.getHeader("Accept"))) {
                 // The transport answers this with an empty 400; say what is missing instead.
-                res.setStatus(HttpStatus.BAD_REQUEST.value());
-                res.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                Map<String, Object> error = new LinkedHashMap<>();
-                error.put("jsonrpc", "2.0");
-                error.put("id", null);
-                error.put("error", Map.of("code", -32600,
-                        "message", "MCP Streamable HTTP requires the header 'Accept: application/json, text/event-stream'."));
-                json.writeValue(res.getOutputStream(), error);
+                jsonRpcError(res, HttpStatus.BAD_REQUEST, "MCP Streamable HTTP requires the header 'Accept: application/json, text/event-stream'.");
                 return;
             }
-            if (sendsEmail(body)) {
+            // Fail closed: a body this filter can't read is refused here, never passed on unchecked. If the transport
+            // could parse something this check can't, a book_intro call would skip the Origin check and the write budget.
+            JsonNode message = parse(body);
+            if (message == null) {
+                jsonRpcError(res, HttpStatus.BAD_REQUEST, "Invalid message format: the body is not valid JSON.");
+                return;
+            }
+            if (sendsEmail(message)) {
                 // book_intro emails a real person, like POST /api/hire: browsers may only call it from the site itself.
                 if (!OwnOrigins.allowed(req.getHeader("Origin"), props)) {
                     Problems.write(res, json, Problems.of(HttpStatus.FORBIDDEN, "forbidden_origin",
@@ -171,18 +175,48 @@ public class RateLimitFilter extends OncePerRequestFilter {
         }
     }
 
-    /** True for a JSON-RPC {@code tools/call} of {@code book_intro} (or a batch containing one). */
-    boolean sendsEmail(byte[] body) {
+    /**
+     * JSON in UTF-8 (RFC 8259), the one encoding this filter and the MCP transport are sure to read alike: the
+     * transport decodes the body with the declared charset, while {@link #parse} reads the raw bytes. With another
+     * charset (IBM037, say) a body could mean nothing here and book_intro there.
+     */
+    static boolean jsonUtf8(String contentType) {
+        if (contentType == null || contentType.isBlank()) return false;
         try {
-            JsonNode root = json.readTree(body);
-            if (root.isArray()) {
-                for (JsonNode n : root) if (isBookIntro(n)) return true;
-                return false;
-            }
-            return isBookIntro(root);
-        } catch (RuntimeException e) {
-            return false; // not JSON: the MCP endpoint will reject it
+            MediaType type = MediaType.parseMediaType(contentType);
+            return MediaType.APPLICATION_JSON.equalsTypeAndSubtype(type)
+                    && (type.getCharset() == null || StandardCharsets.UTF_8.equals(type.getCharset()));
+        } catch (IllegalArgumentException e) { // InvalidMediaTypeException, or an unknown charset name
+            return false;
         }
+    }
+
+    private void jsonRpcError(HttpServletResponse res, HttpStatus status, String message) throws IOException {
+        res.setStatus(status.value());
+        res.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        Map<String, Object> error = new LinkedHashMap<>();
+        error.put("jsonrpc", "2.0");
+        error.put("id", null);
+        error.put("error", Map.of("code", -32600, "message", message));
+        json.writeValue(res.getOutputStream(), error);
+    }
+
+    /** The request as JSON, or null when it isn't JSON at all. */
+    private JsonNode parse(byte[] body) {
+        try {
+            return json.readTree(body);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** True for a JSON-RPC {@code tools/call} of {@code book_intro} (or a batch containing one). */
+    static boolean sendsEmail(JsonNode root) {
+        if (root.isArray()) {
+            for (JsonNode n : root) if (isBookIntro(n)) return true;
+            return false;
+        }
+        return isBookIntro(root);
     }
 
     private static boolean isBookIntro(JsonNode n) {

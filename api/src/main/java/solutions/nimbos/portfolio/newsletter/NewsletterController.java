@@ -137,7 +137,8 @@ public class NewsletterController {
             try {
                 resend.addContact(props.resend().audienceId(), c.email());
             } catch (RuntimeException e) {
-                log.warn("Resend audience add failed: {}", e.toString());
+                // The class only: Resend's error text can echo the subscriber's address, which never goes to the logs.
+                log.warn("Resend audience add failed: {}", e.getClass().getSimpleName());
                 return page(HttpStatus.SERVICE_UNAVAILABLE, c.lang(), pt ? "Tente de novo em instantes" : "Try again in a moment",
                         pt ? "Não foi possível confirmar agora." : "The subscription could not be confirmed right now.", token);
             }

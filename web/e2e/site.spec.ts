@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
 
 /** Collect uncaught page errors (WebGL, hydration, etc.). */
@@ -108,7 +109,11 @@ test('reduced motion: no canvas or script errors', async ({ browser }) => {
 
 test('agent surfaces are published', async ({ request }) => {
   const card = await (await request.get('/.well-known/mcp/server-card.json')).json();
-  expect(card.tools.map((t: { name: string }) => t.name)).toEqual(['get_resume', 'get_services', 'check_availability', 'book_intro']);
+  // The card's tool list (web/src/lib/site.ts) is written by hand: it must name exactly the tools the API serves,
+  // as recorded in the MCP contract the API's McpContractTest keeps current.
+  const contract = JSON.parse(readFileSync(new URL('../../api/src/test/resources/mcp-contract.json', import.meta.url), 'utf8'));
+  const names = (tools: { name: string }[]) => tools.map((t) => t.name).sort();
+  expect(names(card.tools)).toEqual(names(contract.tools));
   expect(await (await request.get('/llms.txt')).text()).toContain('/api/mcp');
   expect(await (await request.get('/about.md')).text()).toMatch(/^---\ntitle:/);
   expect((await request.get('/og/index.png')).headers()['content-type']).toBe('image/png');

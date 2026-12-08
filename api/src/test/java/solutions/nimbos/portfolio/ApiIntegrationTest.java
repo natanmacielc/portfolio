@@ -324,6 +324,41 @@ class ApiIntegrationTest {
     }
 
     @Test
+    void bookIntroInAnotherCharsetIsRefusedBeforeTheTransportCanReadIt() throws Exception {
+        // The transport decodes with the declared charset; the filter reads raw bytes. EBCDIC used to look like
+        // "not JSON" to the filter (so no Origin check, no write budget) and like book_intro to the transport.
+        int before = SENT.get();
+        var res = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/mcp"))
+                .header("content-type", "application/json; charset=IBM037").header("accept", MCP_ACCEPT)
+                .header("Origin", "https://evil.example").header("X-Viewer-Address", "198.51.100.45")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(bookIntro(91).getBytes(java.nio.charset.Charset.forName("IBM037"))))
+                .build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(res.statusCode()).isEqualTo(415);
+        assertThat(mapper.readTree(res.body()).path("error").path("message").asString()).contains("application/json");
+        var plain = post("/api/mcp", bookIntro(92), "accept", MCP_ACCEPT, "content-type", "text/plain", "X-Viewer-Address", "198.51.100.45");
+        assertThat(plain.statusCode()).isEqualTo(415);
+        var utf8 = post("/api/mcp", "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}", "accept", MCP_ACCEPT,
+                "content-type", "application/json; charset=utf-8", "X-Viewer-Address", "198.51.100.45");
+        assertThat(utf8.statusCode()).isEqualTo(200);
+        assertThat(SENT.get()).isEqualTo(before);
+    }
+
+    @Test
+    void anMcpBodyTheFilterCannotParseIsRefusedNotPassedOn() throws Exception {
+        int before = SENT.get();
+        var commented = post("/api/mcp", "/* lenient parsers skip this */" + bookIntro(93), "accept", MCP_ACCEPT,
+                "Origin", "https://evil.example", "X-Viewer-Address", "198.51.100.46");
+        assertThat(commented.statusCode()).isEqualTo(400);
+        assertThat(mapper.readTree(commented.body()).path("error").path("code").asInt()).isEqualTo(-32600);
+        // JSON escapes are decoded before the check, so the tool name can't be disguised either.
+        var escaped = post("/api/mcp", bookIntro(94).replace("book_intro", "book\\u005fintro"), "accept", MCP_ACCEPT,
+                "Origin", "https://evil.example", "X-Viewer-Address", "198.51.100.46");
+        assertThat(escaped.statusCode()).isEqualTo(403);
+        assertThat(escaped.body()).contains("forbidden_origin");
+        assertThat(SENT.get()).isEqualTo(before);
+    }
+
+    @Test
     void resumeLangIsAnEnumAndTheServedResumeHasNoSchemaPath() throws Exception {
         var bad = post("/api/mcp", """
                 {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"get_resume","arguments":{"lang":"fr"}}}""",
