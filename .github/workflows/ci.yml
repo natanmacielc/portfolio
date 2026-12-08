@@ -34,17 +34,11 @@ jobs:
         if: github.event_name == 'pull_request'
         run: node scripts/content-diff.mjs "$BASE_SHA" HEAD >> "$GITHUB_STEP_SUMMARY"
         env: { BASE_SHA: '${{ github.event.pull_request.base.sha }}' }
-      # Branches named content/* (the update-career skill's) may change content/ and nothing else, so a reviewer of
-      # such a pull request knows no code came with it.
-      - name: A content/ branch changes content/ only
+      # Branches named content/* (the update-career skill's) may change content data and nothing else, not even
+      # content/schema/, so a reviewer of such a pull request knows no code and no check changed with it.
+      - name: A content/ branch changes content data only
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'content/')
-        run: |
-          outside=$(git diff --name-only "$BASE_SHA"...HEAD -- . ':!content/')
-          if [ -n "$outside" ]; then
-            echo "::error::A content/ branch may only change files under content/. Outside it:"
-            echo "$outside"
-            exit 1
-          fi
+        run: node scripts/content-guard.mjs scope "$BASE_SHA"
         env: { BASE_SHA: '${{ github.event.pull_request.base.sha }}' }
 
   security:

@@ -12,6 +12,7 @@
     "deploy": "npm run deploy -w infra && npm run publish-site -w infra",
     "content:check": "node content/schema/validate.mjs && node scripts/pii-guard.mjs",
     "content:diff": "node scripts/content-diff.mjs",
+    "content:scope": "node scripts/content-guard.mjs scope",
     "test:scripts": "node --test scripts/test/*.test.mjs",
     "smoke": "node scripts/smoke.mjs"
   },
