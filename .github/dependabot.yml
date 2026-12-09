@@ -9,6 +9,10 @@ updates:
     cooldown: { default-days: 7 }
     groups:
       npm: { patterns: ["*"], update-types: [minor, patch] }
+    # web stays on TypeScript 6: `astro check` refuses 7.0, and its TS 7 replacement (@astrojs/ts-content-mapper)
+    # needs 7.1+. Drop this once web moves off `astro check`. infra already runs on 7.
+    ignore:
+      - { dependency-name: typescript, update-types: ["version-update:semver-major"] }
   - package-ecosystem: gradle
     directory: /api
     schedule: { interval: weekly }
