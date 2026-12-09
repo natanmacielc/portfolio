@@ -11,7 +11,7 @@
  * A line that must keep a match (a regex, a documented format) can say so with the marker `pii-allow`.
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -65,8 +65,9 @@ function main(argv) {
   const contact = JSON.parse(readFileSync(join(root, 'content/profile/resume.json'), 'utf8')).contact?.email;
   let count = 0;
   for (const file of files) {
-    if (!statSync(file, { throwIfNoEntry: false })?.isFile()) continue; // deleted in the working tree
-    const buf = readFileSync(file);
+    // Read directly instead of stat-then-read: a file deleted in the working tree (or a submodule dir) is skipped.
+    let buf;
+    try { buf = readFileSync(file); } catch (e) { if (e.code === 'ENOENT' || e.code === 'EISDIR') continue; throw e; }
     if (isBinary(buf)) continue;
     for (const f of scan(buf.toString('utf8'), contact ? [contact] : [])) {
       count++;

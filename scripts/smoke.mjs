@@ -168,6 +168,6 @@ for (const c of checks) {
 }
 if (process.env.GITHUB_STEP_SUMMARY) {
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, [`### Smoke test: ${opt.phase} (${base})`, '', '| | Check | Detail |', '|---|---|---|',
-    ...results.map((r) => `| ${r.ok ? '✅' : '❌'} | ${r.name} | ${r.detail.replace(/\|/g, '\\|')} |`), '', ''].join('\n'));
+    ...results.map((r) => `| ${r.ok ? '✅' : '❌'} | ${r.name} | ${r.detail.replace(/[\\|]/g, '\\$&')} |`), '', ''].join('\n'));
 }
 process.exit(results.every((r) => r.ok) ? 0 : 1);
