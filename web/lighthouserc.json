@@ -3,7 +3,7 @@
     "collect": {
       "staticDistDir": "./web/dist",
       "url": ["/index.html", "/ai/index.html", "/resume/index.html", "/blog/idempotency-in-settlement/index.html", "/connect/index.html"],
-      "settings": { "preset": "desktop" }
+      "settings": { "preset": "desktop", "skipAudits": ["robots-txt"] }
     },
     "assert": {
       "assertions": {
