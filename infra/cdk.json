@@ -1,9 +1,9 @@
 {
   "app": "npx tsx bin/nimbos.ts",
   "context": {
-    "domain": "nimbos.solutions",
+    "domain": "natancavalcanti.dev",
     "region": "sa-east-1",
-    "hostedZoneId": "Z01956972R2F9F1D8YPHW",
+    "hostedZoneId": "Z02235331E7HJQH4HVWHZ",
     "githubRepo": "natanmacielc/natanmacielc",
     "bootstrapQualifier": "nimbos",
     "ssmPath": "/nimbos/api/",

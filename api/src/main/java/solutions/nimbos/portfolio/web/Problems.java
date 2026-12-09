@@ -20,7 +20,7 @@ public final class Problems {
 
     public static ProblemDetail of(HttpStatusCode status, String code, String detail) {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(status, detail);
-        p.setType(URI.create("https://nimbos.solutions/developers#" + code));
+        p.setType(URI.create("https://natancavalcanti.dev/developers#" + code));
         p.setProperty("code", code);
         return p;
     }

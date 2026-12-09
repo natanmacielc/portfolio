@@ -7,7 +7,7 @@ tags: [mcp, ai, agents, portfolio]
 
 More and more, the first reader of a portfolio is not a person. It's an agent a recruiter or engineering manager asked to "summarize this candidate". Agents can scrape HTML, but they do better with a typed interface.
 
-So this site exposes one: a public [Model Context Protocol](https://modelcontextprotocol.io) server at `https://nimbos.solutions/api/mcp`, over Streamable HTTP, with no account or auth.
+So this site exposes one: a public [Model Context Protocol](https://modelcontextprotocol.io) server at `https://natancavalcanti.dev/api/mcp`, over Streamable HTTP, with no account or auth.
 
 ## The four tools
 
@@ -23,7 +23,7 @@ Each tool carries honest annotations: the first three are `readOnlyHint: true` a
 ## Connect in a minute
 
 - **Claude**: Settings → Connectors → Add custom connector → paste the URL.
-- **Claude Code**: `claude mcp add --transport http natan https://nimbos.solutions/api/mcp`
+- **Claude Code**: `claude mcp add --transport http natan https://natancavalcanti.dev/api/mcp`
 - **ChatGPT**: Settings → Apps & Connectors → developer mode → Create → paste the URL.
 - **Cursor / any client**: add a Streamable HTTP server with the same URL.
 
@@ -31,4 +31,4 @@ Then ask: *what has Natan shipped?*
 
 ## Everything else an agent can read
 
-The MCP server is the front door, but not the only one. Every content page has a Markdown twin (send `Accept: text/markdown`), `curl nimbos.solutions` returns a plain-text resume, and there's an `llms.txt`, an `AGENTS.md`, an RFC 9727 API catalog, and an OpenAPI 3.1 document. The [developers page](/developers) lists all of them.
+The MCP server is the front door, but not the only one. Every content page has a Markdown twin (send `Accept: text/markdown`), `curl natancavalcanti.dev` returns a plain-text resume, and there's an `llms.txt`, an `AGENTS.md`, an RFC 9727 API catalog, and an OpenAPI 3.1 document. The [developers page](/developers) lists all of them.

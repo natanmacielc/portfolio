@@ -80,14 +80,14 @@
       "Sid": "DnsOnlyTheSitesOwnRecords",
       "Effect": "Allow",
       "Action": ["route53:ChangeResourceRecordSets"],
-      "Resource": "arn:aws:route53:::hostedzone/Z01956972R2F9F1D8YPHW",
+      "Resource": "arn:aws:route53:::hostedzone/Z02235331E7HJQH4HVWHZ",
       "Condition": {
         "ForAllValues:StringLike": {
           "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
-            "nimbos.solutions",
-            "_*.nimbos.solutions",
-            "send.nimbos.solutions",
-            "resend._domainkey.nimbos.solutions"
+            "natancavalcanti.dev",
+            "_*.natancavalcanti.dev",
+            "send.natancavalcanti.dev",
+            "resend._domainkey.natancavalcanti.dev"
           ]
         }
       }

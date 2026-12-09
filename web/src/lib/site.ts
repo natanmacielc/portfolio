@@ -8,16 +8,15 @@ import aiWorkFile from '@content/profile/ai-work.json';
 import type { Locale } from '../i18n/utils';
 
 export const SITE = {
-  url: 'https://nimbos.solutions',
+  url: 'https://natancavalcanti.dev',
   name: 'Natan Cavalcanti',
-  org: 'Nimbos',
   role: { en: 'AI Engineer · Backend · Java · AWS', pt: 'Engenheiro de IA · Backend · Java · AWS' },
   description: {
     en: 'AI engineer building LLM and agent (MCP) services in Java on AWS, on 6+ years of senior backend in banking at 200M+ transactions a month.',
     pt: 'Engenheiro de IA que constrói serviços de LLM e agentes (MCP) em Java na AWS, com 6+ anos de backend sênior em bancos a 200M+ transações/mês.',
   },
   location: { en: 'São Paulo · Remote', pt: 'São Paulo · Remoto' },
-  mcpUrl: 'https://nimbos.solutions/api/mcp',
+  mcpUrl: 'https://natancavalcanti.dev/api/mcp',
   mcpName: 'io.github.natanmacielc/portfolio',
   repo: 'https://github.com/natanmacielc/natanmacielc',
   email: 'natan.macielc@gmail.com',

@@ -33,7 +33,7 @@ await writeFile(pub('icon-192.png'), png(bleed, 192));
 await writeFile(pub('icon-512.png'), png(bleed, 512));
 await writeFile(pub('site.webmanifest'), JSON.stringify({
   name: 'Natan Cavalcanti — AI-Enabled Backend Engineer',
-  short_name: 'nimbos',
+  short_name: 'natan',
   start_url: '/',
   display: 'standalone',
   background_color: '#000000',

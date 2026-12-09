@@ -5,7 +5,7 @@
  *   node scripts/smoke.mjs --phase api  --commit <sha> [--function-url <url>]   # deploy, before publishing the site
  *   node scripts/smoke.mjs --phase site --commit <sha>                          # deploy, after publishing
  *   node scripts/smoke.mjs --phase all                                          # scheduled check (smoke.yml)
- *   options: --base https://nimbos.solutions (default: the domain in infra/cdk.json), --timeout <seconds> (180)
+ *   options: --base https://natancavalcanti.dev (default: the domain in infra/cdk.json), --timeout <seconds> (180)
  *
  * With --commit, the checks are exact: /api/health and /version.json must name that commit, the MCP tools must match
  * api/src/test/resources/mcp-contract.json, and the résumé served over MCP must be this checkout's content. Without

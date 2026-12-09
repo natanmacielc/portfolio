@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://nimbos.solutions/schema/resume.schema.json",
+  "$id": "https://natancavalcanti.dev/schema/resume.schema.json",
   "title": "Resume",
   "description": "Canonical resume (transcribed from Resume.pdf). Read by the website, llms-full.txt, /api/resume.json and the MCP get_resume tool.",
   "type": "object",

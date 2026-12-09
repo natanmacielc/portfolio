@@ -18,10 +18,10 @@ export function serverJson() {
 export function serverCard() {
   return {
     $schema: 'https://static.modelcontextprotocol.io/schemas/mcp-server-card/v1.json',
-    name: 'solutions.nimbos.portfolio',
+    name: 'dev.natancavalcanti.portfolio',
     version: '1.0',
     protocolVersion: '2025-06-18',
-    serverInfo: { name: 'solutions.nimbos.portfolio', title: 'Natan Cavalcanti Portfolio', version: '1.0.0' },
+    serverInfo: { name: 'dev.natancavalcanti.portfolio', title: 'Natan Cavalcanti Portfolio', version: '1.0.0' },
     description: MCP_DESCRIPTION,
     iconUrl: `${SITE.url}/favicon.svg`,
     documentationUrl: `${SITE.url}/developers`,
@@ -56,12 +56,12 @@ export function apiCatalog() {
 
 function ardEntries() {
   const trustManifest = {
-    identity: { type: 'did:web', value: 'did:web:nimbos.solutions' },
+    identity: { type: 'did:web', value: 'did:web:natancavalcanti.dev' },
     attestations: [{ type: 'domain-ownership', evidence: `${SITE.url}/.well-known/ard.json`, note: 'Served from the same domain the entries point to.' }],
   };
   return [
     {
-      identifier: 'urn:air:nimbos.solutions:server:portfolio',
+      identifier: 'urn:air:natancavalcanti.dev:server:portfolio',
       displayName: 'Natan Cavalcanti Portfolio (MCP)',
       type: 'application/mcp-server-card+json',
       url: `${SITE.url}/.well-known/mcp/server-card.json`,
@@ -73,14 +73,14 @@ function ardEntries() {
       ],
     },
     {
-      identifier: 'urn:air:nimbos.solutions:api:portfolio',
+      identifier: 'urn:air:natancavalcanti.dev:api:portfolio',
       displayName: 'Portfolio REST API',
       type: 'application/openapi+json',
       url: `${SITE.url}/openapi.json`,
       description: 'OpenAPI-described endpoints: resume, GitHub activity, health, hire, subscribe.',
     },
     {
-      identifier: 'urn:air:nimbos.solutions:skill:portfolio-mcp',
+      identifier: 'urn:air:natancavalcanti.dev:skill:portfolio-mcp',
       displayName: 'Portfolio MCP agent skill',
       type: 'text/markdown',
       url: `${SITE.url}/.well-known/agent-skills/portfolio-mcp/SKILL.md`,
@@ -89,7 +89,7 @@ function ardEntries() {
   ].map((entry) => ({ ...entry, trustManifest }));
 }
 
-export const ard = () => ({ specVersion: '1.0', host: { displayName: SITE.name, identifier: 'did:web:nimbos.solutions' }, entries: ardEntries() });
+export const ard = () => ({ specVersion: '1.0', host: { displayName: SITE.name, identifier: 'did:web:natancavalcanti.dev' }, entries: ardEntries() });
 
 export function skillMd() {
   return `---

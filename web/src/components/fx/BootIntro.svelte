@@ -12,8 +12,8 @@
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   const SKIP = lang === 'pt' ? (coarse ? 'toque para pular' : 'pressione qualquer tecla') : (coarse ? 'tap to skip' : 'press any key');
   const LINES = lang === 'pt'
-    ? ['> conectando a nimbos.solutions…', '> carregando natan.profile [IA · CLOUD · JAVA]', '> handshake mcp ok', '> acesso liberado']
-    : ['> connecting to nimbos.solutions…', '> loading natan.profile [AI · CLOUD · JAVA]', '> mcp handshake ok', '> access granted'];
+    ? ['> conectando a natancavalcanti.dev…', '> carregando natan.profile [IA · CLOUD · JAVA]', '> handshake mcp ok', '> acesso liberado']
+    : ['> connecting to natancavalcanti.dev…', '> loading natan.profile [AI · CLOUD · JAVA]', '> mcp handshake ok', '> access granted'];
   let shown = $state(0);
   let on = $state(false);
   let leaving = $state(false);

@@ -1,4 +1,4 @@
-# nimbos.solutions — Natan Cavalcanti's agent-ready portfolio
+# natancavalcanti.dev — Natan Cavalcanti's agent-ready portfolio
 
 A portfolio for humans and AI agents: an Astro + Svelte + WebGL site, plus a Spring Boot (Java 25)
 service that serves the public MCP server and REST API. Both read the same `content/` folder, so the
@@ -98,8 +98,8 @@ Why the pipeline looks like this, and what is left to do: [docs/ci-cd-review.md]
 **MCP Registry.** After the first deploy: `mcp-publisher login github && mcp-publisher publish`, using the manifest
 served at `/.well-known/mcp/server.json` (name `io.github.natanmacielc/portfolio`).
 
-**Check production:** `curl https://nimbos.solutions`, `curl -H 'Accept: text/markdown' https://nimbos.solutions/about`,
-and `claude mcp add --transport http natan https://nimbos.solutions/api/mcp`.
+**Check production:** `curl https://natancavalcanti.dev`, `curl -H 'Accept: text/markdown' https://natancavalcanti.dev/about`,
+and `claude mcp add --transport http natan https://natancavalcanti.dev/api/mcp`.
 
 ## Assets to supply
 

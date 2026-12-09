@@ -2,7 +2,6 @@ import { SITE, resume, faq } from './site';
 import { l, type Locale } from '../i18n/utils';
 
 const PERSON_ID = `${SITE.url}/#person`;
-const ORG_ID = `${SITE.url}/#organization`;
 const SITE_ID = `${SITE.url}/#website`;
 
 /** The generated social card of a page: /about → /og/about.png, the PT home → /og/pt/index.png. */
@@ -51,21 +50,12 @@ export function personGraph(lang: Locale) {
         sameAs: [SITE.socials.github, SITE.socials.linkedin],
       },
       {
-        '@type': 'Organization',
-        '@id': ORG_ID,
-        name: SITE.org,
-        url: SITE.url,
-        logo: { '@type': 'ImageObject', url: `${SITE.url}/icon-512.png`, width: 512, height: 512 },
-        founder: { '@id': PERSON_ID },
-        contactPoint: { '@type': 'ContactPoint', contactType: 'sales', email: SITE.email, url: `${SITE.url}/contact` },
-      },
-      {
         '@type': 'WebSite',
         '@id': SITE_ID,
         url: SITE.url,
         name: `${SITE.name} — ${l(SITE.role, lang)}`,
         inLanguage: lang === 'pt' ? 'pt-BR' : 'en',
-        publisher: { '@id': ORG_ID },
+        publisher: { '@id': PERSON_ID },
         author: { '@id': PERSON_ID },
       },
     ],
@@ -95,7 +85,7 @@ export function articleGraph(opts: { title: string; description: string; url: st
     inLanguage: opts.lang === 'pt' ? 'pt-BR' : 'en',
     keywords: opts.tags.join(', '),
     author: { '@id': PERSON_ID, '@type': 'Person', name: SITE.name },
-    publisher: { '@id': ORG_ID },
+    publisher: { '@id': PERSON_ID },
     image: `${SITE.url}/og${new URL(opts.url).pathname}.png`,
   };
 }

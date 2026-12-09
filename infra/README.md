@@ -5,7 +5,7 @@ that is always running. The only recurring cost is the domain registration.
 
 ```
 visitor / agent
-   │  nimbos.solutions (Route 53 alias A record; IPv4 only, see Trade-offs)
+   │  natancavalcanti.dev (Route 53 alias A record; IPv4 only, see Trade-offs)
    ▼
 CloudFront  ── flat-rate Free plan: WAF, DDoS protection, Route 53 DNS and 5 GB of S3 included, no overage charges
    │            WAF: rate-based rules on /api/* and /oauth/* (infra/scripts/waf-rules.mjs)
@@ -69,9 +69,10 @@ What stays outside AWS's free allowances, and how it is bounded:
    ```
    Every parameter under the path becomes a property with the same name (`api/.../SsmParameters.java`). After
    changing one, redeploy: SnapStart captures them in the snapshot.
-3. **DNS.** The stack creates the apex `A` alias record in the existing hosted zone (`hostedZoneId` in `cdk.json`,
-   so synth needs no lookup). CloudFormation won't overwrite a record that already exists, and CloudFront won't take
-   an alias another distribution holds: moving the domain from the old hosting is the [cutover](#cutover-from-the-old-hosting).
+3. **DNS.** The domain is registered in Route 53, which created its hosted zone (`hostedZoneId` in `cdk.json`, so
+   synth needs no lookup). The zone holds only NS and SOA, so the first deploy has nothing to take over: it creates
+   the apex `A` alias and the mail records below. CloudFormation won't overwrite a record that already exists, so
+   records added by hand at the apex, `_dmarc` or `send` would make a deploy fail.
 4. **Bootstrap**, once per region, with admin credentials. The account is shared with other projects, whose CDK
    bootstrap (`CDKToolkit`, qualifier `hnb659fds`) gives CloudFormation `AdministratorAccess`. This project gets its
    own bootstrap instead (qualifier `nimbos`, stack `NimbosToolkit`), whose CloudFormation role has only
@@ -111,11 +112,12 @@ What stays outside AWS's free allowances, and how it is bounded:
    gh variable set RESEND_DKIM --body 'p=…'        # once Resend shows it (step 9)
    ```
    Confirm the SNS subscription emails after the first deploy, or the alerts never arrive.
-7. **First deploy, through CI.** Follow the [cutover](#cutover-from-the-old-hosting): it moves the domain from the old
-   hosting and approves the first `deploy` job, which creates everything (15–30 minutes: certificate validation and a
-   new distribution).
+7. **First deploy, through CI.** Approve the `deploy` job of a green run on `main` (or *Re-run jobs* if it was skipped
+   because `AWS_DEPLOY_ROLE_ARN` wasn't set yet). It creates everything (15–30 minutes: certificate validation and a
+   new distribution), smoke-tests the API, publishes the site and smoke-tests it. Nothing else is serving the domain,
+   so there is no downtime and no cutover; if it fails, CloudFormation rolls back and the domain is as it was.
 8. **CloudFront Free plan and its WAF** (console only; CloudFormation can't do it). Open the distribution and choose
-   *Manage plan* → *Free*, then attach the `nimbos.solutions` hosted zone so the plan covers Route 53. Subscribing
+   *Manage plan* → *Free*, then attach the `natancavalcanti.dev` hosted zone so the plan covers Route 53. Subscribing
    creates a WAF web ACL, at no cost:
    - put its ARN in `cdk.json` as `"webAclArn"` (without it, the next deploy would try to detach the ACL, which the plan
      doesn't allow; synth warns while it's missing);
@@ -123,60 +125,32 @@ What stays outside AWS's free allowances, and how it is bounded:
      it. It only touches rules named `nimbos-*`, so the plan's own rules stay, and it is safe to run again. If AWS
      refuses because the plan's rule limit is reached, the API's own limits and the kill switch still apply.
 9. **Email authentication.** The stack publishes CAA (only Amazon may issue certificates), SPF `-all` on the apex and
-   DMARC `p=reject`: nobody can send mail as `@nimbos.solutions` unless it carries the domain's DKIM signature. Verify
+   DMARC `p=reject`: nobody can send mail as `@natancavalcanti.dev` unless it carries the domain's DKIM signature. Verify
    the domain in Resend, then deploy with `-c resendDkim='p=…'` (and `-c resendRegion=…` if Resend shows another
    region than us-east-1), or set the `RESEND_DKIM` variable for CI: that adds Resend's DKIM, bounce MX and SPF
    records. Until then, Resend can't send from the domain (it couldn't before either, without DKIM). DNSSEC is not
    enabled: it needs a KMS key, which costs US$ 1 a month.
 10. **Verify.** The deploy already ran `scripts/smoke.mjs`; `npm run smoke` repeats it from your machine. By hand:
     ```sh
-    curl -sI https://nimbos.solutions/about | grep -i -E 'link|vary'
-    curl -s -H 'Accept: text/markdown' https://nimbos.solutions/about | head -3
-    curl -s https://nimbos.solutions/api/health                      # {"version":"1.0.0+<commit>","status":"ok"}
+    curl -sI https://natancavalcanti.dev/about | grep -i -E 'link|vary'
+    curl -s -H 'Accept: text/markdown' https://natancavalcanti.dev/about | head -3
+    curl -s https://natancavalcanti.dev/api/health                   # {"version":"1.0.0+<commit>","status":"ok"}
     curl -s -o /dev/null -w '%{http_code}\n' "$(aws cloudformation describe-stacks --stack-name Nimbos-Site \
       --query "Stacks[0].Outputs[?OutputKey=='FunctionUrl'].OutputValue" --output text)api/resume.json"   # 403
     ```
-    Then `gh variable set SMOKE_SCHEDULED --body true` turns on the smoke test every 6 hours. Two weeks after the
-    cutover (until then the old hosting is the way back), tear the old hosting down: what the cutover's inventory
-    listed for the old site and the old `api.nimbos.solutions`.
+    Then `gh variable set SMOKE_SCHEDULED --body true` turns on the smoke test every 6 hours.
 
-## Cutover from the old hosting
+## nimbos.solutions
 
-`nimbos.solutions` is served by the old site until this runs; the first deploy can't take the domain while the old
-distribution holds the alias and the apex record exists. The site is offline from step 3 until the deploy finishes
-(about 20 minutes), so pick a quiet hour. Prerequisites: steps 1–6 done, and a green CI run on `main` whose
-`deploy` job is waiting for approval (or was skipped because `AWS_DEPLOY_ROLE_ARN` wasn't set yet: re-run it).
-
-1. **Inventory**, kept until the teardown (this is what rolling back restores):
-   ```sh
-   ZONE=$(node -p "require('./infra/cdk.json').context.hostedZoneId")
-   aws cloudfront list-distributions --output table \
-     --query "DistributionList.Items[].{id:Id,domain:DomainName,aliases:join(',',Aliases.Items||[]),origin:Origins.Items[0].DomainName}"
-   aws route53 list-resource-record-sets --hosted-zone-id "$ZONE" \
-     --query "ResourceRecordSets[?Name=='nimbos.solutions.' && (Type=='A' || Type=='AAAA')]" > old-apex.json
-   ```
-   Note the id and domain of the distribution whose aliases include `nimbos.solutions` (`OLD_ID`, `OLD_DOMAIN`).
-2. **Free the alias**: CloudFront console → `OLD_ID` → *Edit* → remove `nimbos.solutions` from the alternate domain
-   names → save, and wait until it shows *Deployed*.
-3. **Free the apex**: delete the records saved in `old-apex.json` (Route 53 console, or `change-resource-record-sets`
-   with `DELETE` and the exact record). The site is offline from here.
-4. **Deploy**: Actions → CI → that run → approve `production` (or *Re-run jobs*, then approve). The job deploys, runs
-   the API smoke test, publishes the site and runs the site smoke test.
-5. **Done** when the job is green and `npm run smoke` passes from your machine.
-
-**If it fails before the new apex record exists**, CloudFormation rolls the stack back by itself: put the alias back
-on `OLD_ID` (console, step 2 in reverse) and recreate the records from `old-apex.json` (`UPSERT`). The old site is back.
-
-**If it fails after** (the new distribution holds the alias), move the domain back without waiting for a fix:
-```sh
-aws route53 change-resource-record-sets --hosted-zone-id "$ZONE" --change-batch \
-  '{"Changes":[{"Action":"UPSERT","ResourceRecordSet":{"Name":"_nimbos.solutions","Type":"TXT","TTL":300,"ResourceRecords":[{"Value":"\"OLD_DOMAIN\""}]}}]}'
-aws cloudfront associate-alias --target-distribution-id OLD_ID --alias nimbos.solutions
-# then UPSERT the apex records from old-apex.json
-```
-(`associate-alias` moves an alias between distributions once a `_<alias>` TXT record names the target; the target's
-certificate must still cover the domain.) The stack is then out of sync with DNS: fix forward, delete the TXT record,
-and redo steps 2–4 of the cutover.
+The site used to live at `nimbos.solutions`. That domain belongs to Nimbos Solutions, Natan's company (the products
+it ships live there), and none of it is managed here: its zone, the old Angular site on its apex, the old
+`api.nimbos.solutions` and the products on its subdomains. Two constraints if that changes:
+- **It can't be added to this distribution.** A CloudFront flat-rate plan covers one distribution with at most one
+  apex domain. Redirecting `nimbos.solutions` here takes its own small distribution (a viewer-request function that
+  answers 301), on a second Free plan (an account gets three) with its own WAF web ACL and functions: resources tied to
+  one plan's distribution can't be shared with another.
+- **Its zone already has mail records** (MX, SPF, DMARC, SES DKIM). Don't point this stack's SPF `-all` and DMARC
+  `p=reject` records at it: they would fail to create, or break the mail it sends.
 
 ## Rolling back
 
@@ -187,7 +161,6 @@ and redo steps 2–4 of the cutover.
 | Infrastructure | A failed CloudFormation update rolls itself back. | Revert the pull request; the next deploy applies the previous template. |
 | Content | — | Revert the content pull request (one squash commit); the deploy republishes the site and the API reads the reverted files. |
 | The CI role | — | `git revert` the change and `npm run deploy:github-role -w infra` (you, not CI). |
-| DNS at the cutover | — | See the cutover above. |
 
 ## Day to day
 

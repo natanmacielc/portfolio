@@ -10,7 +10,7 @@ Include what you found, where (URL, endpoint or file), and how to reproduce it. 
 
 ## Scope
 
-In scope: the code in this repository and what it runs at `https://nimbos.solutions`, including `/api/*`, `/api/mcp`
+In scope: the code in this repository and what it runs at `https://natancavalcanti.dev`, including `/api/*`, `/api/mcp`
 and `/oauth/*`.
 
 Out of scope: volumetric denial of service (the API switches itself off past a request budget by design),

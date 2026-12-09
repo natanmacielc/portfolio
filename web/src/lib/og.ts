@@ -47,7 +47,7 @@ export async function renderOg({ kicker, title, description, seed }: { kicker: s
         h('div', { fontSize: size, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2 }, title),
         ...(description ? [h('div', { fontSize: 28, color: 'rgba(242,247,241,0.72)', lineHeight: 1.35 }, description.length > 118 ? description.slice(0, 115).replace(/\s+\S*$/, '') + '…' : description)] : [])),
       h('div', { justifyContent: 'space-between', fontFamily: 'Mono', fontSize: 20, color: 'rgba(242,247,241,0.5)', letterSpacing: 1 },
-        h('div', { gap: 10 }, h('div', { color: '#00ff41' }, '>_'), 'NATAN CAVALCANTI · NIMBOS.SOLUTIONS'), h('div', { color: '#00ff41', background: '#000', padding: '6px 12px', border: '1px solid rgba(0,255,65,0.4)' }, 'AI · CLOUD · JAVA'))));
+        h('div', { gap: 10 }, h('div', { color: '#00ff41' }, '>_'), 'NATANCAVALCANTI.DEV'), h('div', { color: '#00ff41', background: '#000', padding: '6px 12px', border: '1px solid rgba(0,255,65,0.4)' }, 'AI · CLOUD · JAVA'))));
   const svg = await satori(tree as never, { width: 1200, height: 630, fonts: await loadFonts() });
   return new Resvg(svg, { fitTo: { mode: 'width', value: 1200 } }).render().asPng();
 }

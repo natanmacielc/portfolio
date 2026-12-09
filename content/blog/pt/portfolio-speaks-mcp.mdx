@@ -7,7 +7,7 @@ tags: [mcp, ai, agents, portfolio]
 
 Cada vez mais, o primeiro leitor de um portfólio não é uma pessoa. É um agente a quem um recrutador ou gestor pediu para "resumir este candidato". Agentes conseguem raspar HTML, mas funcionam melhor com uma interface tipada.
 
-Por isso este site expõe uma: um servidor [Model Context Protocol](https://modelcontextprotocol.io) público em `https://nimbos.solutions/api/mcp`, via Streamable HTTP, sem conta nem autenticação.
+Por isso este site expõe uma: um servidor [Model Context Protocol](https://modelcontextprotocol.io) público em `https://natancavalcanti.dev/api/mcp`, via Streamable HTTP, sem conta nem autenticação.
 
 ## As quatro ferramentas
 
@@ -23,7 +23,7 @@ Cada ferramenta traz annotations honestas: as três primeiras são `readOnlyHint
 ## Conecte em um minuto
 
 - **Claude**: Configurações → Conectores → Adicionar conector personalizado → cole a URL.
-- **Claude Code**: `claude mcp add --transport http natan https://nimbos.solutions/api/mcp`
+- **Claude Code**: `claude mcp add --transport http natan https://natancavalcanti.dev/api/mcp`
 - **ChatGPT**: Configurações → Apps e Conectores → modo desenvolvedor → Criar → cole a URL.
 - **Cursor / qualquer cliente**: adicione um servidor Streamable HTTP com a mesma URL.
 
@@ -31,4 +31,4 @@ Depois pergunte: *o que o Natan já entregou?*
 
 ## Tudo o que um agente pode ler
 
-O servidor MCP é a porta da frente, mas não a única. Cada página de conteúdo tem uma versão em Markdown (envie `Accept: text/markdown`), `curl nimbos.solutions` retorna um currículo em texto puro, e há um `llms.txt`, um `AGENTS.md`, um catálogo de APIs RFC 9727 e um documento OpenAPI 3.1. A [página para desenvolvedores](/pt/developers) lista todos.
+O servidor MCP é a porta da frente, mas não a única. Cada página de conteúdo tem uma versão em Markdown (envie `Accept: text/markdown`), `curl natancavalcanti.dev` retorna um currículo em texto puro, e há um `llms.txt`, um `AGENTS.md`, um catálogo de APIs RFC 9727 e um documento OpenAPI 3.1. A [página para desenvolvedores](/pt/developers) lista todos.

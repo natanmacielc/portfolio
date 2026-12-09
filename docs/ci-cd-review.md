@@ -190,14 +190,15 @@ Cada passo é reversível. Só o primeiro já foi executado.
 3. **AWS** (F7, `infra/README.md`, passos 2, 4 e 5): exec policy `NimbosCfnExec`, bootstrap `nimbos` em `sa-east-1`
    e `us-east-1`, parâmetros SSM, `deploy:github-role` e `AWS_DEPLOY_ROLE_ARN`. Reverter: apagar `NimbosToolkit` e
    `Nimbos-GithubDeploy`; o bootstrap compartilhado não é tocado.
-4. **Cutover** (`infra/README.md`, "Cutover from the old hosting"):
-   - inventário, liberar o alias e o apex, aprovar o deploy;
+4. **Primeiro deploy** em `natancavalcanti.dev` (`infra/README.md`, passo 7). Sem cutover: o domínio é novo e a
+   zona só tem NS e SOA, então `nimbos.solutions` e a hospedagem antiga não são tocados (`docs/domain-migration.md`).
+   - aprovar o deploy;
    - smoke verde;
    - `SMOKE_SCHEDULED=true`.
-   - Reverter: o procedimento do próprio runbook.
+   - Reverter: o CloudFormation desfaz um primeiro deploy que falha; nada mais a restaurar.
 5. **Depois:** plano Free do CloudFront e WAF (`webAclArn` e `waf-rules --apply`), DKIM do Resend, **ensaio de
-   rollback** após o 2º deploy (re-run do deploy anterior e conferência da `version` no `/api/health`), e desmontar a
-   hospedagem antiga após 14 dias estável.
+   rollback** após o 2º deploy (re-run do deploy anterior e conferência da `version` no `/api/health`). A hospedagem
+   antiga fica: agora é da Nimbos Solutions (`infra/README.md`, "nimbos.solutions").
 
 ## 7. Suposições, riscos aceitos e próximos passos
 
