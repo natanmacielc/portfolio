@@ -8,7 +8,7 @@ visitor / agent
    │  natancavalcanti.dev (Route 53 alias A record; IPv4 only, see Trade-offs)
    ▼
 CloudFront  ── flat-rate Free plan: WAF, DDoS protection, Route 53 DNS and 5 GB of S3 included, no overage charges
-   │            WAF: rate-based rules on /api/* and /oauth/* (infra/scripts/waf-rules.mjs)
+   │            WAF: one per-IP rate-based rule, 2000 requests / 5 min (infra/scripts/waf-rules.mjs)
    ├─ default ───────────────► S3 (private, Origin Access Control)
    │    viewer-request fn:  clean URLs · Accept: text/markdown → .md twin · curl/wget → resume
    │    viewer-response fn: Vary · Link · CORS on /.well-known
@@ -35,8 +35,9 @@ CloudFront  ── flat-rate Free plan: WAF, DDoS protection, Route 53 DNS and 5
 
 What stays outside AWS's free allowances, and how it is bounded:
 - **Lambda beyond the free tier.** It is billed, but only after 1M requests a month. Three layers keep it there:
-  - **WAF rate-based rules** at the edge, in the web ACL the Free plan includes: 10 writes and 300 API requests per
-    5 minutes per IP (`npm run waf-rules -w infra`). Blocked requests never reach the Lambda and count toward nothing.
+  - **A WAF rate-based rule** at the edge, in the web ACL the Free plan includes: 2000 requests per 5 minutes per IP
+    across the whole distribution (`npm run waf-rules -w infra`), a flood guard. The Free plan allows no match
+    statements, so it can't single out `/api/*`. Blocked requests never reach the Lambda and count toward nothing.
   - **Rate limits in the app** (`RateLimitFilter`): per client (IPv4 address or IPv6 /64), and for anything that sends
     email or calls a paid API, also per instance whatever the client. `book_intro` over MCP counts as a write.
   - **Kill switch**: two CloudWatch alarms watch the API's invocations (`apiInvocationsPer5Min`, default 1,500;
@@ -120,7 +121,7 @@ What stays outside AWS's free allowances, and how it is bounded:
    creates a WAF web ACL, at no cost:
    - put its ARN in `cdk.json` as `"webAclArn"` (without it, the next deploy would try to detach the ACL, which the plan
      doesn't allow; synth warns while it's missing);
-   - add the API's rules: `npm run waf-rules -w infra` shows the change, `npm run waf-rules -w infra -- --apply` makes
+   - add the rate rule: `npm run waf-rules -w infra` shows the change, `npm run waf-rules -w infra -- --apply` makes
      it. It only touches rules named `nimbos-*`, so the plan's own rules stay, and it is safe to run again. If AWS
      refuses because the plan's rule limit is reached, the API's own limits and the kill switch still apply.
 9. **Email authentication.** The stack publishes CAA (only Amazon may issue certificates), SPF `-all` on the apex and
@@ -191,9 +192,9 @@ it ships live there), and none of it is managed here: its zone, the old Angular 
   That is much faster than a plain JVM start, but it is not instant. MCP clients retry, and the site doesn't need
   the API to render.
 - **Rate limiting.** The WAF counts per IP across the whole distribution, and its blocks cost nothing; it can't read
-  every MCP body. Its rules answer 429 with `Retry-After` (`waf-rules.mjs`), because the distribution renders a 403 as
-  the 404 page; if the Free plan refuses custom responses when you apply them, drop the `CustomResponse` and accept
-  the 404.
+  every MCP body. The Free plan accepts neither match statements nor custom responses, so its one rule covers the
+  whole distribution and blocks with WAF's 403, which the distribution renders as the 404 page; per-client API
+  limits, with 429 and `Retry-After`, are the app's.
   Bucket4j, behind it, keeps buckets per Lambda instance, so a client spread across N instances gets up to N times its
   quota; the per-instance ceilings on writes and Ask Natan, reserved concurrency and the kill switch bound the total.
   Requests the API itself rejects still invoke the Lambda (cheaply): that is what the kill switch budgets for.

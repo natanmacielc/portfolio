@@ -56,7 +56,7 @@ Gradle downloads a Java 25 toolchain automatically if one isn't installed.
   - `book_intro` derives its key from the brief, so it is idempotent as well.
 - **Errors and limits.**
   - Every error is RFC 9457 `application/problem+json`.
-  - At the edge, rate-based rules in the WAF web ACL that the CloudFront Free plan includes at no cost
+  - At the edge, a per-IP rate-based rule in the WAF web ACL that the CloudFront Free plan includes at no cost
     (`infra/scripts/waf-rules.mjs`). Behind it, Bucket4j keeps per-instance buckets keyed on `X-Viewer-Address` (set by a CloudFront
     Function, so clients can't forge it; IPv6 clients by /64) and sends IETF `RateLimit` / `RateLimit-Policy` headers
     (writes, including MCP `book_intro`: 5/hour; reads and MCP: 120/min). Writes and Ask Natan also have a ceiling

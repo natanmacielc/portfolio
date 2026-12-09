@@ -1,6 +1,7 @@
 # Domain: natancavalcanti.dev
 
-Decided 2026-12-09.
+Decided 2026-12-09. Launched the same day: first deploy through CI, `npm run smoke` green, the stack's email DNS (CAA,
+SPF, DMARC) and Resend's records live, scheduled smoke on (`SMOKE_SCHEDULED=true`).
 
 ## Decision
 
@@ -36,15 +37,16 @@ Decided 2026-12-09.
 
 ## Still to do
 
-1. **Resend:** its DNS setup owns its records; the stack only adds apex A, CAA, SPF `-all` and DMARC `p=reject`
-   (`infra/README.md` step 9).
-2. **One-time setup and first deploy:** `infra/README.md` steps 1–10. None of them are done yet.
-3. **Outside the repo, after launch:** a Search Console property for the new domain, the GitHub repo homepage and
-   profile website, LinkedIn, `docs/Resume.pdf`, and the MCP Registry entry if it's published.
-4. **Nimbos Solutions on the site, when there's a product:** the founder role in the resume and the product's case,
+1. **LinkedIn:** the website link.
+2. Done on 2026-12-09: CloudFront Free plan and its WAF (one per-IP rate rule: the plan allows no match statements),
+   Resend verified, Search Console (its token sits in the stack's apex TXT record), the GitHub repo homepage and
+   profile website, and the MCP Registry entry `io.github.natanmacielc/portfolio`. To publish a new version:
+   `mcp-publisher login github && mcp-publisher publish` with the manifest the site serves at
+   `/.well-known/mcp/server.json`; the login's token lasts minutes, so publish right after it.
+3. **Nimbos Solutions on the site, when there's a product:** the founder role in the resume and the product's case,
    through `/update-career`. A JSON-LD `Organization` with `url: https://nimbos.solutions` and the Person as
    `founder` would link the two.
-5. **nimbos.solutions apex:** keeps the old site until the company has its own page. A redirect here instead needs
+4. **nimbos.solutions apex:** keeps the old site until the company has its own page. A redirect here instead needs
    its own distribution (see the next section).
 
 ## Constraints found along the way

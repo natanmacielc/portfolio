@@ -77,7 +77,7 @@ CodeQL (java-kotlin, javascript-typescript, actions; security-extended) · Smoke
     (`contents: write`, exigido pela dependency submission) e CodeQL (`security-events: write`).
   - O token padrão do repo fica read-only, e o Actions não aprova PRs (`github-settings.sh`).
 - **OIDC.**
-  - O role `nimbos-github-deploy` confia só em `repo:natanmacielc/natanmacielc:environment:production`.
+  - O role `nimbos-github-deploy` confia só em `repo:natanmacielc/portfolio:environment:production`.
   - O environment aceita só a `main` e exige a aprovação do dono, sem bypass de admin.
   - O role pode assumir os roles do bootstrap `nimbos`, escrever no bucket `nimbos-site-*`, invalidar o CloudFront e
     mover o alias `live`. Mais nada. Em especial, não pode se alterar.
@@ -122,7 +122,7 @@ CodeQL (java-kotlin, javascript-typescript, actions; security-extended) · Smoke
 | Aspecto | Estado | Decisão |
 |---|---|---|
 | Autenticação/autorização | O MCP e a REST são públicos. O shim OAuth aprova qualquer cliente, não valida PKCE, e o token não concede nada além do acesso anônimo. | **Aceito por design.** Os dados são públicos; o único efeito colateral é `book_intro`. Documentado em `SECURITY.md`. |
-| Limites de taxa | WAF por IP (429 com `Retry-After`), Bucket4j por cliente e por instância, teto global de escrita, kill switch por orçamento de invocações | Mantido. `book_intro` conta como escrita. |
+| Limites de taxa | WAF por IP na distribuição inteira (2000 req/5 min; 403, renderizado como a página 404), Bucket4j por cliente e por instância, teto global de escrita, kill switch por orçamento de invocações | Mantido. `book_intro` conta como escrita. |
 | Validação de entrada | **Antes:** um corpo que o filtro não lia passava como "não envia e-mail". **Agora:** POST no MCP exige `application/json` em UTF-8 (senão 415), um corpo que não parseia recebe 400 `-32600` no filtro, e continuam valendo o tamanho máximo, o `Accept`, a checagem de Origin para `book_intro` e o schema das tools (SDK). | ✅ `ApiIntegrationTest`: IBM037 → 415, comentário → 400, Origin alheio → 403, sem e-mail |
 | Exposição de dados | O `contact.email` é público de propósito (CON-21 sugere um alias do domínio). Os logs registram só a classe da exceção do Resend. `pii-guard` roda no repo e no build. O smoke nunca chama `book_intro`, `/api/hire`, `/api/subscribe` nem `/oauth/*`. | Mantido; o alias de e-mail fica com o dono |
 | Origem | A function URL recusa chamadas sem `X-Origin-Verify` (só o CloudFront envia) | ✅ smoke: a URL direta deve dar 403 |
@@ -210,8 +210,10 @@ Cada passo é reversível. Só o primeiro já foi executado.
 - A conta AWS continua compartilhada; o qualifier `nimbos` isola o projeto sem tocar nos outros.
 - `contact.email` é público de propósito, e o `pii-guard` libera exatamente esse valor.
 - Custo novo ≈ US$ 0: o bootstrap vazio, 1 alarme (7 de 10 grátis), o smoke agendado e o Actions em repo público.
-- O plano Free do CloudFront aceita resposta customizada (429) no WAF. Se recusar no `--apply`, remova o
-  `CustomResponse` (o 403 vira a página 404).
+- O plano Free do CloudFront não aceita match statements (nem como scope-down) nem resposta customizada no WAF
+  (`WAFFeatureNotIncludedInPricingPlanException`, testado em 2026-12-09). Ficou uma regra só, `nimbos-rate`: 2000
+  requisições a cada 5 min por IP na distribuição inteira, bloqueando com o 403 padrão (vira a página 404). Os
+  limites por cliente da API, com 429 e `Retry-After`, ficam com o `RateLimitFilter`.
 
 **Riscos residuais:**
 

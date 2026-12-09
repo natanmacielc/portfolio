@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Puts the API's rate-based rules into the web ACL that the CloudFront Free plan creates (and bills nothing for).
+// Puts this site's rate-based rule into the web ACL that the CloudFront Free plan creates (and bills nothing for).
 // The plan owns that web ACL, so CloudFormation can't manage it: this script reads it, replaces only the rules named
 // "nimbos-*" and keeps everything else (the plan's own rules, default action, settings) as it is.
 //   node infra/scripts/waf-rules.mjs            show what would change
@@ -7,7 +7,7 @@
 // Needs the AWS CLI v2, credentials for the account, and "webAclArn" in infra/cdk.json.
 //
 // The WAF is the first line; the API still limits each client itself (RateLimitFilter) and the kill switch still caps
-// the bill, so nothing breaks if a rule is missing. A blocked request answers 429 with Retry-After (see `rule`).
+// the bill, so nothing breaks if the rule is missing.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,59 +17,23 @@ import { pathToFileURL } from 'node:url';
 const PREFIX = 'nimbos-';
 const WINDOW = 300; // seconds
 
-// The path as Spring routes it is percent-decoded, so the match is too: "/api/%68ire" is "/api/hire".
-const path = (value) => ({
-  ByteMatchStatement: {
-    SearchString: value, FieldToMatch: { UriPath: {} }, PositionalConstraint: 'STARTS_WITH',
-    TextTransformations: [{ Priority: 0, Type: 'URL_DECODE' }],
-  },
-});
-const method = (value) => ({
-  ByteMatchStatement: { SearchString: value, FieldToMatch: { Method: {} }, PositionalConstraint: 'EXACTLY', TextTransformations: [{ Priority: 0, Type: 'NONE' }] },
-});
-const bodyContains = (value) => ({
-  ByteMatchStatement: {
-    SearchString: value, FieldToMatch: { Body: { OversizeHandling: 'MATCH' } }, PositionalConstraint: 'CONTAINS',
-    TextTransformations: [{ Priority: 0, Type: 'NONE' }],
-  },
-});
-// A blocked request answers 429 with Retry-After, not WAF's default 403: the distribution maps every 403 to the site's
-// HTML 404 page (infra/lib/site-stack.ts), which would tell an agent "not found" instead of "slow down".
-const rule = (name, priority, limit, scopeDown) => ({
-  Name: PREFIX + name,
-  Priority: priority,
-  Action: { Block: { CustomResponse: { ResponseCode: 429, ResponseHeaders: [{ Name: 'retry-after', Value: String(WINDOW) }] } } },
-  Statement: { RateBasedStatement: { Limit: limit, EvaluationWindowSec: WINDOW, AggregateKeyType: 'IP', ScopeDownStatement: scopeDown } },
-  VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: PREFIX + name },
-});
+const LIMIT = 2000; // requests per WINDOW per IP
 
 /**
- * The two rules, numbered from `first`:
- *  - writes: POSTs that send email or spend money (hire, subscribe, Ask, OAuth registration, and MCP calls whose body
- *    names book_intro), 10 per 5 minutes per IP, WAF's minimum. The API allows 5 an hour per client on top.
- *  - api: everything the Lambda answers (/api/, /oauth/, /openapi.json, /.well-known/oauth-*), 300 per 5 minutes per IP.
+ * One rule: every request to the distribution, site and API alike, 2000 per 5 minutes per IP. The CloudFront Free plan
+ * allows rate-based rules but no match statements (WAFFeatureNotIncludedInPricingPlanException, checked 2026-12-09),
+ * so the rule can't be scoped to /api/* and must leave room for browsing: a page view is a few dozen requests. It is a
+ * flood guard; per-client API limits are RateLimitFilter's job. The plan also refuses custom responses, so a blocked
+ * request gets WAF's 403, which the distribution renders as the site's HTML 404 page.
  */
 export function nimbosRules(first) {
-  return [
-    rule('api-writes', first, 10, {
-      AndStatement: {
-        Statements: [
-          method('POST'),
-          {
-            OrStatement: {
-              Statements: [
-                path('/api/hire'), path('/api/subscribe'), path('/api/ask'), path('/oauth/register'),
-                { AndStatement: { Statements: [path('/api/mcp'), bodyContains('book_intro')] } },
-              ],
-            },
-          },
-        ],
-      },
-    }),
-    rule('api-rate', first + 1, 300, {
-      OrStatement: { Statements: [path('/api/'), path('/oauth/'), path('/openapi.json'), path('/.well-known/oauth-')] },
-    }),
-  ];
+  return [{
+    Name: PREFIX + 'rate',
+    Priority: first,
+    Action: { Block: {} },
+    Statement: { RateBasedStatement: { Limit: LIMIT, EvaluationWindowSec: WINDOW, AggregateKeyType: 'IP' } },
+    VisibilityConfig: { SampledRequestsEnabled: true, CloudWatchMetricsEnabled: true, MetricName: PREFIX + 'rate' },
+  }];
 }
 
 /** The web ACL's rules with ours replaced: theirs keep their priorities, ours go after them. */

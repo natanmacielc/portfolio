@@ -18,7 +18,7 @@ export const SITE = {
   location: { en: 'São Paulo · Remote', pt: 'São Paulo · Remoto' },
   mcpUrl: 'https://natancavalcanti.dev/api/mcp',
   mcpName: 'io.github.natanmacielc/portfolio',
-  repo: 'https://github.com/natanmacielc/natanmacielc',
+  repo: 'https://github.com/natanmacielc/portfolio',
   email: 'natan.macielc@gmail.com',
   /** A scheduling link (e.g. Cal.com) for a 20-minute intro call. Empty = hidden everywhere. */
   booking: '' as string,
