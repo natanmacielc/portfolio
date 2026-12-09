@@ -185,7 +185,10 @@ export class SiteStack extends Stack {
     // from the domain unless it carries the domain's DKIM signature: nobody can send as hello@<domain> but Resend.
     // Resend's own DNS setup owns its records (resend._domainkey, the send/rsend/links CNAMEs, the apex MX): they
     // are not declared here, because CloudFormation can't adopt records it didn't create and Resend may change them.
-    new TxtRecord(this, 'Spf', { zone, values: ['v=spf1 -all'] });
+    // The apex TXT set also carries the Search Console token: it must stay, or Google drops the domain property.
+    new TxtRecord(this, 'Spf', {
+      zone, values: ['v=spf1 -all', 'google-site-verification=v9kxqm0v9xTTj4lNLO1Y6eoUfiUxYwoysuBsbI1L4Ws'],
+    });
     new TxtRecord(this, 'Dmarc', { zone, recordName: '_dmarc', values: ['v=DMARC1; p=reject; sp=reject; adkim=r; aspf=r'] });
 
     // --- Kill switch: a cost ceiling without a paid WAF ----------------------------------------------------------
