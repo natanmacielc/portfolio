@@ -4,7 +4,7 @@
     "domain": "natancavalcanti.dev",
     "region": "sa-east-1",
     "hostedZoneId": "Z02235331E7HJQH4HVWHZ",
-    "githubRepo": "natanmacielc/natanmacielc",
+    "githubRepo": "natanmacielc/portfolio",
     "bootstrapQualifier": "nimbos",
     "ssmPath": "/nimbos/api/",
     "apiMemoryMb": 1024,

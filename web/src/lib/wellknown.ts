@@ -8,7 +8,8 @@ export function serverJson() {
     name: SITE.mcpName,
     title: 'Natan Cavalcanti — Agent-Ready Portfolio',
     description: MCP_DESCRIPTION,
-    version: '1.0.0',
+    // Bump on every change: the MCP Registry refuses to republish a version it already has.
+    version: '1.0.1',
     websiteUrl: SITE.url,
     repository: { url: SITE.repo, source: 'github' },
     remotes: [{ type: 'streamable-http', url: SITE.mcpUrl }],

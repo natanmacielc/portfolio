@@ -14,7 +14,7 @@ stack: Spring AI · Astro · WebGL
 tech: [Java, Spring Boot, Spring AI, MCP, AWS Lambda, CloudFront, Astro, Svelte, WebGL, GSAP]
 summary: This site. A static Astro front end with WebGL motion, plus a Java 25 / Spring AI service exposing an MCP server and an idempotent hire API, running serverless on AWS at zero cost.
 links:
-  repo: https://github.com/natanmacielc/natanmacielc
+  repo: https://github.com/natanmacielc/portfolio
   site: https://natancavalcanti.dev
 metrics:
   - { value: "4", label: "MCP tools" }

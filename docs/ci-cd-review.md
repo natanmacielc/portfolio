@@ -77,7 +77,7 @@ CodeQL (java-kotlin, javascript-typescript, actions; security-extended) · Smoke
     (`contents: write`, exigido pela dependency submission) e CodeQL (`security-events: write`).
   - O token padrão do repo fica read-only, e o Actions não aprova PRs (`github-settings.sh`).
 - **OIDC.**
-  - O role `nimbos-github-deploy` confia só em `repo:natanmacielc/natanmacielc:environment:production`.
+  - O role `nimbos-github-deploy` confia só em `repo:natanmacielc/portfolio:environment:production`.
   - O environment aceita só a `main` e exige a aprovação do dono, sem bypass de admin.
   - O role pode assumir os roles do bootstrap `nimbos`, escrever no bucket `nimbos-site-*`, invalidar o CloudFront e
     mover o alias `live`. Mais nada. Em especial, não pode se alterar.

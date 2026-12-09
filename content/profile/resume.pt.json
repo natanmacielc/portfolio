@@ -222,7 +222,7 @@
         "WebGL",
         "GSAP"
       ],
-      "url": "https://github.com/natanmacielc/natanmacielc",
+      "url": "https://github.com/natanmacielc/portfolio",
       "highlights": [
         "Servidor MCP público (Streamable HTTP) construído com Spring AI, expondo currículo, serviços, disponibilidade e uma ferramenta de agendamento para qualquer cliente MCP.",
         "API de contratação idempotente sem banco de dados, cabeçalhos RateLimit da IETF, OpenAPI 3.1, serverless no AWS Lambda + CloudFront a custo zero."
