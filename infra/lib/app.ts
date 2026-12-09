@@ -45,8 +45,6 @@ export function defineApp(app: App, account: string | undefined) {
     alertEmail: ctx<string | undefined>('alertEmail', undefined),
     apiInvocationsPer5Min: Number(ctx('apiInvocationsPer5Min')),
     apiInvocationsPerHour: Number(ctx('apiInvocationsPerHour')),
-    resendDkim: ctx<string | undefined>('resendDkim', undefined),
-    resendRegion: ctx<string | undefined>('resendRegion', undefined),
   });
 
   // The role GitHub Actions assumes over OIDC (no long-lived keys). An administrator deploys it by hand, through the

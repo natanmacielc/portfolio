@@ -36,8 +36,8 @@ Decided 2026-12-09.
 
 ## Still to do
 
-1. **Resend:** verify natancavalcanti.dev, then `gh variable set RESEND_DKIM` (`infra/README.md` step 9). Until
-   then, mail from `hello@natancavalcanti.dev` is rejected (DMARC `p=reject`), as intended.
+1. **Resend:** its DNS setup owns its records; the stack only adds apex A, CAA, SPF `-all` and DMARC `p=reject`
+   (`infra/README.md` step 9).
 2. **One-time setup and first deploy:** `infra/README.md` steps 1–10. None of them are done yet.
 3. **Outside the repo, after launch:** a Search Console property for the new domain, the GitHub repo homepage and
    profile website, LinkedIn, `docs/Resume.pdf`, and the MCP Registry entry if it's published.
