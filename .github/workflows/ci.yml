@@ -230,13 +230,12 @@ jobs:
             echo "version=$(aws lambda get-alias --function-name "$fn" --name live --query FunctionVersion --output text)" >> "$GITHUB_OUTPUT"
           fi
       # Values go through env, never ${{ }} inside the script: no injection, and the secret stays masked in the
-      # (public) logs. ALERT_EMAIL (secret) gets the kill-switch, error and budget alerts; RESEND_DKIM (variable) is the
-      # Resend DKIM key for the domain's DNS. Both optional. Only the application stacks: never Nimbos-GithubDeploy.
+      # (public) logs. ALERT_EMAIL (secret, optional) gets the kill-switch, error and budget alerts. Only the
+      # application stacks: never Nimbos-GithubDeploy.
       - name: Deploy the certificate and site stacks
-        run: npm run deploy -w infra -- -c "alertEmail=$ALERT_EMAIL" -c "resendDkim=$RESEND_DKIM"
+        run: npm run deploy -w infra -- -c "alertEmail=$ALERT_EMAIL"
         env:
           ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
-          RESEND_DKIM: ${{ vars.RESEND_DKIM }}
       - name: Read the stack outputs
         id: site
         run: |

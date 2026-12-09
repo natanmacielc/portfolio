@@ -85,9 +85,7 @@
         "ForAllValues:StringLike": {
           "route53:ChangeResourceRecordSetsNormalizedRecordNames": [
             "natancavalcanti.dev",
-            "_*.natancavalcanti.dev",
-            "send.natancavalcanti.dev",
-            "resend._domainkey.natancavalcanti.dev"
+            "_*.natancavalcanti.dev"
           ]
         }
       }

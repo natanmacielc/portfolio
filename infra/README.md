@@ -109,7 +109,6 @@ What stays outside AWS's free allowances, and how it is bounded:
    script must not see:
    ```sh
    gh secret set ALERT_EMAIL                       # kill switch, API errors and budget alerts
-   gh variable set RESEND_DKIM --body 'p=…'        # once Resend shows it (step 9)
    ```
    Confirm the SNS subscription emails after the first deploy, or the alerts never arrive.
 7. **First deploy, through CI.** Approve the `deploy` job of a green run on `main` (or *Re-run jobs* if it was skipped
@@ -125,10 +124,13 @@ What stays outside AWS's free allowances, and how it is bounded:
      it. It only touches rules named `nimbos-*`, so the plan's own rules stay, and it is safe to run again. If AWS
      refuses because the plan's rule limit is reached, the API's own limits and the kill switch still apply.
 9. **Email authentication.** The stack publishes CAA (only Amazon may issue certificates), SPF `-all` on the apex and
-   DMARC `p=reject`: nobody can send mail as `@natancavalcanti.dev` unless it carries the domain's DKIM signature. Verify
-   the domain in Resend, then deploy with `-c resendDkim='p=…'` (and `-c resendRegion=…` if Resend shows another
-   region than us-east-1), or set the `RESEND_DKIM` variable for CI: that adds Resend's DKIM, bounce MX and SPF
-   records. Until then, Resend can't send from the domain (it couldn't before either, without DKIM). DNSSEC is not
+   DMARC `p=reject`: nobody can send mail as `@natancavalcanti.dev` unless it carries the domain's DKIM signature.
+   Resend's records (DKIM on `resend._domainkey`, the `send`, `rsend` and `links` CNAMEs, the apex MX) come from
+   Resend's own DNS setup, not from the stack: add the domain in Resend and let it write them, then verify. The
+   stack never declares them, because CloudFormation can't adopt records it didn't create. Resend's setup also
+   writes a `_dmarc` record (`p=none`); delete it before the first deploy, or the stack's `Dmarc` fails to create.
+   If Resend click tracking is on, check that its `links` certificate can issue under the Amazon-only CAA; turning
+   tracking off avoids the question. DNSSEC is not
    enabled: it needs a KMS key, which costs US$ 1 a month.
 10. **Verify.** The deploy already ran `scripts/smoke.mjs`; `npm run smoke` repeats it from your machine. By hand:
     ```sh

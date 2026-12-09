@@ -14,7 +14,7 @@ import {
   Alias, Architecture, Code, Function, FunctionUrlAuthType, InvokeMode, LayerVersion, Runtime, SnapStartConf,
 } from 'aws-cdk-lib/aws-lambda';
 import { LogGroup, RetentionDays } from 'aws-cdk-lib/aws-logs';
-import { ARecord, CaaAmazonRecord, MxRecord, RecordTarget, TxtRecord } from 'aws-cdk-lib/aws-route53';
+import { ARecord, CaaAmazonRecord, RecordTarget, TxtRecord } from 'aws-cdk-lib/aws-route53';
 import { CloudFrontTarget } from 'aws-cdk-lib/aws-route53-targets';
 import { BlockPublicAccess, Bucket, BucketEncryption, ObjectOwnership } from 'aws-cdk-lib/aws-s3';
 import { Topic } from 'aws-cdk-lib/aws-sns';
@@ -49,10 +49,6 @@ export interface SiteStackProps extends StackProps {
    */
   apiInvocationsPer5Min: number;
   apiInvocationsPerHour: number;
-  /** Resend's DKIM public key for the domain (the `p=…` value from the Resend dashboard); adds its DNS records. */
-  resendDkim?: string;
-  /** The AWS region Resend sends from for this domain (its bounce MX), as the dashboard shows it. */
-  resendRegion?: string;
 }
 
 const file = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -187,16 +183,10 @@ export class SiteStack extends Stack {
     new CaaAmazonRecord(this, 'Caa', { zone });
     // The apex itself sends no mail (Resend sends from send.<domain>), and receivers must reject mail claiming to be
     // from the domain unless it carries the domain's DKIM signature: nobody can send as hello@<domain> but Resend.
+    // Resend's own DNS setup owns its records (resend._domainkey, the send/rsend/links CNAMEs, the apex MX): they
+    // are not declared here, because CloudFormation can't adopt records it didn't create and Resend may change them.
     new TxtRecord(this, 'Spf', { zone, values: ['v=spf1 -all'] });
     new TxtRecord(this, 'Dmarc', { zone, recordName: '_dmarc', values: ['v=DMARC1; p=reject; sp=reject; adkim=r; aspf=r'] });
-    if (props.resendDkim) {
-      const region = props.resendRegion ?? 'us-east-1';
-      new TxtRecord(this, 'ResendDkim', { zone, recordName: 'resend._domainkey', values: [props.resendDkim] });
-      new MxRecord(this, 'ResendBounceMx', { zone, recordName: 'send', values: [{ priority: 10, hostName: `feedback-smtp.${region}.amazonses.com` }] });
-      new TxtRecord(this, 'ResendSpf', { zone, recordName: 'send', values: ['v=spf1 include:amazonses.com ~all'] });
-    } else {
-      Annotations.of(this).addWarning('resendDkim is not set: with DMARC p=reject, mail from the domain is rejected until the Resend DKIM record exists (-c resendDkim=…)');
-    }
 
     // --- Kill switch: a cost ceiling without a paid WAF ----------------------------------------------------------
     // CloudWatch alarms (10 free), SNS (1M publishes free) and one tiny Lambda: if the API is invoked more than a
