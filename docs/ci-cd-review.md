@@ -1,8 +1,8 @@
 # Revisão de CI/CD, segurança do MCP e automação de conteúdo — nimbos.solutions
 
 **Data:** 08/12/2026 · **Escopo:** `.github/`, `infra/`, `api/` (filtro e contrato MCP), `content/`, `scripts/`,
-`.claude/` · **Estado:** implementado e validado localmente, em commits por fase. Nada foi publicado no GitHub nem
-executado na AWS. Isso depende do dono, seguindo a seção 6.
+`.claude/` · **Estado:** publicado na `main` em 08/12/2026, em commits por fase, com o CI e o CodeQL verdes. Nada foi
+executado na AWS nem nas configurações do GitHub; isso depende do dono, seguindo a seção 6.
 
 ## Como ler
 
@@ -173,21 +173,17 @@ credenciais) e um agente de deploy (o deploy já é determinístico).
 | F3 infra | typecheck; `npm test -w infra` (edge, WAF e 7 invariantes de stack); `cdk synth` offline; `aws accessanalyzer validate-policy` na exec policy, sem findings | ✅ |
 | F1 workflows | zizmor 1.33.1 sem findings (o modo pedantic só traz notas de estilo: jobs sem `name`, permissões sem comentário); `smoke --phase site` contra `e2e/serve.mjs` (só o HSTS falta localmente, porque vem do CloudFront); `smoke --phase api` contra o `bootRun`, inclusive o modo estrito; o wrapper aceita o checksum | ✅ |
 | F4 skill | O ensaio da seção 4 | ✅ |
+| Publicação | Push direto na `main` (commits por fase, sem PR, por escolha do dono). 1º run real: o **Grype barrou duas CVEs críticas** do Tomcat 11.0.27 gerenciado pelo Spring Boot 4.2.0 (`6b6e0ed`, Tomcat 11.0.30), e o **Lighthouse reprovou o SEO** só pela diretiva `Content-Signal` do `robots.txt`, que é proposital (QA NF-14; `9bbdc43`, a auditoria é pulada e o mínimo de 0.95 continua). 3º run: todos os jobs verdes; o deploy fica *skipped* sem `AWS_DEPLOY_ROLE_ARN`. | ✅ |
 | F6 GitHub | `bash -n`. A aplicação real depende do dono. | ⬜ |
 | F7 AWS | Depende do dono (seção 6) | ⬜ |
 
 ## 6. Ordem de implantação (o que falta, com o dono)
 
-Cada passo é reversível, e nada aqui foi executado.
+Cada passo é reversível. Só o primeiro já foi executado.
 
-1. **Publicar** (F6):
-   - `git remote add origin https://github.com/natanmacielc/natanmacielc.git && git fetch origin`. Confirme que
-     `origin/main` ainda é `358a23e`; senão, rebase.
-   - Push do commit de import (`fa17f1f`) direto na `main`, antes do ruleset. O deploy fica *skipped* sem
-     `AWS_DEPLOY_ROLE_ARN`.
-   - Os commits seguintes vão em PRs, um por fase ou um único, à escolha do dono.
-   - Reverter: `git revert`.
-2. **Configurar o GitHub**, depois que o primeiro PR rodar, para os nomes dos checks existirem:
+1. ~~**Publicar**~~: feito em 08/12 (push direto na `main`, `358a23e..9bbdc43`).
+2. **Configurar o GitHub** (os nomes dos checks já existem, porque o CI rodou na `main`). Atenção: o ruleset exige
+   PR para mudar a `main`; para continuar com push direto, tire a regra `pull_request` do script antes de aplicar.
    - `scripts/github-settings.sh`, conferido com `--check`;
    - `! gh secret set ALERT_EMAIL`.
    - Reverter: desativar o ruleset em Settings → Rules.
@@ -230,3 +226,7 @@ Cada passo é reversível, e nada aqui foi executado.
 - O rollback por re-run depende dos artefatos (90 dias); depois disso, o caminho é o revert.
 - Com um só mantenedor não há segundo revisor. Com outro, ativar `require_code_owner_review` e 1 aprovação.
 - O `AskLiveEval` não roda no CI, por custo; rodar à mão antes de ligar o Ask.
+- A performance do Lighthouse é só *warning*: no runner do CI o TBT dá 16 a 30 s, contra 0 a 80 ms no QA local
+  (o runner não tem GPU nem a CPU de um desktop). Medir em produção (PageSpeed/CrUX) antes de transformar em gate.
+- O Dependabot abriu majors que pedem decisão: `@types/node` 26 (o runtime é Node 22; ignore majors acima de 22) e
+  TypeScript 7 (validar com `astro check` antes de aceitar).
