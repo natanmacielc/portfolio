@@ -316,14 +316,14 @@
     }
   ],
   "links": {
-    "site": "https://nimbos.solutions/pt",
-    "cv": "https://nimbos.solutions/cv-pt.pdf",
+    "site": "https://natancavalcanti.dev/pt",
+    "cv": "https://natancavalcanti.dev/cv-pt.pdf",
     "github": "https://github.com/natanmacielc",
     "linkedin": "https://www.linkedin.com/in/natan-cavalcanti-83694520b"
   },
   "contact": {
     "email": "natan.macielc@gmail.com",
-    "hire_api": "https://nimbos.solutions/api/hire",
-    "mcp": "https://nimbos.solutions/api/mcp"
+    "hire_api": "https://natancavalcanti.dev/api/hire",
+    "mcp": "https://natancavalcanti.dev/api/mcp"
   }
 }

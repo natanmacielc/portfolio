@@ -99,8 +99,8 @@ public class NewsletterController {
                     "to", List.of(email),
                     "subject", pt ? "Confirme sua inscrição nas field notes" : "Confirm your field notes subscription",
                     "text", (pt
-                            ? "Alguém (provavelmente você) pediu para receber as field notes de nimbos.solutions neste endereço.\n\nPara confirmar, abra o link e clique em Confirmar (vale até amanhã):\n%s\n\nSe não foi você, ignore este e-mail: nada acontece sem a confirmação.\n"
-                            : "Someone (probably you) asked to get nimbos.solutions field notes at this address.\n\nTo confirm, open the link and press Confirm (valid until tomorrow):\n%s\n\nIf this wasn't you, ignore this email: nothing happens without confirmation.\n")
+                            ? "Alguém (provavelmente você) pediu para receber as field notes de natancavalcanti.dev neste endereço.\n\nPara confirmar, abra o link e clique em Confirmar (vale até amanhã):\n%s\n\nSe não foi você, ignore este e-mail: nada acontece sem a confirmação.\n"
+                            : "Someone (probably you) asked to get natancavalcanti.dev field notes at this address.\n\nTo confirm, open the link and press Confirm (valid until tomorrow):\n%s\n\nIf this wasn't you, ignore this email: nothing happens without confirmation.\n")
                             .formatted(link)),
                     "subscribe-" + today + "-" + HexFormat.of().formatHex(Keys.hmac(key, email.getBytes(StandardCharsets.UTF_8)), 0, 16));
         } catch (RestClientResponseException e) {
@@ -189,7 +189,7 @@ public class NewsletterController {
                 <meta name="robots" content="noindex"><title>%s</title>
                 <style>body{font:16px/1.5 system-ui,sans-serif;background:#05070a;color:#e6f1e9;display:grid;place-items:center;min-height:100vh;margin:0}
                 main{max-width:28rem;padding:2rem}button{font:inherit;padding:.6rem 1.4rem;border-radius:999px;border:0;background:#3dff8a;color:#05070a;cursor:pointer}
-                a{color:#3dff8a}</style></head><body><main><h1>%s</h1><p>%s</p>%s<p><a href="%s">nimbos.solutions</a></p></main></body></html>"""
+                a{color:#3dff8a}</style></head><body><main><h1>%s</h1><p>%s</p>%s<p><a href="%s">natancavalcanti.dev</a></p></main></body></html>"""
                 .formatted(pt ? "pt-BR" : "en", HtmlUtils.htmlEscape(title), HtmlUtils.htmlEscape(title), HtmlUtils.htmlEscape(text), form,
                         HtmlUtils.htmlEscape(home));
         return ResponseEntity.status(status).contentType(MediaType.TEXT_HTML)

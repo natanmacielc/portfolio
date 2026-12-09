@@ -59,7 +59,7 @@ public class WebConfig implements WebMvcConfigurer {
         return new OpenAPI()
                 .info(new Info().title("Natan Cavalcanti — Portfolio API").version(version(build))
                         .description("""
-                                Public, unauthenticated API behind nimbos.solutions. Errors are RFC 9457 problem+json; \
+                                Public, unauthenticated API behind natancavalcanti.dev. Errors are RFC 9457 problem+json; \
                                 rate-limited responses carry RateLimit / RateLimit-Policy headers. The MCP server lives at \
                                 /api/mcp (Streamable HTTP) and is described at /.well-known/mcp/server-card.json.""")
                         .contact(new Contact().name("Natan Cavalcanti").url(props.siteUrl() + "/contact"))

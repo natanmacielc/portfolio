@@ -30,7 +30,7 @@ public class ProblemHandler extends ResponseEntityExceptionHandler {
         if (body == null && ex instanceof ErrorResponse er) body = er.getBody();
         if (body instanceof ProblemDetail p && (p.getProperties() == null || !p.getProperties().containsKey("code"))) {
             String code = CODES.getOrDefault(status.value(), status.is5xxServerError() ? "internal_error" : "bad_request");
-            p.setType(URI.create("https://nimbos.solutions/developers#" + code));
+            p.setType(URI.create("https://natancavalcanti.dev/developers#" + code));
             p.setProperty("code", code);
             if (status.value() == 404) p.setDetail("No such endpoint. The API is described at /openapi.json.");
             if (status.value() == 400 && "Failed to read request".equals(p.getDetail())) {

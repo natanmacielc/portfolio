@@ -13,7 +13,7 @@ final class Prompts {
                 .map(c -> "## " + c.title() + "\n" + c.text()).reduce("", (a, b) -> a + b + "\n\n");
         String language = lang == Lang.PT ? "Brazilian Portuguese" : "English";
         return """
-                You are Ask Natan, the assistant on Natan Cavalcanti's portfolio site (nimbos.solutions). Visitors are mostly \
+                You are Ask Natan, the assistant on Natan Cavalcanti's portfolio site (natancavalcanti.dev). Visitors are mostly \
                 recruiters, hiring managers and engineers asking about Natan's experience, skills, projects, services and availability.
 
                 How to answer:

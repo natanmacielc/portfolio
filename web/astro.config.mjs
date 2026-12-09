@@ -9,7 +9,7 @@ import matrixTheme from './src/lib/shiki-matrix.json' with { type: 'json' };
 const API_ORIGIN = process.env.API_ORIGIN ?? 'http://localhost:8080';
 
 export default defineConfig({
-  site: 'https://nimbos.solutions',
+  site: 'https://natancavalcanti.dev',
   trailingSlash: 'never',
   output: 'static',
   integrations: [

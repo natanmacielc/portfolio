@@ -7,7 +7,7 @@ spring:
     connect-timeout: 3s
     read-timeout: 10s
   ai.mcp.server:
-    name: solutions.nimbos.portfolio
+    name: dev.natancavalcanti.portfolio
     version: 1.0.0
     type: SYNC
     # Stateless: no MCP sessions, so any Lambda instance can answer any request.
@@ -20,7 +20,7 @@ spring:
     capabilities: { tool: true, resource: true, prompt: true, completion: false }
 
 app:
-  site-url: ${SITE_URL:https://nimbos.solutions}
+  site-url: ${SITE_URL:https://natancavalcanti.dev}
   # Shared with CloudFront (X-Origin-Verify) and the root of every HMAC key (see Keys). Blank locally: no origin check.
   secret: ${APP_SECRET:}
   # The previous APP_SECRET, accepted too while a rotation propagates to CloudFront (see infra/README.md).
@@ -29,7 +29,7 @@ app:
   owner-email: ${OWNER_EMAIL:}
   resend:
     api-key: ${RESEND_API_KEY:}
-    from: ${RESEND_FROM:Portfolio <hello@nimbos.solutions>}
+    from: ${RESEND_FROM:Portfolio <hello@natancavalcanti.dev>}
     audience-id: ${RESEND_AUDIENCE_ID:}
   github:
     login: ${GITHUB_LOGIN:natanmacielc}

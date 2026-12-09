@@ -9,7 +9,7 @@
 
   let { title = 'PortfolioMcp.java' }: { title?: string } = $props();
 
-  const SOURCE = `// spring-ai 2.1 · mcp server · nimbos.solutions
+  const SOURCE = `// spring-ai 2.1 · mcp server · natancavalcanti.dev
 @Service
 class PortfolioMcp {
 

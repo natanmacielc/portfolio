@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 ## Visão geral
-Portfólio "agent-ready" (nimbos.solutions) para humanos e agentes de IA: site estático Astro + Svelte e uma API
+Portfólio "agent-ready" (natancavalcanti.dev) para humanos e agentes de IA: site estático Astro + Svelte e uma API
 Spring Boot que expõe servidor MCP stateless (`/api/mcp`), REST (`/api/*`), hire idempotente via Resend, newsletter
 e "Ask Natan" (RAG BM25 + Claude, desligado por feature flag). Site e API leem a mesma pasta `content/`.
 Roda na AWS (S3 + CloudFront + Lambda com SnapStart), sem banco de dados. Infra em CDK.

@@ -88,7 +88,7 @@ export class SiteStack extends Stack {
 
     // --- API: Spring Boot on Lambda -------------------------------------------------------------------------------
     const api = new Function(this, 'Api', {
-      description: 'nimbos.solutions API and MCP server (Spring Boot via Lambda Web Adapter)',
+      description: 'natancavalcanti.dev API and MCP server (Spring Boot via Lambda Web Adapter)',
       runtime: Runtime.JAVA_25,
       architecture: Architecture.ARM_64,
       handler: 'run.sh',

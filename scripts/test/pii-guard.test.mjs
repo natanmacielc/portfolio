@@ -26,7 +26,7 @@ test('leaves numbers that are not phones alone', () => {
 test('allows the public contact address, the site domain and documentation domains only', () => {
   const contact = n('someone', '@', 'mail', '.test.org');
   assert.deepEqual(scan(`write to ${contact}`, [contact]), []);
-  for (const ok of ['hello@nimbos.solutions', 'ada@example.com', 'ada.l+jobs@mail.example.co.uk', 'icon@2x.png', 'b@x.io']) {
+  for (const ok of ['hello@natancavalcanti.dev', 'hello@nimbos.solutions', 'ada@example.com', 'ada.l+jobs@mail.example.co.uk', 'icon@2x.png', 'b@x.io']) {
     assert.deepEqual(scan(ok), [], ok);
   }
   const personal = n('jane.doe', '@', 'gmail', '.com');

@@ -52,6 +52,6 @@ public class OriginGuard extends OncePerRequestFilter {
             chain.doFilter(req, res);
             return;
         }
-        Problems.write(res, json, Problems.of(HttpStatus.FORBIDDEN, "forbidden", "Call the API through https://nimbos.solutions."));
+        Problems.write(res, json, Problems.of(HttpStatus.FORBIDDEN, "forbidden", "Call the API through https://natancavalcanti.dev."));
     }
 }

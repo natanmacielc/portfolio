@@ -10,7 +10,7 @@ permissions: { contents: read }
 jobs:
   smoke:
     # Scheduled runs start once production is served by this repository: set the variable SMOKE_SCHEDULED=true after
-    # the cutover (infra/README.md). Before that, the domain still serves the old site and every run would fail.
+    # the first deploy (infra/README.md). Before that, the domain serves nothing and every run would fail.
     if: github.event_name == 'workflow_dispatch' || vars.SMOKE_SCHEDULED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -248,9 +248,9 @@ class ApiIntegrationTest {
                 {"name":"Cors","contact":"c@example.com","brief":"Checking which origins may post a brief."}""";
         var foreign = post("/api/hire", brief, "Origin", "https://evil.example", "X-Viewer-Address", "198.51.100.30");
         assertThat(foreign.statusCode()).isEqualTo(403);
-        var own = post("/api/hire", brief, "Origin", "https://nimbos.solutions", "X-Viewer-Address", "198.51.100.31");
+        var own = post("/api/hire", brief, "Origin", "https://natancavalcanti.dev", "X-Viewer-Address", "198.51.100.31");
         assertThat(own.statusCode()).isEqualTo(202);
-        assertThat(own.headers().firstValue("Access-Control-Allow-Origin")).hasValue("https://nimbos.solutions");
+        assertThat(own.headers().firstValue("Access-Control-Allow-Origin")).hasValue("https://natancavalcanti.dev");
         // Public reads stay open to every origin.
         var read = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/resume.json"))
                 .header("Origin", "https://evil.example").build(), HttpResponse.BodyHandlers.ofString());

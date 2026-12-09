@@ -200,7 +200,7 @@ jobs:
     runs-on: ubuntu-latest
     needs: [content, security, web, lighthouse, api, infra]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
-    environment: { name: production, url: 'https://nimbos.solutions' }
+    environment: { name: production, url: 'https://natancavalcanti.dev' }
     concurrency: { group: production, cancel-in-progress: false }
     # The first deploy creates the certificate and the distribution, which takes a while.
     timeout-minutes: 45

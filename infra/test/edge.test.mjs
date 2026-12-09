@@ -64,11 +64,11 @@ test('responses get Vary and Link on pages, CORS on /.well-known', () => {
 });
 
 test('Markdown twins point search engines at their HTML page, and agent files allow any origin', () => {
-  const headers = (path) => viewerResponse({ request: { uri: path, headers: { host: { value: 'nimbos.solutions' } } },
+  const headers = (path) => viewerResponse({ request: { uri: path, headers: { host: { value: 'natancavalcanti.dev' } } },
     response: { statusCode: 200, headers: {} } }).headers;
-  assert.equal(headers('/about.md').link.value, '<https://nimbos.solutions/about>; rel="canonical"');
-  assert.equal(headers('/index.md').link.value, '<https://nimbos.solutions/>; rel="canonical"');
-  assert.equal(headers('/pt/index.md').link.value, '<https://nimbos.solutions/pt>; rel="canonical"');
+  assert.equal(headers('/about.md').link.value, '<https://natancavalcanti.dev/about>; rel="canonical"');
+  assert.equal(headers('/index.md').link.value, '<https://natancavalcanti.dev/>; rel="canonical"');
+  assert.equal(headers('/pt/index.md').link.value, '<https://natancavalcanti.dev/pt>; rel="canonical"');
   assert.equal(headers('/AGENTS.md').link, undefined);
   for (const f of ['/llms.txt', '/llms-full.txt', '/AGENTS.md', '/ai-index.json', '/docs.json', '/pt/about.md']) {
     assert.equal(headers(f)['access-control-allow-origin'].value, '*', f);

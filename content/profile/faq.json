@@ -9,7 +9,7 @@
   },
   {
     "q": { "en": "Can my AI agent contact Natan directly?", "pt": "Meu agente de IA pode falar diretamente com o Natan?" },
-    "a": { "en": "Yes. This site runs a public MCP server at https://nimbos.solutions/api/mcp. Any MCP client can read the resume, check availability, and — after you confirm — book an intro with the book_intro tool.", "pt": "Sim. Este site roda um servidor MCP público em https://nimbos.solutions/api/mcp. Qualquer cliente MCP pode ler o currículo, verificar a disponibilidade e — depois da sua confirmação — agendar uma conversa com a ferramenta book_intro." }
+    "a": { "en": "Yes. This site runs a public MCP server at https://natancavalcanti.dev/api/mcp. Any MCP client can read the resume, check availability, and — after you confirm — book an intro with the book_intro tool.", "pt": "Sim. Este site roda um servidor MCP público em https://natancavalcanti.dev/api/mcp. Qualquer cliente MCP pode ler o currículo, verificar a disponibilidade e — depois da sua confirmação — agendar uma conversa com a ferramenta book_intro." }
   },
   {
     "q": { "en": "How should a team start a conversation?", "pt": "Como um time deve começar uma conversa?" },

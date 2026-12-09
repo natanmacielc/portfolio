@@ -72,7 +72,7 @@ ${leader('linkedin', r.links.linkedin.replace('https://www.', ''))}
 ${leader('cv (pdf)', SITE.url + cvPath(lang))}
 ${leader('mcp', SITE.mcpUrl)}
 ${leader('json', `${SITE.url}/api/resume.json`)}
-${colour ? `\n  ${dim(pt ? 'Sem cores? curl nimbos.solutions/resume.txt' : 'No colours? curl nimbos.solutions/resume.txt')}\n` : ''}`;
+${colour ? `\n  ${dim(pt ? 'Sem cores? curl natancavalcanti.dev/resume.txt' : 'No colours? curl natancavalcanti.dev/resume.txt')}\n` : ''}`;
 }
 
 /** The Markdown twin of a page: /about → /about.md, the home pages → /index.md and /pt/index.md. */

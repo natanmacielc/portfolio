@@ -37,7 +37,7 @@ class GlobalLimitAbuseTest {
                 assertThat(code).isIn(400, 403, 429); // 429 only from that client's own bucket
             }
         }
-        var legit = hire("{\"name\":\"Ada\",\"contact\":\"ada@example.com\",\"brief\":\"A real brief from a new visitor.\"}", "192.0.2.50", "https://nimbos.solutions");
+        var legit = hire("{\"name\":\"Ada\",\"contact\":\"ada@example.com\",\"brief\":\"A real brief from a new visitor.\"}", "192.0.2.50", "https://natancavalcanti.dev");
         assertThat(legit.statusCode()).isEqualTo(202);
     }
 }

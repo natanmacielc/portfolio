@@ -24,9 +24,10 @@ const PHONES = [
   /\b(?:55)?[1-9]{2}9\d{8}\b/,
 ];
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
-// Documentation and test domains (RFC 2606 and the placeholders the repo uses), and the site's own domain.
+// Documentation and test domains (RFC 2606 and the placeholders the repo uses), and Natan's own domains (the site's
+// and his company's, Nimbos Solutions).
 const SAFE_DOMAINS = [/(^|\.)example\.(com|org|net|co\.uk)$/i, /^x\.(io|com)$/i, /^(company|empresa)\.com$/i, /^claude\.ai$/i,
-  /(^|\.)nimbos\.solutions$/i, /^users\.noreply\.github\.com$/i, /^anthropic\.com$/i];
+  /(^|\.)(natancavalcanti\.dev|nimbos\.solutions)$/i, /^users\.noreply\.github\.com$/i, /^anthropic\.com$/i];
 // `name@2x.png`-style asset names look like addresses.
 const FILE_TLD = /\.(png|jpe?g|svg|webp|gif|ico|js|mjs|ts|css|json|md|mdx|txt|pdf|woff2?)$/i;
 const SKIP = /(^|\/)(package-lock\.json|gradle-wrapper\.jar)$|\.(pdf|png|jpe?g|webp|gif|ico|woff2?|ttf|otf|jar|zip|gz)$/i;
