@@ -60,10 +60,11 @@ PR ou push na main
  ├─ content ─────────── npm audit signatures · content:check · testes dos scripts · diff semântico (PR) · escopo content/*
  ├─ security ────────── gitleaks (histórico inteiro, binário com sha256) · zizmor (workflows)
  ├─ dependency-review ─ (PR) nenhuma dependência nova com advisory high+
- ├─ web ─────────────── check · build · CV PDFs · pii-guard no build · version.json → artefato dist
+ ├─ build ───────────── check · build · CV PDFs · pii-guard no build · version.json → artefato dist
  │   ├─ e2e ────────── 2 metades em paralelo sobre o dist: celular, tablet e desktop no Chromium; layout e axe com
  │   │                 animações reduzidas; interações (rolagem, menu, navegação) com animações
- │   └─ lighthouse ──── a11y/SEO/perf sobre o dist, desktop e mobile (mobile também barra CLS e alvo de toque)
+ │   │  └─ web ─────── check exigido pelo ruleset: build + todos os shards do e2e
+ │   └─ lighthouse-run  (matrix desktop/mobile) └─ lighthouse: check exigido pelo ruleset ──── a11y/SEO/perf sobre o dist, desktop e mobile (mobile também barra CLS e alvo de toque)
  ├─ api ─────────────── wrapper-validation · test (inclui o contrato MCP) · lambdaZip · Grype no jar → artefato lambda
  │   └─ infra ───────── typecheck · testes (edge, WAF, invariantes das stacks) · synth offline
  ├─ api-deps ────────── (push) grafo do Gradle para o Dependabot
