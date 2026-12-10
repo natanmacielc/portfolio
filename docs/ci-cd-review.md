@@ -60,8 +60,9 @@ PR ou push na main
  ├─ content ─────────── npm audit signatures · content:check · testes dos scripts · diff semântico (PR) · escopo content/*
  ├─ security ────────── gitleaks (histórico inteiro, binário com sha256) · zizmor (workflows)
  ├─ dependency-review ─ (PR) nenhuma dependência nova com advisory high+
- ├─ web ─────────────── check · build · CV PDFs · pii-guard no build · e2e (celular, tablet e desktop; Chromium e
- │                      WebKit; layout, interações, axe) · version.json → artefato dist
+ ├─ web ─────────────── check · build · CV PDFs · pii-guard no build · version.json → artefato dist
+ │   ├─ e2e ────────── 4 shards em paralelo sobre o dist: celular, tablet e desktop; Chromium e WebKit; layout,
+ │   │                 interações, axe
  │   └─ lighthouse ──── a11y/SEO/perf sobre o dist, desktop e mobile (mobile também barra CLS e alvo de toque)
  ├─ api ─────────────── wrapper-validation · test (inclui o contrato MCP) · lambdaZip · Grype no jar → artefato lambda
  │   └─ infra ───────── typecheck · testes (edge, WAF, invariantes das stacks) · synth offline

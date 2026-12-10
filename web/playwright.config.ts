@@ -8,6 +8,8 @@ export default defineConfig({
   testIgnore: 'prod/**', // production smoke: playwright.prod.config.ts
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
+  // CI keeps an HTML report (with traces and screenshots of failures) for the artifact.
+  reporter: process.env.CI ? [['dot'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL: 'http://localhost:4322', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   // Locally, reuse the installed Google Chrome; CI installs Playwright's Chromium (and WebKit, for iOS Safari).
   projects: [

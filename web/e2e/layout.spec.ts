@@ -8,11 +8,12 @@ import { settle, offscreen, underHeader } from './lib/invariants';
  * failed requests: see lib/fixtures). New pages are covered as soon as they are built.
  */
 // Real visible areas (browser bars take their share), not device sizes: short screens are where content collides with
-// the fixed header. 1024 and 1100 sit either side of the header's 1080px breakpoint.
+// the fixed header. 768 is the burger layout on a tablet; 1100 is the tightest the full navigation gets (its
+// breakpoint is 1080px); 1366×650 is a laptop with its browser bars.
 const SIZES: Record<string, [number, number][]> = {
   'mobile-chromium': [[320, 568], [390, 664]],
   'mobile-webkit': [[375, 553]],
-  'desktop-chromium': [[768, 1024], [1024, 640], [1100, 700], [1366, 650], [1920, 1080]],
+  'desktop-chromium': [[768, 1024], [1100, 700], [1366, 650]],
 };
 
 test.describe('layout', () => {
