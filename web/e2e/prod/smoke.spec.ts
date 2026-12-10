@@ -41,7 +41,7 @@ test('the menu (phone) or the header links (laptop) lead to /contact, laid out a
 test('the LLM-Ready panel scrolls with the wheel', async ({ page }, info) => {
   test.skip(isMobile(info.project.name), 'a mouse wheel is a desktop thing');
   await page.goto('/about');
-  await page.waitForFunction(() => !document.querySelector('astro-island[ssr]:is([client="load"], [client="idle"])'));
+  await page.waitForFunction(() => !!document.querySelector('astro-island:not([ssr]) .agent-fab'), null, { timeout: 30_000 });
   await page.locator('.agent-fab').click();
   await expect(page.locator('.agent__md, .agent__src').first()).toBeVisible();
   const areas = await scrollables(page, '[role="dialog"]');

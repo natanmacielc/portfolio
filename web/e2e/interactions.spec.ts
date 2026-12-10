@@ -10,9 +10,9 @@ import { settle, offscreen, underHeader, layoutFingerprint, scrollables, wheelSc
 test.describe.configure({ timeout: 90_000 });
 
 const isMobile = (name: string) => name.startsWith('mobile');
-/** Islands that hydrate on load or idle (client:visible ones wait for the scroll): wait until none is still waiting. */
-const hydrated = (page: Page) =>
-  page.waitForFunction(() => !document.querySelector('astro-island[ssr]:is([client="load"], [client="idle"])'), null, { timeout: 15_000 });
+/** The island holding `selector` has hydrated (on a busy CPU, client:idle can take a while). */
+const hydrated = (page: Page, selector: string) =>
+  page.waitForFunction((sel) => !!document.querySelector(`astro-island:not([ssr]) ${sel}`), selector, { timeout: 30_000 });
 
 test.describe('scrolling inside panels (wheel / trackpad)', () => {
   test.beforeEach(({}, info) => test.skip(isMobile(info.project.name), 'a mouse wheel is a desktop thing'));
@@ -20,7 +20,7 @@ test.describe('scrolling inside panels (wheel / trackpad)', () => {
   for (const path of ['/', '/about']) {
     test(`the "LLM-Ready" panel scrolls on ${path}`, async ({ page }) => {
       await page.goto(path);
-      await hydrated(page);
+      await hydrated(page, '.agent-fab');
       await page.locator('.agent-fab').click();
       await expect(page.locator('.agent__md, .agent__src').first()).toBeVisible();
       const areas = await scrollables(page, '[role="dialog"]');
@@ -70,7 +70,8 @@ test.describe('mobile menu', () => {
     expect(await offscreen(page)).toEqual([]);
 
     // A swipe over the menu scrolls it (Chromium-only gesture through CDP).
-    const before = await overlay.evaluate((o) => ({ can: o.scrollHeight > o.clientHeight, top: o.scrollTop }));
+    // From the top: focus on the first link may have scrolled it already.
+    const before = await overlay.evaluate((o) => { o.scrollTop = 0; return { can: o.scrollHeight > o.clientHeight, top: o.scrollTop }; });
     if (before.can) {
       const cdp = await page.context().newCDPSession(page);
       await cdp.send('Input.synthesizeScrollGesture', { x: 180, y: 420, yDistance: -250, gestureSourceType: 'touch', speed: 800 });
@@ -90,9 +91,10 @@ test.describe('client-side navigation matches a direct load', () => {
     for (const target of targets) {
       const to = `${lang}${target}`;
       test(`${lang || '/'} → ${to}`, async ({ page }, info) => {
+        // No waiting for islands here: the header works without them (its script runs on astro:page-load), and on a busy
+        // CPU the idle ones may take long to hydrate.
         await page.goto(lang || '/');
         await loads(page, 1);
-        await hydrated(page);
         if (isMobile(info.project.name)) {
           await page.locator('[data-burger]').click();
           await page.locator(`[data-overlay] a[href="${to}"]`).click();
@@ -123,10 +125,12 @@ test.describe('keyboard focus stays visible', () => {
       const hidden: string[] = [];
       for (let i = 0; i < 60; i++) {
         await page.keyboard.press('Tab');
-        await page.waitForTimeout(120);
-        const bad = await page.evaluate(() => {
+        const bad = await page.evaluate(async () => {
           const el = document.activeElement as HTMLElement | null;
           if (!el || el === document.body) return null;
+          // Some elements slide in on focus (the skip link): measure where they end up, not mid-transition.
+          await Promise.all(el.getAnimations({ subtree: false }).map((a) => a.finished.catch(() => {})));
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
           const r = el.getBoundingClientRect();
           const header = document.querySelector('.header-wrap')!.getBoundingClientRect().bottom;
           let fixed = false;
