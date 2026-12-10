@@ -75,7 +75,8 @@ const md = agentsMd();
 </Base>
 <style>
   .endpoint { margin-top: var(--space-6); display: inline-flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; padding: 0.7rem 0.8rem 0.7rem 1.1rem; border: 1px solid var(--accent); border-radius: 999px; font-size: 0.85rem; background: rgb(0 255 65 / 0.05); }
-  .endpoint code { color: var(--accent); }
+  .endpoint { max-width: 100%; }
+  .endpoint code { color: var(--accent); min-width: 0; overflow-wrap: anywhere; } /* the URL is wider than a 320px phone */
   .clients { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-4); }
   .clients li { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
   .clients h2 { font-size: var(--step-2); }

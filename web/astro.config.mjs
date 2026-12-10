@@ -24,6 +24,10 @@ export default defineConfig({
     shikiConfig: { theme: /** @type {import('shiki').ThemeRegistration} */ (/** @type {unknown} */ (matrixTheme)) },
   },
   prefetch: { prefetchAll: false, defaultStrategy: 'hover' },
+  // Every stylesheet is a file, never an inline <style>. The CSP <meta> of the first page loaded stays in force across
+  // ClientRouter navigations, and it only carries the hashes of that page's inline styles: the next page's would be
+  // refused and the page would lose its layout. Files are covered by 'self' on every page (e2e/interactions.spec.ts).
+  build: { inlineStylesheets: 'never' },
   // Content-Security-Policy as a <meta> tag on every page, with the SHA-256 of each script and style Astro emits.
   // frame-ancestors can't live in a <meta> policy: infra/edge/viewer-response.js sends it as a header.
   security: {

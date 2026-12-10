@@ -60,14 +60,17 @@ PR ou push na main
  ├─ content ─────────── npm audit signatures · content:check · testes dos scripts · diff semântico (PR) · escopo content/*
  ├─ security ────────── gitleaks (histórico inteiro, binário com sha256) · zizmor (workflows)
  ├─ dependency-review ─ (PR) nenhuma dependência nova com advisory high+
- ├─ web ─────────────── check · build · CV PDFs · pii-guard no build · e2e · version.json → artefato dist
- │   └─ lighthouse ──── a11y/SEO/perf sobre o dist
+ ├─ web ─────────────── check · build · CV PDFs · pii-guard no build · e2e (celular, tablet e desktop; Chromium e
+ │                      WebKit; layout, interações, axe) · version.json → artefato dist
+ │   └─ lighthouse ──── a11y/SEO/perf sobre o dist, desktop e mobile (mobile também barra CLS e alvo de toque)
  ├─ api ─────────────── wrapper-validation · test (inclui o contrato MCP) · lambdaZip · Grype no jar → artefato lambda
  │   └─ infra ───────── typecheck · testes (edge, WAF, invariantes das stacks) · synth offline
  ├─ api-deps ────────── (push) grafo do Gradle para o Dependabot
  └─ deploy ─────────── (main, aprovação manual) cdk deploy Certificate+Site → smoke API → [falhou: rollback do alias]
                         → publish-site (espera a invalidação) → smoke site → [falhou: roteiro no summary]
-CodeQL (java-kotlin, javascript-typescript, actions; security-extended) · Smoke agendado a cada 6 h
+     └─ smoke-browser ─ Playwright na produção (celular e laptop, só leitura, sem credenciais AWS) → [falhou: relatório
+                        + roteiro no summary]
+CodeQL (java-kotlin, javascript-typescript, actions; security-extended) · Smoke agendado a cada 6 h (HTTP + navegador)
 ```
 
 **Decisões e motivos:**

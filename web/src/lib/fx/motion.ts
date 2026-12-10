@@ -20,7 +20,9 @@ const cleanups: Array<() => void> = [];
 
 function initLenis() {
   if (lenis || reduced()) return;
-  lenis = new Lenis({ lerp: 0.11, wheelMultiplier: 1, smoothWheel: true });
+  // allowNestedScroll: a wheel over something that scrolls on its own (the LLM-Ready panel, code blocks, the menu)
+  // scrolls that element instead of the page. Without it Lenis swallows every wheel event (e2e/interactions.spec.ts).
+  lenis = new Lenis({ lerp: 0.11, wheelMultiplier: 1, smoothWheel: true, allowNestedScroll: true });
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add((time) => lenis?.raf(time * 1000));
   gsap.ticker.lagSmoothing(0);

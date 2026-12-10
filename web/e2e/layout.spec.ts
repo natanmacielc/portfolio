@@ -1,0 +1,33 @@
+import { test, expect } from './lib/fixtures';
+import { routes, NOT_FOUND } from './lib/routes';
+import { settle, offscreen, underHeader } from './lib/invariants';
+
+/**
+ * Every page, at the widths people actually use, mobile first, with motion on (as most visitors have it): nothing
+ * sticks out of the screen, the page's first content starts below the fixed header, and nothing errors (console, CSP,
+ * failed requests: see lib/fixtures). New pages are covered as soon as they are built.
+ */
+// Real visible areas (browser bars take their share), not device sizes: short screens are where content collides with
+// the fixed header. 1024 and 1100 sit either side of the header's 1080px breakpoint.
+const SIZES: Record<string, [number, number][]> = {
+  'mobile-chromium': [[320, 568], [390, 664]],
+  'mobile-webkit': [[375, 553]],
+  'desktop-chromium': [[768, 1024], [1024, 640], [1100, 700], [1366, 650], [1920, 1080]],
+};
+
+test.describe('layout', () => {
+  test.describe.configure({ timeout: 90_000 });
+
+  for (const route of [...routes, NOT_FOUND]) {
+    test(`${route === NOT_FOUND ? '404' : route} fits the screen`, async ({ page }, info) => {
+      const problems: string[] = [];
+      for (const [width, height] of SIZES[info.project.name] ?? [[390, 664]]) {
+        await page.setViewportSize({ width, height });
+        await page.goto(route, { waitUntil: 'load' });
+        await settle(page);
+        for (const p of [...(await offscreen(page)), ...(await underHeader(page))]) problems.push(`@${width}x${height} ${p}`);
+      }
+      expect(problems).toEqual([]);
+    });
+  }
+});

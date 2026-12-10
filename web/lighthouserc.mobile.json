@@ -1,0 +1,22 @@
+{
+  "ci": {
+    "collect": {
+      "staticDistDir": "./web/dist",
+      "url": [
+        "/index.html", "/pt/index.html", "/ai/index.html", "/portfolio/index.html", "/resume/index.html",
+        "/contact/index.html", "/blog/idempotency-in-settlement/index.html", "/connect/index.html", "/404.html"
+      ],
+      "settings": { "skipAudits": ["robots-txt"] }
+    },
+    "assert": {
+      "assertions": {
+        "categories:performance": ["warn", { "minScore": 0.85 }],
+        "categories:accessibility": ["error", { "minScore": 0.95 }],
+        "categories:best-practices": ["warn", { "minScore": 0.95 }],
+        "categories:seo": ["error", { "minScore": 0.95 }],
+        "cumulative-layout-shift": ["error", { "maxNumericValue": 0.1 }],
+        "target-size": ["error", { "minScore": 1 }]
+      }
+    }
+  }
+}

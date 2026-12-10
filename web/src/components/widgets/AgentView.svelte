@@ -114,7 +114,7 @@
         <button class="mono" type="button" onclick={download} disabled={!md}>{L.download}</button>
       </div>
     </div>
-    <div class="agent__body" role="tabpanel">
+    <div class="agent__body" role="tabpanel" tabindex="0">
       {#if failed}<p class="muted">{L.missing}</p>
       {:else if md === null}<p class="muted mono">{L.loading}</p>
       {:else if tab === 'source'}<pre class="agent__src">{md}</pre>

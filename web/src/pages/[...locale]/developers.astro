@@ -47,7 +47,8 @@ const groups = [
     <div class="group" data-reveal>
       <h2>{pt ? 'Negociação de conteúdo' : 'Content negotiation'}</h2>
       <p class="muted">{pt ? 'Toda página responde a Accept: text/markdown com uma versão em Markdown (GET / → /index.md, GET /blog/x → /blog/x.md). User agents de terminal recebem o currículo na home e em /resume (colorido em ANSI para curl, HTTPie e xh; texto puro para wget) e a versão Markdown nas demais páginas.' : 'Every page answers Accept: text/markdown with a Markdown twin (GET / → /index.md, GET /blog/x → /blog/x.md). Terminal user agents get the resume on the home and /resume routes (coloured ANSI for curl, HTTPie and xh; plain text for wget) and the Markdown twin on every other page.'}</p>
-      <pre class="mono"><code>{`curl ${SITE.url}
+      <!-- tabindex: wider than a phone, so it scrolls sideways, and keyboard users need to reach it (as Shiki's blocks). -->
+      <pre class="mono" tabindex="0"><code>{`curl ${SITE.url}
 curl -H 'Accept: text/markdown' ${SITE.url}/about
 curl -X POST ${SITE.mcpUrl} \\
   -H 'content-type: application/json' -H 'accept: application/json, text/event-stream' \\
@@ -64,7 +65,7 @@ curl -X POST ${SITE.mcpUrl} \\
         <div><dt class="mono">MCP p95 latency</dt><dd>&lt; 300 ms (tools/call, read-only tools)</dd></div>
         <div><dt class="mono">/api/hire</dt><dd>{pt ? 'idempotente por 24h (mesma chave e corpo: um e-mail)' : 'idempotent for 24h (same key and body: one email)'}</dd></div>
       </dl>
-      <p><a class="link-inline" href={href(lang, '/docs/api')}>{pt ? 'Documentação da API →' : 'API docs →'}</a></p>
+      <p><a class="link-inline" href={href(lang, '/docs/api')} data-astro-reload>{pt ? 'Documentação da API →' : 'API docs →'}</a></p>
     </div>
   </section>
 </Base>
