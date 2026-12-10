@@ -47,6 +47,13 @@ Web:
 - Build: `npm run build -w web 2>&1 | tail -n 20` (~40 s)
 - E2E de uma spec (exige `web/dist` buildado): `npm run test:e2e -w web -- e2e/csp.spec.ts --reporter=line 2>&1 | tail -n 40`
 - E2E de um teste: `npm run test:e2e -w web -- e2e/site.spec.ts -g "nome do teste" --reporter=line 2>&1 | tail -n 40`
+- Projetos Playwright: `mobile-chromium` (Pixel 7) e `desktop-chromium`; escolher com `--project=mobile-chromium`. Os
+  specs antigos só rodam no desktop; `layout`, `interactions` e `a11y` rodam também no mobile. `layout` e `a11y` usam
+  animações reduzidas (rápido e estável); WebKit (iPhone) só no smoke de produção.
+- Layout de toda página × tamanhos reais (fora da tela, sob o cabeçalho fixo, erros de console/CSP/rede):
+  `npm run test:e2e -w web -- e2e/layout.spec.ts --project=mobile-chromium --reporter=line 2>&1 | tail -n 40`
+- Smoke com navegador contra a produção (só leitura; recusa qualquer chamada à API que não seja GET):
+  `npm run smoke:browser 2>&1 | tail -n 40`
 
 Infra e conteúdo:
 - Teste de um arquivo: `node --test infra/test/edge.test.mjs 2>&1 | tail -n 40`
@@ -87,4 +94,9 @@ Nunca rodar sem pedido explícito: `ASK_EVAL=1 ... AskLiveEval` (custa dinheiro)
 - Config: propriedades em `app.*` via `AppProperties`, sempre com env var e default seguro em `application.yml`.
 - Testes: JUnit 5 + `@SpringBootTest` em porta real + AssertJ; sem Mockito — fakes via `@TestConfiguration` + `@Primary`.
 - Web: TypeScript estrito, i18n via `src/i18n/ui.ts`; scripts inline afetam o CSP (checado em `e2e/csp.spec.ts`).
+- Regras de layout dos testes (`web/e2e/lib/invariants.ts`): nada pode sair da tela na horizontal (`body` corta o
+  excesso, então o teste mede cada elemento), e o primeiro conteúdo da página começa abaixo do cabeçalho fixo. Efeito
+  decorativo que sangra de propósito leva `data-allow-offscreen`. Área com rolagem própria funciona com o Lenis
+  (`allowNestedScroll`); com o Lenis parado (menu aberto), use `data-lenis-prevent`. CSS nunca inline
+  (`inlineStylesheets: 'never'`): o CSP da primeira página vale nas navegações do ClientRouter.
 - Segurança: nenhum dado pessoal (e-mail, telefone) no repositório; actions do CI fixadas por SHA.

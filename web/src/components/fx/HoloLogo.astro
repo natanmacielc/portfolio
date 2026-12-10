@@ -11,25 +11,29 @@ interface Props {
   href?: string;
   current?: boolean;
   tag?: string;
-  label?: string;
+  /** Read after the visible text by screen readers only, e.g. "(case study)". */
+  srSuffix?: string;
 }
-const { name, logo, emblem = false, note, href, current = false, tag, label } = Astro.props;
+const { name, logo, emblem = false, note, href, current = false, tag, srSuffix } = Astro.props;
 const Tag = href ? 'a' : 'div';
 ---
 
-<Tag class:list={['holo-logo', { current, emblem }]} href={href} aria-label={label ?? name}>
+<!-- The accessible name is the visible text (tag, name, note) plus srSuffix: an aria-label that differs from what is on
+     screen fails WCAG 2.5.3, and voice-control users say what they see. -->
+<Tag class:list={['holo-logo', { current, emblem }]} href={href}>
   <span class="holo-logo__grid" aria-hidden="true"></span>
   <span class="tick tl" aria-hidden="true"></span><span class="tick tr" aria-hidden="true"></span>
   <span class="tick bl" aria-hidden="true"></span><span class="tick br" aria-hidden="true"></span>
-  {tag && <span class="holo-logo__tag mono" aria-hidden="true">{current && <i class="pulse-dot"></i>}{tag}</span>}
+  {tag && <span class="holo-logo__tag mono">{current && <i class="pulse-dot" aria-hidden="true"></i>}{tag}</span>}
   <span class="holo-logo__stage" aria-hidden="true">
     {logo
       ? <span class="holo-logo__glow"><span class="holo-logo__mark" style={`--logo:url('${logo}')`}></span></span>
       : <span class="holo-logo__word mono">{name}</span>}
   </span>
-  <span class="holo-logo__meta" aria-hidden="true">
+  <span class="holo-logo__meta">
     <span class="holo-logo__name">{name}</span>
     {note && <span class="holo-logo__note mono">{note}</span>}
+    {srSuffix && <span class="sr-only">{srSuffix}</span>}
   </span>
 </Tag>
 

@@ -1,27 +1,13 @@
 import { test, expect } from '@playwright/test';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { relative } from 'node:path';
+import { DIST, htmlFiles, routes } from './lib/routes';
 
 /**
  * Whole-site checks over the built pages in dist/: every page starts with its doctype (so the CSP <meta> applies),
  * every internal link resolves, and no page scrolls sideways on a phone.
  */
-const DIST = new URL('../dist/', import.meta.url).pathname;
-
-function htmlFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    const p = join(dir, e.name);
-    return e.isDirectory() ? htmlFiles(p) : e.name.endsWith('.html') ? [p] : [];
-  });
-}
-
 const files = htmlFiles(DIST);
-/** dist/about/index.html → /about, dist/index.html → /, dist/404.html → (skipped). */
-const routes = files
-  .map((f) => '/' + relative(DIST, f).replace(/(^|\/)index\.html$/, '').replace(/\.html$/, ''))
-  .filter((r) => r !== '/404')
-  .map((r) => (r.length > 1 ? r.replace(/\/$/, '') : r))
-  .sort();
 
 test('every page starts with <!DOCTYPE html><html', () => {
   expect(files.length).toBeGreaterThan(20);

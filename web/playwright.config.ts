@@ -1,11 +1,21 @@
 import { defineConfig, devices } from '@playwright/test';
 
+// Specs written for every viewport (mobile first). The older specs stay desktop-only, as they were.
+const EVERY_VIEWPORT = /(layout|interactions|a11y)\.spec\.ts/;
+
 export default defineConfig({
   testDir: './e2e',
+  testIgnore: 'prod/**', // production smoke: playwright.prod.config.ts
   fullyParallel: true,
   retries: process.env.CI ? 1 : 0,
-  use: { baseURL: 'http://localhost:4322', trace: 'retain-on-failure' },
-  // Locally, reuse the installed Google Chrome; CI installs Playwright's Chromium.
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], channel: process.env.CI ? undefined : 'chrome' } }],
+  // CI keeps an HTML report (with traces and screenshots of failures) for the artifact.
+  reporter: process.env.CI ? [['dot'], ['html', { open: 'never' }]] : 'list',
+  use: { baseURL: 'http://localhost:4322', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
+  // Locally, reuse the installed Google Chrome; CI installs Playwright's Chromium. iOS Safari (WebKit) is covered by the
+  // production smoke (playwright.prod.config.ts), which doesn't block a merge.
+  projects: [
+    { name: 'mobile-chromium', testMatch: EVERY_VIEWPORT, use: { ...devices['Pixel 7'], channel: process.env.CI ? undefined : 'chrome' } },
+    { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'], channel: process.env.CI ? undefined : 'chrome' } },
+  ],
   webServer: { command: 'node e2e/serve.mjs', url: 'http://localhost:4322', reuseExistingServer: !process.env.CI },
 });

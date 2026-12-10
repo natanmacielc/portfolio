@@ -110,14 +110,16 @@ const fmt = (n: number) => n.toLocaleString(pt ? 'pt-BR' : 'en');
 </Base>
 
 <style>
-  .about { display: grid; grid-template-columns: 1.4fr 1fr; gap: var(--space-8); align-items: start; }
+  /* minmax(0, …): a grid column otherwise grows to its longest unbreakable line (the e-mail address), and on a phone
+     that widened the whole page past the screen. */
+  .about { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-8); align-items: start; }
   .about h1 { margin-top: var(--space-5); }
   .about__bio { margin-top: var(--space-6); }
   .glance { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--space-5); background: rgb(255 255 255 / 0.015); position: sticky; top: calc(var(--header-h) + var(--band-h) + var(--space-5)); }
   dl { margin: var(--space-4) 0 0; display: grid; }
-  dl div { display: grid; grid-template-columns: 9rem 1fr; gap: 0.5rem; padding: 0.6rem 0; border-top: 1px solid var(--line); font-size: 0.9rem; }
+  dl div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0.5rem; padding: 0.6rem 0; border-top: 1px solid var(--line); font-size: 0.9rem; }
   dt { color: var(--muted); }
-  dd { margin: 0; }
+  dd { margin: 0; overflow-wrap: anywhere; }
   .timeline { list-style: none; margin-top: var(--space-6); border-left: 1px solid var(--line); }
   .tl { display: grid; grid-template-columns: 220px 1fr; gap: var(--space-6); padding: var(--space-6) 0 var(--space-6) var(--space-6); position: relative; }
   .tl::before { content: ''; position: absolute; left: -5px; top: calc(var(--space-6) + 0.6rem); width: 9px; height: 9px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); }
@@ -134,5 +136,6 @@ const fmt = (n: number) => n.toLocaleString(pt ? 'pt-BR' : 'en');
   .edu__list .small { font-size: 0.8rem; }
   .small { font-size: 0.85rem; }
   .kicker { display: flex; }
-  @media (max-width: 960px) { .about, .edu { grid-template-columns: 1fr; } .glance { position: static; } .tl { grid-template-columns: 1fr; gap: var(--space-3); } }
+  @media (max-width: 480px) { dl div { grid-template-columns: 6.5rem minmax(0, 1fr); } }
+  @media (max-width: 960px) { .about, .edu { grid-template-columns: minmax(0, 1fr); } .glance { position: static; } .tl { grid-template-columns: 1fr; gap: var(--space-3); } }
 </style>

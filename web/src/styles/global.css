@@ -301,6 +301,11 @@ html.js .hero [data-reveal] { opacity: 1; }
 
 .split-w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
 .split-i { display: inline-block; will-change: transform; }
+/* On a phone, one long word in a big headline ("Microsserviços") can be wider than the screen: hyphenate or break it. */
+@media (max-width: 480px) {
+  h1, h2 { hyphens: auto; overflow-wrap: break-word; }
+  .split-w, .split-i { max-width: 100%; }
+}
 .decrypt-glyph { color: var(--accent); text-shadow: 0 0 10px rgb(0 255 65 / 0.5); }
 
 /* ───────── touch: targets of at least 44px, readable chips (WCAG 2.5.8, 1.4.4) ───────── */

@@ -75,9 +75,10 @@ jobs:
       - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
         with: { fail-on-severity: high }
 
-  web:
+  # The site's build; `web` below is the check the main ruleset requires (build + e2e).
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -91,6 +92,7 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npm run check -w web
       - run: npm run build -w web
+      # Chromium prints the CV; the e2e job installs its own browsers.
       - run: npx -w web playwright install --with-deps chromium
       # The CV PDFs are printed from this build's /resume pages, so the deployed PDFs always match the content
       # (a PDF committed earlier would ship stale). The script also refuses a CV with a phone number.
@@ -100,10 +102,6 @@ jobs:
       # Every text file of the build (Markdown twins, llms*.txt, resume.txt, feeds), not just the printed CV.
       - name: No phone numbers or personal e-mails anywhere in the build
         run: node scripts/pii-guard.mjs --dist web/dist
-      - run: npm run test:e2e -w web
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with: { name: playwright-report, path: web/playwright-report, retention-days: 7 }
       # The deploy's smoke test checks that the site it reaches is this build.
       - name: Stamp the build with its commit
         run: printf '{"commit":"%s"}\n' "$GITHUB_SHA" > web/dist/version.json
@@ -112,10 +110,45 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: dist, path: web/dist, include-hidden-files: true, if-no-files-found: error }
 
-  lighthouse:
+  # Every page at phone, tablet and laptop sizes in Chromium (web/e2e/), on the built dist, in two parallel halves.
+  # WebKit (iOS Safari) runs in the production smoke instead: it doesn't block a merge.
+  e2e:
     runs-on: ubuntu-latest
-    needs: web
+    needs: build
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { shard: [1, 2] }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - name: Cache the Playwright browsers
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-e2e-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: dist, path: web/dist }
+      # No --with-deps: the runner image already has Chrome's system libraries, and the apt step it adds sometimes
+      # takes minutes on a slow mirror.
+      - run: npx -w web playwright install chromium
+      - run: npm run test:e2e -w web -- --shard=${{ matrix.shard }}/2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with: { name: 'playwright-report-${{ matrix.shard }}', path: web/playwright-report, retention-days: 7 }
+
+  lighthouse-run:
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 15
+    # Mobile first: the mobile run (Lighthouse's default, a throttled phone) has more pages and also fails on layout
+    # shift and touch target size.
+    strategy:
+      fail-fast: false
+      matrix: { config: [lighthouserc.json, lighthouserc.mobile.json] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -123,8 +156,31 @@ jobs:
         with: { name: dist, path: web/dist }
       - uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
         with:
-          configPath: web/lighthouserc.json
+          configPath: web/${{ matrix.config }}
           uploadArtifacts: true
+          artifactName: lighthouse-${{ matrix.config }}
+
+  # The main ruleset requires checks named `web` and `lighthouse`: one each, whatever the matrices below them. A job
+  # whose needs failed would be skipped, and a skipped check counts as passed, so these run always and fail instead.
+  web:
+    runs-on: ubuntu-latest
+    needs: [build, e2e]
+    if: always()
+    timeout-minutes: 2
+    steps:
+      - name: Build and every e2e shard passed
+        run: test "$RESULTS" = 'success success'
+        env: { RESULTS: '${{ needs.build.result }} ${{ needs.e2e.result }}' }
+
+  lighthouse:
+    runs-on: ubuntu-latest
+    needs: lighthouse-run
+    if: always()
+    timeout-minutes: 2
+    steps:
+      - name: Both Lighthouse runs passed
+        run: test "$RESULT" = success
+        env: { RESULT: '${{ needs.lighthouse-run.result }}' }
 
   api:
     runs-on: ubuntu-latest
@@ -268,4 +324,33 @@ jobs:
             echo "### The site smoke test failed"
             echo "Roll back by re-running the **deploy** job of the last green run on main (Actions → CI → that run →"
             echo "Re-run jobs): it redeploys that run's tested artifacts. Or revert the commit. See infra/README.md, Rolling back."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # The live site in real browsers (phone in Chromium and WebKit, laptop in Chromium): layout, menu, LLM-Ready panel,
+  # a click through the header (web/e2e/prod/). A job of its own, without the deploy's AWS credentials, because it
+  # downloads and runs browsers. Read-only: the test fixture refuses any API call other than GET/HEAD.
+  smoke-browser:
+    runs-on: ubuntu-latest
+    needs: deploy
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npx -w web playwright install --with-deps chromium webkit
+      - name: Smoke test the site in a browser
+        id: smoke
+        run: npm run smoke:browser
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with: { name: playwright-report-production, path: web/playwright-report, retention-days: 14 }
+      - name: How to roll back
+        if: failure() && steps.smoke.outcome == 'failure'
+        run: |
+          {
+            echo "### The browser smoke test failed on the live site"
+            echo "The report (screenshots, traces) is in the playwright-report-production artifact. Roll back by re-running"
+            echo "the **deploy** job of the last green run on main, or revert the commit. See infra/README.md, Rolling back."
           } >> "$GITHUB_STEP_SUMMARY"

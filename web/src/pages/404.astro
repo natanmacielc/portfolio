@@ -42,7 +42,11 @@ const links = [['/', 'home'], ['/ai', 'ai'], ['/portfolio', 'portfolio'], ['/res
   }
 </script>
 <style>
-  .nf { position: relative; min-height: 90svh; display: grid; place-items: center; text-align: center; overflow: hidden; }
+  /* The header is fixed over the page: start below it (as .page-hero does), and center in the space that's left. */
+  .nf {
+    position: relative; min-height: 100svh; box-sizing: border-box; display: grid; place-items: center; text-align: center; overflow: hidden;
+    padding-top: calc(var(--header-h) + var(--band-h) + var(--space-5)); padding-bottom: var(--space-7);
+  }
   .nf__inner { position: relative; display: grid; gap: var(--space-5); justify-items: center; padding: var(--gutter); max-width: 720px; }
   .nf__code {
     font-size: clamp(5rem, 18vw, 11rem); line-height: 0.9; letter-spacing: -0.04em; color: var(--accent);
