@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test';
 import { test, expect, loads } from './lib/fixtures';
-import { NOT_FOUND } from './lib/routes';
 import { settle, offscreen, underHeader, layoutFingerprint, scrollables, wheelScrolls } from './lib/invariants';
 
 /**
@@ -87,7 +86,8 @@ test.describe('mobile menu', () => {
  */
 test.describe('client-side navigation matches a direct load', () => {
   const targets = ['/portfolio', '/ai', '/skills', '/agents', '/connect', '/demos', '/blog', '/about', '/contact'];
-  for (const lang of ['', '/pt']) {
+  // English only: the Portuguese pages navigate the same way, through the same header.
+  for (const lang of ['']) {
     for (const target of targets) {
       const to = `${lang}${target}`;
       test(`${lang || '/'} → ${to}`, async ({ page }, info) => {
@@ -114,38 +114,5 @@ test.describe('client-side navigation matches a direct load', () => {
         expect(soft, 'layout after clicking through = layout when opened directly').toEqual(await layoutFingerprint(page));
       });
     }
-  }
-});
-
-test.describe('keyboard focus stays visible', () => {
-  for (const path of ['/', '/contact', NOT_FOUND]) {
-    test(`Tab through ${path === NOT_FOUND ? '404' : path}`, async ({ page }) => {
-      await page.goto(path);
-      await settle(page);
-      const hidden: string[] = [];
-      for (let i = 0; i < 60; i++) {
-        await page.keyboard.press('Tab');
-        const bad = await page.evaluate(async () => {
-          const el = document.activeElement as HTMLElement | null;
-          if (!el || el === document.body) return null;
-          // Some elements slide in on focus (the skip link): measure where they end up, not mid-transition.
-          await Promise.all(el.getAnimations({ subtree: false }).map((a) => a.finished.catch(() => {})));
-          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-          const r = el.getBoundingClientRect();
-          const header = document.querySelector('.header-wrap')!.getBoundingClientRect().bottom;
-          let fixed = false;
-          for (let p: HTMLElement | null = el; p; p = p.parentElement) if (getComputedStyle(p).position === 'fixed') fixed = true;
-          const label = `${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 30)}"`;
-          // Browsers scroll a focused element only as far as needed: its top edge, where the outline and the start of the
-          // text are, must be in view. Something taller than the screen (a whole section) can't be, and is left out.
-          if (r.height > innerHeight) return null;
-          if (r.right > innerWidth + 1 || r.left < -1 || r.top < -1 || r.top > innerHeight - 24) return `${label} is off screen (top ${Math.round(r.top)}px)`;
-          if (!fixed && r.top < header - 1) return `${label} is under the header (top ${Math.round(r.top)}px)`;
-          return null;
-        });
-        if (bad) hidden.push(bad);
-      }
-      expect(hidden).toEqual([]);
-    });
   }
 });

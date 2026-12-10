@@ -35,7 +35,8 @@ export async function settle(page: Page) {
     to(0);
     await frame();
   });
-  await page.waitForTimeout(1300); // the longest reveal tween is 1.1 s
+  const reduced = await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (!reduced) await page.waitForTimeout(1300); // the longest reveal tween is 1.1 s
 }
 
 /**

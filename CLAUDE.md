@@ -47,8 +47,9 @@ Web:
 - Build: `npm run build -w web 2>&1 | tail -n 20` (~40 s)
 - E2E de uma spec (exige `web/dist` buildado): `npm run test:e2e -w web -- e2e/csp.spec.ts --reporter=line 2>&1 | tail -n 40`
 - E2E de um teste: `npm run test:e2e -w web -- e2e/site.spec.ts -g "nome do teste" --reporter=line 2>&1 | tail -n 40`
-- Projetos Playwright: `mobile-chromium` (Pixel 7), `mobile-webkit` (iPhone 13), `desktop-chromium`. Escolher com
-  `--project=mobile-chromium`. Os specs antigos só rodam no desktop; `layout`, `interactions` e `a11y` rodam no mobile.
+- Projetos Playwright: `mobile-chromium` (Pixel 7) e `desktop-chromium`; escolher com `--project=mobile-chromium`. Os
+  specs antigos só rodam no desktop; `layout`, `interactions` e `a11y` rodam também no mobile. `layout` e `a11y` usam
+  animações reduzidas (rápido e estável); WebKit (iPhone) só no smoke de produção.
 - Layout de toda página × tamanhos reais (fora da tela, sob o cabeçalho fixo, erros de console/CSP/rede):
   `npm run test:e2e -w web -- e2e/layout.spec.ts --project=mobile-chromium --reporter=line 2>&1 | tail -n 40`
 - Smoke com navegador contra a produção (só leitura; recusa qualquer chamada à API que não seja GET):

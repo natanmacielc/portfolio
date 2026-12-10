@@ -11,6 +11,8 @@ import { settle } from './lib/invariants';
  */
 const KNOWN: Record<string, string> = {};
 
+test.use({ reducedMotion: 'reduce' }); // the final layout, not mid-animation (see layout.spec.ts)
+
 test.describe('accessibility (axe)', () => {
   test.describe.configure({ timeout: 60_000 });
   test.beforeEach(({}, info) => test.skip(info.project.name !== 'mobile-chromium', 'runs once, on the phone layout'));
