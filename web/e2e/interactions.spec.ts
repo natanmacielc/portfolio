@@ -69,14 +69,14 @@ test.describe('mobile menu', () => {
     expect(cover, 'menu covers the viewport').toBe(`0,0,360,560`);
     expect(await offscreen(page)).toEqual([]);
 
-    // A swipe over the menu scrolls it (Chromium-only gesture through CDP).
-    // From the top: focus on the first link may have scrolled it already.
-    const before = await overlay.evaluate((o) => { o.scrollTop = 0; return { can: o.scrollHeight > o.clientHeight, top: o.scrollTop }; });
-    if (before.can) {
-      const cdp = await page.context().newCDPSession(page);
-      await cdp.send('Input.synthesizeScrollGesture', { x: 180, y: 420, yDistance: -250, gestureSourceType: 'touch', speed: 800 });
+    // The page's smooth scroll (Lenis) is stopped while the menu is open; the menu itself must still scroll. A wheel goes
+    // through the same Lenis checks as a swipe, and unlike a synthetic touch gesture is reliable in headless Linux.
+    const can = await overlay.evaluate((o) => { o.scrollTop = 0; return o.scrollHeight > o.clientHeight; });
+    if (can) {
+      await page.mouse.move(180, 420);
+      await page.mouse.wheel(0, 250);
       await page.waitForTimeout(400);
-      expect(await overlay.evaluate((o) => o.scrollTop), 'menu scrolls with a swipe').toBeGreaterThan(before.top);
+      expect(await overlay.evaluate((o) => o.scrollTop), 'menu scrolls').toBeGreaterThan(0);
     }
   });
 });
