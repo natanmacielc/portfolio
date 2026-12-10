@@ -131,7 +131,9 @@ jobs:
           key: playwright-e2e-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: dist, path: web/dist }
-      - run: npx -w web playwright install --with-deps chromium
+      # No --with-deps: the runner image already has Chrome's system libraries, and the apt step it adds sometimes
+      # takes minutes on a slow mirror.
+      - run: npx -w web playwright install chromium
       - run: npm run test:e2e -w web -- --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()

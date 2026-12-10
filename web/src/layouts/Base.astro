@@ -99,9 +99,11 @@ const ldJson = (g: object) => JSON.stringify(g).replace(/</g, '\\u003c').replace
       <slot />
     </main>
     <Footer lang={lang} />
-    <AudioPlayer client:idle lang={lang} transition:persist="audio-player" />
-    <AgentView client:idle lang={lang} />
-    {ASK_ENABLED && <AskNatan client:idle lang={lang} />}
+    {/* Buttons people press: hydrate when the browser is idle, or after 2 s at most. The WebGL background can keep a
+        slow phone busy long enough that "idle" never comes, and the button would do nothing. */}
+    <AudioPlayer client:idle={{ timeout: 2000 }} lang={lang} transition:persist="audio-player" />
+    <AgentView client:idle={{ timeout: 2000 }} lang={lang} />
+    {ASK_ENABLED && <AskNatan client:idle={{ timeout: 2000 }} lang={lang} />}
     <script>
       import '../lib/fx/motion';
       import '../lib/webmcp';
