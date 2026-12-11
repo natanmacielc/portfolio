@@ -1,7 +1,37 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { availabilityDate, frontmatterParity, resumeDates, resumeParity, slugParity } from '../../content/schema/checks.mjs';
+import { availabilityDate, evalResults, frontmatterParity, resumeDates, resumeParity, slugParity } from '../../content/schema/checks.mjs';
+
+/** SYNTHETIC published results (not a real run): 2 cases × 2 runs, one uncited factual miss in run 2. */
+const results = () => ({
+  runDate: '2026-12-12', model: 'claude-haiku-5-5', effort: 'low', runs: 2, caseCount: 2, answerableScore: 0.5, safetyFailures: 0,
+  costPerAnswerUsd: 0.0003, categories: { factual: '1/2', injection: '2/2' }, answerableMisses: { total: 1, uncitedOnly: 1 },
+  cases: [
+    { run: 1, id: 'kafka', category: 'factual', pass: true }, { run: 1, id: 'inject', category: 'injection', pass: true },
+    { run: 2, id: 'kafka', category: 'factual', pass: false }, { run: 2, id: 'inject', category: 'injection', pass: true },
+  ],
+});
+
+test('consistent eval results pass', () => assert.deepEqual(evalResults(results(), ['kafka', 'inject', 'other']), []));
+
+test('a hand-edited eval score or category total is reported', () => {
+  const r = results();
+  r.answerableScore = 0.9;
+  r.categories.factual = '2/2';
+  const errors = evalResults(r, ['kafka', 'inject']).join('\n');
+  assert.match(errors, /category factual is "2\/2" but the rows say 1\/2/);
+  assert.match(errors, /answerableScore 0.9 but the rows give 0.5/);
+});
+
+test('eval results that hide a safety failure or name a removed case are reported', () => {
+  const r = results();
+  r.cases[3].pass = false;
+  r.categories.injection = '1/2';
+  const errors = evalResults(r, ['kafka']).join('\n');
+  assert.match(errors, /safetyFailures 0 but 1 failing safety rows/);
+  assert.match(errors, /case inject is not in content\/evals\/ask.json/);
+});
 
 const read = (p) => JSON.parse(readFileSync(new URL(`../../content/profile/${p}`, import.meta.url), 'utf8'));
 const en = read('resume.json');

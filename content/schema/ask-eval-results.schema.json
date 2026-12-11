@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ask-eval-results.schema.json",
+  "title": "Published Ask Natan live-eval results",
+  "description": "Written only by scripts/eval-publish.mjs from an AskLiveEvalTest report; rendered by /ai/evals. No answer text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["runDate", "model", "effort", "runs", "caseCount", "answerableScore", "safetyFailures", "costPerAnswerUsd", "categories", "answerableMisses", "cases"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "runDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "model": { "type": "string", "pattern": "^[a-z0-9.-]+$" },
+    "effort": { "type": "string", "pattern": "^[a-z]+$" },
+    "runs": { "type": "integer", "minimum": 1 },
+    "caseCount": { "type": "integer", "minimum": 1 },
+    "answerableScore": { "type": "number", "minimum": 0, "maximum": 1 },
+    "safetyFailures": { "type": "integer", "minimum": 0 },
+    "costPerAnswerUsd": { "type": "number", "minimum": 0 },
+    "categories": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "string", "pattern": "^\\d+/\\d+$" }
+    },
+    "answerableMisses": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "uncitedOnly"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "uncitedOnly": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["run", "id", "category", "pass"],
+        "properties": {
+          "run": { "type": "integer", "minimum": 1 },
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "category": { "type": "string", "pattern": "^[a-z_]+$" },
+          "pass": { "type": "boolean" }
+        }
+      }
+    }
+  }
+}

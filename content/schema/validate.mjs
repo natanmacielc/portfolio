@@ -1,8 +1,8 @@
 // Validates content/ (run in CI and by `npm run content:check`): the résumé JSON Schema, EN/PT parity of every
 // profile file, case study and post, and dates. The checks themselves live in checks.mjs (tested in scripts/test).
 import Ajv2020 from 'ajv/dist/2020.js';
-import { readFileSync, readdirSync } from 'node:fs';
-import { availabilityDate, frontmatterParity, resumeDates, resumeParity, slugParity } from './checks.mjs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { availabilityDate, evalResults, frontmatterParity, resumeDates, resumeParity, slugParity } from './checks.mjs';
 
 const url = (p) => new URL(p, import.meta.url);
 const read = (p) => JSON.parse(readFileSync(url(p), 'utf8'));
@@ -44,5 +44,12 @@ for (const [kind, ext] of [['work', '.md'], ['blog', '.mdx']]) {
   report(`${kind} EN/PT slugs`, slugParity(kind, en, pt));
   const text = (lang, slug) => readFileSync(url(`../${kind}/${lang}/${slug}${ext}`), 'utf8');
   report(`${kind} EN/PT front matter`, en.filter((s) => pt.includes(s)).flatMap((s) => frontmatterParity(kind, s, text('en', s), text('pt', s))));
+}
+// Published live-eval results (optional until the first run is published): schema, then the numbers add up.
+if (existsSync(url('../evals/results/ask-latest.json'))) {
+  const results = read('../evals/results/ask-latest.json');
+  const validateResults = ajv.compile(read('./ask-eval-results.schema.json'));
+  if (!validateResults(results)) { failed = true; console.error('eval results schema', validateResults.errors); } else console.log('✓ eval results schema');
+  report('eval results consistent', evalResults(results, read('../evals/ask.json').cases.map((c) => c.id)));
 }
 process.exit(failed ? 1 : 0);
