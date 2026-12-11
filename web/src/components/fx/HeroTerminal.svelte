@@ -50,6 +50,12 @@ class PortfolioMcp {
 
   let shown = $state<Tok[][]>([]);
   let host: HTMLDivElement;
+  let body: HTMLPreElement;
+
+  // Phones: lines wrap, so the box is a fixed-height window scrolled to its end. Lines are appended and never trimmed,
+  // so the ones on screen never move in the layout (scrolling is not a layout shift; pushing them up was, CLS ~0.05).
+  const phone = () => matchMedia('(max-width: 600px)').matches;
+  $effect(() => { if (shown.length && body && phone()) body.scrollTop = body.scrollHeight; });
 
   onMount(() => {
     if (prefersReducedMotion()) { shown = LINES.slice(-MAX); return; }
@@ -69,7 +75,7 @@ class PortfolioMcp {
       if (ci === 0) buf.push([]);
       ci++;
       buf[buf.length - 1] = slice(line, ci);
-      shown = buf.slice(-MAX);
+      shown = phone() ? buf.slice() : buf.slice(-MAX);
       let delay = 22 + Math.random() * 42;
       const ch = full[ci - 1];
       if (ch === ' ') delay += 30 + Math.random() * 60;
@@ -94,7 +100,7 @@ class PortfolioMcp {
     <span class="term__title">{title}</span>
     <span class="term__live"><i class="pulse-dot"></i> live</span>
   </div>
-  <pre class="term__body"><code>{#each shown as line, i}<span class="ln">{#each line as tk}<span class={tk.c}>{tk.t}</span>{/each}{#if i === shown.length - 1}<span class="caret"></span>{/if}</span>
+  <pre class="term__body" bind:this={body}><code>{#each shown as line, i}<span class="ln">{#each line as tk}<span class={tk.c}>{tk.t}</span>{/each}{#if i === shown.length - 1}<span class="caret"></span>{/if}</span>
 {/each}</code></pre>
 </div>
 
@@ -120,5 +126,5 @@ class PortfolioMcp {
   .id { color: #d3dbe4; }
   .caret { height: 1em; vertical-align: -0.12em; }
   /* Phones: code wraps instead of running off the right edge, in a smaller face, still typing from the bottom. */
-  @media (max-width: 600px) { .term__body { min-height: calc(9 * 1.6em + 2.2rem); max-height: calc(9 * 1.6em + 2.2rem); display: flex; flex-direction: column; justify-content: flex-end; font-size: 0.66rem; white-space: pre-wrap; overflow-wrap: anywhere; } }
+  @media (max-width: 600px) { .term__body { height: calc(9 * 1.6em + 2.2rem); min-height: 0; font-size: 0.66rem; white-space: pre-wrap; word-break: break-all; } }
 </style>
