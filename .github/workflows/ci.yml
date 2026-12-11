@@ -139,6 +139,9 @@ jobs:
       # No --with-deps: the runner image already has Chrome's system libraries, and the apt step it adds sometimes
       # takes minutes on a slow mirror.
       - run: npx -w web playwright install chromium
+      # Same switch the build read, so the Ask specs test the state that was built.
+      - name: Read the Ask Natan switch
+        run: echo "PUBLIC_ASK_ENABLED=$(node -p "String(require('./infra/cdk.json').context.askEnabled === true)")" >> "$GITHUB_ENV"
       - run: npm run test:e2e -w web -- --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
