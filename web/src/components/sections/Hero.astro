@@ -19,7 +19,7 @@ const current = resume(lang).experience.find((e) => !e.end);
       <div class="btn-row" data-reveal>
         <a href={href(lang, '/contact')} class="btn btn-primary" data-magnetic>{t(lang, 'hero.cta.primary')} <span class="arrow" aria-hidden="true">→</span></a>
         <a href="#selected-work" class="btn btn-secondary" data-magnetic>{t(lang, 'hero.cta.secondary')}</a>
-        {ASK_ENABLED && <button type="button" class="btn btn-secondary" data-ask-open data-magnetic><span aria-hidden="true">&gt;_</span> {lang === 'pt' ? 'Pergunte à minha IA' : 'Ask my AI'}</button>}
+        {ASK_ENABLED && <button type="button" class="btn btn-secondary" data-ask-open data-magnetic><span aria-hidden="true">&gt;_</span> {lang === 'pt' ? <>Pergunte à <span class="hide-phone">minha </span>IA</> : 'Ask my AI'}</button>}
       </div>
       <div class="hero__meta mono" data-reveal="fade">
         {current && <span><i class="pulse-dot"></i>{current.org} · {lang === 'pt' ? 'atual' : 'current'}</span>}
@@ -64,10 +64,14 @@ const current = resume(lang).experience.find((e) => !e.end);
     .hero__hello { font-size: 0.82rem; margin-bottom: var(--space-4); }
     .hero__title { font-size: clamp(2.05rem, 1.15rem + 4.5vw, 2.8rem); max-width: none; line-height: 1.02; }
     .hero__body { margin-top: var(--space-4); font-size: 1rem; line-height: 1.55; }
-    .btn-row { margin-top: var(--space-5); display: grid; grid-template-columns: 1fr 1fr; }
-    .btn-row .btn { justify-content: center; padding-inline: 1em; }
+    /* Primary full width, the other two side by side (minmax(0, 1fr): a long label must not widen its column past the
+       screen); one column on the narrowest phones. */
+    .btn-row { margin-top: var(--space-5); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .btn-row .btn { justify-content: center; padding-inline: 0.8em; white-space: nowrap; min-width: 0; }
+    .hide-phone { display: none; }
     .btn-row .btn:first-child { grid-column: 1 / -1; }
     .hero__meta { margin-top: var(--space-5); gap: 0.4rem; }
     .hero__meta span { padding: 0.3rem 0.65rem; border: 1px solid var(--line); border-radius: 999px; background: rgb(0 0 0 / 0.4); }
   }
+  @media (max-width: 359px) { .btn-row { grid-template-columns: minmax(0, 1fr); } }
 </style>

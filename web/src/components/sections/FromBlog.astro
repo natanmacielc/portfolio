@@ -42,16 +42,16 @@ const posts = (await getPosts(lang)).slice(0, limit);
   .posts { list-style: none; display: grid; gap: var(--space-3); }
   .article-link { display: grid; grid-template-columns: 220px 1fr auto; gap: var(--space-5); align-items: center; padding: var(--space-3); }
   .article-link__cover { aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); transition: border-color var(--dur-hover), box-shadow var(--dur-hover); }
-  .article-link:hover .article-link__cover, .article-link:focus-visible .article-link__cover { border-color: var(--line-bright); box-shadow: 0 0 24px rgb(0 255 65 / 0.18); }
+  .article-link:focus-visible .article-link__cover { border-color: var(--line-bright); box-shadow: 0 0 24px rgb(0 255 65 / 0.18); } @media (hover: hover) { .article-link:hover .article-link__cover { border-color: var(--line-bright); box-shadow: 0 0 24px rgb(0 255 65 / 0.18); } }
   .article-link__body { display: grid; gap: 0.4rem; }
   .num { font-family: var(--font-mono); font-size: 0.72rem; color: var(--accent); letter-spacing: 0.14em; }
   .num::before { content: '>_ '; color: var(--muted); }
   .article-link h3 { font-size: var(--step-2); transition: color var(--dur-hover), text-shadow var(--dur-hover); }
-  .article-link:hover h3, .article-link:focus-visible h3 { color: var(--accent); text-shadow: 0 0 18px rgb(0 255 65 / 0.35); }
+  .article-link:focus-visible h3 { color: var(--accent); text-shadow: 0 0 18px rgb(0 255 65 / 0.35); } @media (hover: hover) { .article-link:hover h3 { color: var(--accent); text-shadow: 0 0 18px rgb(0 255 65 / 0.35); } }
   .article-link p { color: var(--fg-2); }
   .article-link__meta { font-size: 0.72rem; color: var(--muted) !important; }
   .article-link__arrow { font-size: var(--step-2); color: var(--muted); transition: transform var(--dur-hover) var(--ease-out), color var(--dur-hover); padding-right: var(--space-3); }
-  .article-link:hover .article-link__arrow, .article-link:focus-visible .article-link__arrow { transform: translateX(3px); color: var(--accent); }
+  .article-link:focus-visible .article-link__arrow { transform: translateX(3px); color: var(--accent); } @media (hover: hover) { .article-link:hover .article-link__arrow { transform: translateX(3px); color: var(--accent); } }
   .all { display: inline-block; margin-top: var(--space-6); }
   @media (max-width: 760px) {
     .article-link { grid-template-columns: 1fr; gap: var(--space-3); align-content: start; height: 100%; }

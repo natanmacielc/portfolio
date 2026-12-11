@@ -73,14 +73,14 @@
   .filter-row { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
   .filter-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); width: 84px; }
   .filter-row button { font-size: 0.82rem; padding: 0.35rem 0.8rem; border-radius: 999px; border: 1px solid var(--line); color: var(--fg-2); transition: all 0.2s; }
-  .filter-row button:hover { border-color: var(--line-2); color: var(--fg); }
+  @media (hover: hover) { .filter-row button:hover { border-color: var(--line-2); color: var(--fg); } }
   .filter-row button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   sup { font-family: var(--font-mono); font-size: 0.62rem; opacity: 0.7; }
   .result { margin-block: var(--space-6) var(--space-4); font-size: 0.78rem; color: var(--muted); display: flex; gap: 1rem; align-items: center; }
   .reset { color: var(--accent); text-decoration: underline; font-size: 0.78rem; }
   .archive { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: var(--space-4); }
   .archive__item { display: grid; gap: 0.7rem; align-content: start; padding: var(--space-5); border: 1px solid var(--line); border-radius: var(--radius); background: rgb(255 255 255 / 0.015); animation: arch-in 0.5s var(--ease-out) both; transition: border-color 0.3s; }
-  .archive__item:hover { border-color: var(--line-2); }
+  @media (hover: hover) { .archive__item:hover { border-color: var(--line-2); } }
   .archive__head { display: flex; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; align-items: center; }
   .small { font-size: 0.72rem; }
   h2 { font-size: var(--step-2); }

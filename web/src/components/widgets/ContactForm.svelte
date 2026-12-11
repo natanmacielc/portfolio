@@ -149,7 +149,7 @@
   legend { font-size: 0.85rem; color: var(--fg-2); margin-bottom: 0.6rem; }
   .pick { display: inline-flex; flex-direction: row; align-items: center; padding: 0.45rem 0.9rem; border: 1px solid var(--line-2); border-radius: 999px; cursor: pointer; font-size: 0.85rem; transition: all 0.2s; }
   .pick input { position: absolute; opacity: 0; pointer-events: none; }
-  .pick:hover { border-color: var(--fg-2); color: var(--fg); }
+  @media (hover: hover) { .pick:hover { border-color: var(--fg-2); color: var(--fg); } }
   .pick.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   .pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
   .hp { position: absolute; left: -9999px; }

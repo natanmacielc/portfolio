@@ -52,7 +52,7 @@ const groups = Object.entries(r.skills as Record<string, string[]>).map(([k, ite
 <style>
   .matrix__grid { display: grid; gap: 0; border-top: 1px solid var(--line); }
   .matrix__row { display: grid; grid-template-columns: minmax(220px, 0.32fr) 1fr; gap: var(--space-4); align-items: center; padding: var(--space-4) var(--space-3); border-bottom: 1px solid var(--line); transition: background 0.22s var(--ease-out); }
-  .matrix__row:hover { background: var(--bg-1); }
+  @media (hover: hover) { .matrix__row:hover { background: var(--bg-1); } }
   .matrix__row.is-ai { background: linear-gradient(90deg, rgb(0 255 65 / 0.05), transparent 70%); }
   .matrix__row dt { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.8rem; align-items: baseline; }
   .matrix__n { color: var(--accent); font-size: 0.72rem; grid-row: span 2; }

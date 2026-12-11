@@ -158,7 +158,7 @@ const fmt = (n: number) => n.toLocaleString(pt ? 'pt-BR' : 'en');
   .edu__list { list-style: none; margin-top: var(--space-5); display: grid; gap: var(--space-4); }
   .edu__list li { display: grid; gap: 0.2rem; padding-top: var(--space-4); border-top: 1px solid var(--line); }
   .edu__list strong { font-family: var(--font-display); font-weight: 600; font-size: var(--step-1); letter-spacing: -0.01em; }
-  .edu__list li:hover strong { color: var(--accent); }
+  @media (hover: hover) { .edu__list li:hover strong { color: var(--accent); } }
   .edu__list .mono { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-soft); opacity: 0.85; }
   .edu__list .small { font-size: 0.8rem; }
   .small { font-size: 0.85rem; }

@@ -83,16 +83,18 @@ const menuId = (key: string) => `menu-${key.replace('.', '-')}`;
     transition: border-color 0.3s, background 0.3s, transform 0.5s var(--ease-out);
   }
   :global(html.scrolled) .header { border-bottom-color: var(--line); background: color-mix(in srgb, var(--bg) 82%, transparent); }
+  /* Phones: content scrolling under a see-through bar reads as clutter (a white button shows through as a grey slab). */
+  @media (max-width: 1080px) { :global(html.scrolled) .header { background: color-mix(in srgb, var(--bg) 95%, transparent); } }
   :global(html.scroll-down) .header-wrap { transform: translateY(calc(-1 * var(--band-h))); }
   .header-wrap { transition: transform 0.5s var(--ease-out); }
   .header__inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); }
   .header__brand { display: inline-flex; align-items: center; gap: 0.6rem; font-family: var(--font-mono); font-size: 0.92rem; font-weight: 500; }
   .header__logo { color: var(--accent); display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line-2); border-radius: 9px; background: rgb(0 255 65 / 0.04); filter: drop-shadow(0 0 6px rgb(0 255 65 / 0.35)); transition: transform 0.6s var(--ease-out), border-color 0.3s, box-shadow 0.3s; }
-  .header__brand:hover .header__logo, .header__brand:focus-visible .header__logo { border-color: var(--accent); box-shadow: 0 0 16px rgb(0 255 65 / 0.35); }
+  .header__brand:focus-visible .header__logo { border-color: var(--accent); box-shadow: 0 0 16px rgb(0 255 65 / 0.35); } @media (hover: hover) { .header__brand:hover .header__logo { border-color: var(--accent); box-shadow: 0 0 16px rgb(0 255 65 / 0.35); } }
   /* The mark is an event pipeline: on hover a packet travels producer → consumer, then the cursor blinks. */
   .mark__packet { stroke-dasharray: 14 100; stroke-dashoffset: 14; opacity: 0; }
-  .header__brand:hover .mark__packet, .header__brand:focus-visible .mark__packet { opacity: 1; animation: mark-packet 0.9s var(--ease-out) forwards; }
-  .header__brand:hover .mark__caret, .header__brand:focus-visible .mark__caret { animation: caret 1.05s steps(1) 0.6s infinite; }
+  .header__brand:focus-visible .mark__packet { opacity: 1; animation: mark-packet 0.9s var(--ease-out) forwards; } @media (hover: hover) { .header__brand:hover .mark__packet { opacity: 1; animation: mark-packet 0.9s var(--ease-out) forwards; } }
+  .header__brand:focus-visible .mark__caret { animation: caret 1.05s steps(1) 0.6s infinite; } @media (hover: hover) { .header__brand:hover .mark__caret { animation: caret 1.05s steps(1) 0.6s infinite; } }
   @keyframes mark-packet { from { stroke-dashoffset: 14; } 92% { opacity: 1; } to { stroke-dashoffset: -100; opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .mark__packet { display: none; } .header__brand .mark__caret { animation: none !important; } }
   .header__caret { color: var(--accent); animation: caret 1.05s steps(1) infinite; margin-left: 1px; }
@@ -120,12 +122,12 @@ const menuId = (key: string) => `menu-${key.replace('.', '-')}`;
     transition: opacity 0.2s, transform 0.3s var(--ease-out), visibility 0.2s;
     display: flex !important;
   }
-  .has-menu:hover .dropdown, .has-menu:focus-within .dropdown, .dropdown.open { opacity: 1; visibility: visible; transform: none; }
+  .has-menu:focus-within .dropdown, .dropdown.open { opacity: 1; visibility: visible; transform: none; } @media (hover: hover) { .has-menu:hover .dropdown { opacity: 1; visibility: visible; transform: none; } }
   .dropdown { min-width: 250px; }
   .dropdown a { display: flex; align-items: baseline; gap: 0.55rem; padding: 0.55rem 0.8rem; border-radius: 8px; font-size: 0.82rem; color: var(--fg-2); transition: color 0.2s, background 0.2s; }
   .dropdown__prompt { color: var(--accent); }
   .dropdown__path { margin-left: auto; font-size: 0.7rem; color: var(--muted); }
-  .dropdown a:hover, .dropdown a:focus-visible, .dropdown a[aria-current='page'] { background: rgb(0 255 65 / 0.07); color: var(--accent-soft); }
+  .dropdown a:focus-visible, .dropdown a[aria-current='page'] { background: rgb(0 255 65 / 0.07); color: var(--accent-soft); } @media (hover: hover) { .dropdown a:hover { background: rgb(0 255 65 / 0.07); color: var(--accent-soft); } }
 
   .header__tools { display: flex; align-items: center; gap: 0.5rem; }
   /* Segmented control: two halves of one pill, the current language filled. Each half is a 44px target on touch. */
@@ -139,7 +141,7 @@ const menuId = (key: string) => `menu-${key.replace('.', '-')}`;
   @media (hover: hover) { .header__lang a:not(.on):hover { color: var(--accent-soft); background: rgb(0 255 65 / 0.07); } }
   @media (pointer: coarse) { .header__lang a { min-width: 44px; height: 38px; } }
   .header__social { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--fg-2); transition: color 0.2s, background 0.2s; }
-  .header__social:hover, .header__social:focus-visible { color: var(--accent-soft); background: rgb(0 255 65 / 0.07); }
+  .header__social:focus-visible { color: var(--accent-soft); background: rgb(0 255 65 / 0.07); } @media (hover: hover) { .header__social:hover { color: var(--accent-soft); background: rgb(0 255 65 / 0.07); } }
 
 
   .header__status {

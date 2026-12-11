@@ -181,6 +181,10 @@ test('404 is a terminal with working links, localised under /pt', async ({ page 
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   await expect(page.locator('.nf__ls a').nth(2)).toHaveText('portfólio/');
   await expect(page.locator('.nf__ls a').nth(2)).toHaveAttribute('href', '/pt/portfolio');
+  // The whole page is Portuguese (dock too) and the address bar keeps what was typed.
+  await expect(page).toHaveURL(/\/pt\/nada$/);
+  await expect(page.locator('.nf__path')).toHaveText('/pt/nada');
+  await expect(page.locator('[data-dock]')).toContainText(/contato/i);
 });
 
 test('icon set is published and linked', async ({ page, request }) => {

@@ -178,7 +178,7 @@
     display: grid; place-items: center; color: var(--accent);
     transition: background 0.2s, transform 0.3s var(--ease-out);
   }
-  .deck-fab:hover, .deck-fab[aria-expanded='true'] { background: rgb(0 255 65 / 0.1); }
+  .deck-fab[aria-expanded='true'] { background: rgb(0 255 65 / 0.1); } @media (hover: hover) { .deck-fab:hover { background: rgb(0 255 65 / 0.1); } }
   .deck-fab:active { transform: scale(0.92); }
   .deck-fab__note { animation: pulse-note 2.4s ease-in-out infinite; }
   .deck-fab.playing .deck-fab__note { translate: 0 -4px; }
