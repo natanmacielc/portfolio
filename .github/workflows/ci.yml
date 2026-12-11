@@ -89,6 +89,10 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      # The widget follows the API's switch (askEnabled in infra/cdk.json): one flag turns Ask Natan on or off in both,
+      # and the e2e specs test whichever state ships.
+      - name: Read the Ask Natan switch
+        run: echo "PUBLIC_ASK_ENABLED=$(node -p "String(require('./infra/cdk.json').context.askEnabled === true)")" >> "$GITHUB_ENV"
       - run: npm run check -w web
       - run: npm run build -w web
       - run: npx -w web playwright install --with-deps chromium

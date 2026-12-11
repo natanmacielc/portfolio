@@ -59,7 +59,9 @@ both targets. If it changes, update `ASK_MODEL` and `app.ask.pricing` in `applic
 1. Live eval passes for the chosen model.
 2. Anthropic Console: a dedicated workspace with a monthly spend limit; its API key goes in SSM as a SecureString at
    `<APP_SSM_PATH>ANTHROPIC_API_KEY`.
-3. Deploy with `-c askEnabled=true` and build the web with `PUBLIC_ASK_ENABLED=true`.
+3. Set `"askEnabled": true` in `infra/cdk.json` and merge. That one switch turns on the API (`ASK_ENABLED`) and the
+   widget: CI builds the web with `PUBLIC_ASK_ENABLED` read from it. The API refuses to start in production with Ask on
+   and no `ANTHROPIC_API_KEY` in SSM, so a deploy without the key fails the smoke test and rolls back.
 4. First week: watch the queries below. Turn every `grounded=false` answer you can reproduce into an eval case.
 
 ## CloudWatch Logs Insights (`/aws/lambda/nimbos-api`)

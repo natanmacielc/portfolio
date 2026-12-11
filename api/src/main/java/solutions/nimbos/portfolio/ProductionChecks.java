@@ -9,7 +9,8 @@ import org.springframework.stereotype.Component;
  * In production (where {@code APP_SSM_PATH} is set, see {@link SsmParameters}) a missing secret must stop the API from
  * starting. Each one has a lenient local default that would otherwise fail silently: without {@code APP_SECRET} the
  * origin check is off and every HMAC key is random per instance; without Resend or {@code OWNER_EMAIL}, contact briefs
- * and newsletter confirmations answer "sent" while nothing is sent.
+ * and newsletter confirmations answer "sent" while nothing is sent; with Ask Natan on but no Anthropic key, the widget
+ * shows up and every answer fails.
  */
 @Component
 class ProductionChecks {
@@ -22,6 +23,7 @@ class ProductionChecks {
         if (blank(props.ownerEmail())) missing.add("OWNER_EMAIL");
         if (props.resend() == null || blank(props.resend().apiKey())) missing.add("RESEND_API_KEY");
         if (props.resend() == null || blank(props.resend().audienceId())) missing.add("RESEND_AUDIENCE_ID");
+        if (env.getProperty("app.ask.enabled", Boolean.class, false) && blank(env.getProperty("app.ask.api-key"))) missing.add("ANTHROPIC_API_KEY");
         if (!missing.isEmpty()) {
             throw new IllegalStateException("Missing production settings under " + ssm + ": " + String.join(", ", missing)
                     + " (see infra/README.md, step 2).");
