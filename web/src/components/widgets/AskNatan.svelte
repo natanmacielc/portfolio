@@ -49,6 +49,7 @@
 
   async function show() {
     open = true;
+    window.dispatchEvent(new CustomEvent('nimbos:panel', { detail: 'ask' }));
     await tick();
     inputEl?.focus();
   }
@@ -61,7 +62,11 @@
     document.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey);
     window.addEventListener('nimbos:ask', show);
+    // Another floating panel opening closes this one: they share the same corner.
+    const other = (e: Event) => { if ((e as CustomEvent).detail !== 'ask') open = false; };
+    window.addEventListener('nimbos:panel', other);
     return () => {
+      window.removeEventListener('nimbos:panel', other);
       document.removeEventListener('click', onClick);
       document.removeEventListener('keydown', onKey);
       window.removeEventListener('nimbos:ask', show);
@@ -129,7 +134,7 @@
 </script>
 
 <button class="ask-fab mono" type="button" aria-haspopup="dialog" aria-expanded={open} onclick={() => (open ? (open = false) : show())}>
-  <span aria-hidden="true">&gt;_</span> <span class="ask-fab__label">{L.fab}</span>
+  <span aria-hidden="true">&gt;_</span> {L.fab}
 </button>
 
 {#if open}
@@ -179,16 +184,14 @@
 {/if}
 
 <style>
+  /* One of the three buttons in the desktop pill (.fab-dock in global.css); hidden below 1080px. */
   .ask-fab {
-    position: fixed; right: 5.4rem; bottom: 1.25rem; z-index: 60; height: 52px; padding: 0 1.1rem; border-radius: 999px;
-    border: 1px solid var(--line-strong, var(--line)); background: rgb(0 10 3 / 0.85); color: var(--accent); font-size: 0.8rem; letter-spacing: 0.08em;
-    backdrop-filter: blur(8px); box-shadow: 0 0 0 1px rgb(0 255 65 / 0.08), 0 10px 30px rgb(0 0 0 / 0.5);
-    transition: transform 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out), border-color 0.22s;
+    height: 44px; padding: 0 1.05rem; border-radius: 999px; color: var(--accent); font-size: 0.8rem; letter-spacing: 0.08em;
+    border: 1px solid rgb(0 255 65 / 0.35); background: rgb(0 255 65 / 0.06); transition: background 0.2s, border-color 0.2s;
   }
-  .ask-fab:active { transform: scale(0.94); }
-  @media (hover: hover) { .ask-fab:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 0 0 1px rgb(0 255 65 / 0.25), 0 0 24px rgb(0 255 65 / 0.25); } }
+  .ask-fab[aria-expanded='true'] { background: rgb(0 255 65 / 0.14); border-color: var(--accent); } @media (hover: hover) { .ask-fab:hover { background: rgb(0 255 65 / 0.14); border-color: var(--accent); } }
   .ask {
-    position: fixed; right: 1.25rem; bottom: 5.2rem; z-index: 61; width: min(420px, calc(100vw - 2.5rem)); max-height: min(620px, calc(100svh - 7rem));
+    position: fixed; right: 1.25rem; bottom: 5.4rem; z-index: 61; width: min(420px, calc(100vw - 2.5rem)); max-height: min(620px, calc(100svh - 7rem));
     display: grid; grid-template-rows: auto 1fr auto auto; border: 1px solid var(--line-strong, var(--line)); border-radius: 16px;
     background: rgb(1 8 3 / 0.96); backdrop-filter: blur(12px); box-shadow: 0 30px 80px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(0 255 65 / 0.06);
     overflow: hidden; animation: ask-in 0.28s var(--ease-out);
@@ -201,11 +204,11 @@
   .ask__title { color: var(--fg); font-size: 0.82rem; }
   .ask__sub { color: var(--muted); font-size: 0.72rem; }
   .ask__close { font-size: 1.3rem; line-height: 1; color: var(--muted); padding: 0.2rem 0.4rem; }
-  .ask__close:hover { color: var(--accent); }
+  @media (hover: hover) { .ask__close:hover { color: var(--accent); } }
   .ask__log { overflow-y: auto; padding: 1rem; display: grid; gap: 0.9rem; align-content: start; font-size: 0.88rem; }
   .ask__suggest { list-style: none; padding: 0; display: grid; gap: 0.4rem; }
   .ask__suggest button { width: 100%; text-align: left; padding: 0.55rem 0.7rem; border: 1px solid var(--line); border-radius: 10px; color: var(--fg-2); font-size: 0.76rem; transition: border-color 0.2s, color 0.2s; }
-  .ask__suggest button:hover { border-color: var(--accent); color: var(--accent); }
+  @media (hover: hover) { .ask__suggest button:hover { border-color: var(--accent); color: var(--accent); } }
   .ask__msg.is-user p { color: var(--accent-soft, var(--accent)); font-size: 0.8rem; }
   .ask__prompt { color: var(--accent); }
   .ask__text { color: var(--fg); white-space: pre-wrap; line-height: 1.55; }
@@ -215,7 +218,7 @@
   .ask__cites a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
   .ask__mark { font-size: 0.68em; margin-left: 1px; color: var(--accent); }
   .ask__mark a { color: inherit; text-decoration: none; }
-  .ask__mark a:hover { text-decoration: underline; }
+  @media (hover: hover) { .ask__mark a:hover { text-decoration: underline; } }
   .ask__unverified { margin-top: 0.3rem; font-size: 0.68rem; color: #fcd34d; }
   .ask__meta { margin-top: 0.25rem; font-size: 0.64rem; color: var(--muted); opacity: 0.8; }
   .ask__form { display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 0.8rem; border-top: 1px solid var(--line); }
@@ -224,11 +227,9 @@
   .ask__form button:disabled { opacity: 0.4; }
   .ask__disclaimer { padding: 0 1rem 0.7rem; font-size: 0.64rem; color: var(--muted); }
   .caret { display: inline-block; width: 0.55em; height: 1em; margin-left: 2px; vertical-align: text-bottom; background: var(--accent); animation: caret 1.05s steps(1) infinite; }
-  /* On a phone the three floating buttons are 44px circles in the corners, so they cover as little text as possible. */
-  @media (max-width: 600px) {
-    .ask-fab { right: 3.75rem; bottom: 1rem; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; font-size: 0.85rem; letter-spacing: 0; }
-    .ask-fab__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-    .ask { right: 0.75rem; bottom: 4.2rem; }
+  /* Phones and tablets: opened from the dock, it rises above it, edge to edge. */
+  @media (max-width: 1080px) {
+    .ask { left: 0.5rem; right: 0.5rem; width: auto; bottom: calc(var(--dock-h) + var(--safe-b) + 0.5rem); max-height: calc(100dvh - var(--dock-h) - var(--safe-b) - var(--header-h) - 1.5rem); }
   }
   @media (prefers-reduced-motion: reduce) { .ask { animation: none; } .caret { animation: none; } }
 </style>

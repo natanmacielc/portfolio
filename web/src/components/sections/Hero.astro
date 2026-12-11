@@ -19,7 +19,7 @@ const current = resume(lang).experience.find((e) => !e.end);
       <div class="btn-row" data-reveal>
         <a href={href(lang, '/contact')} class="btn btn-primary" data-magnetic>{t(lang, 'hero.cta.primary')} <span class="arrow" aria-hidden="true">→</span></a>
         <a href="#selected-work" class="btn btn-secondary" data-magnetic>{t(lang, 'hero.cta.secondary')}</a>
-        {ASK_ENABLED && <button type="button" class="btn btn-secondary" data-ask-open data-magnetic><span aria-hidden="true">&gt;_</span> {lang === 'pt' ? 'Pergunte à minha IA' : 'Ask my AI'}</button>}
+        {ASK_ENABLED && <button type="button" class="btn btn-secondary" data-ask-open data-magnetic><span aria-hidden="true">&gt;_</span> {lang === 'pt' ? <>Pergunte à <span class="hide-phone">minha </span>IA</> : 'Ask my AI'}</button>}
       </div>
       <div class="hero__meta mono" data-reveal="fade">
         {current && <span><i class="pulse-dot"></i>{current.org} · {lang === 'pt' ? 'atual' : 'current'}</span>}
@@ -56,4 +56,22 @@ const current = resume(lang).experience.find((e) => !e.end);
     .hero__term :global(.term__body) { min-height: calc(9 * 1.6em + 2.2rem); }
     .hero__scroll { display: none; }
   }
+  /* Phones: the hero is the first screen, not a full-height poster. Hello, headline, pitch and the main button fit
+     in 390×664 above the dock; the live terminal follows them instead of pushing them down. */
+  @media (max-width: 600px) {
+    .hero { min-height: 0; align-items: flex-start; padding-top: calc(var(--header-h) + var(--band-h)); }
+    .hero__grid { padding-block: var(--space-6) var(--space-7); gap: var(--space-6); }
+    .hero__hello { font-size: 0.82rem; margin-bottom: var(--space-4); }
+    .hero__title { font-size: clamp(2.05rem, 1.15rem + 4.5vw, 2.8rem); max-width: none; line-height: 1.02; }
+    .hero__body { margin-top: var(--space-4); font-size: 1rem; line-height: 1.55; }
+    /* Primary full width, the other two side by side (minmax(0, 1fr): a long label must not widen its column past the
+       screen); one column on the narrowest phones. */
+    .btn-row { margin-top: var(--space-5); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .btn-row .btn { justify-content: center; padding-inline: 0.8em; white-space: nowrap; min-width: 0; }
+    .hide-phone { display: none; }
+    .btn-row .btn:first-child { grid-column: 1 / -1; }
+    .hero__meta { margin-top: var(--space-5); gap: 0.4rem; }
+    .hero__meta span { padding: 0.3rem 0.65rem; border: 1px solid var(--line); border-radius: 999px; background: rgb(0 0 0 / 0.4); }
+  }
+  @media (max-width: 359px) { .btn-row { grid-template-columns: minmax(0, 1fr); } }
 </style>

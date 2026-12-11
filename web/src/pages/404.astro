@@ -4,41 +4,40 @@ import AsciiField from '../components/fx/AsciiField.svelte';
 import { langFromPath, href } from '../i18n/utils';
 const lang = langFromPath(Astro.url.pathname);
 const pt = lang === 'pt';
-const links = [['/', 'home'], ['/ai', 'ai'], ['/portfolio', 'portfolio'], ['/resume', 'resume'], ['/contact', 'contact']];
+const links = [['/', 'home', 'início'], ['/ai', 'ai', 'ia'], ['/portfolio', 'portfolio', 'portfólio'], ['/resume', 'resume', 'currículo'], ['/contact', 'contact', 'contato']];
 ---
 <Base lang={lang} title="404" noindex path="/404">
   <section class="nf">
     <AsciiField client:load cell={16} density={0.3} opacity={0.5} glitch excludeEllipse={{ cx: 0.5, cy: 0.5, rx: 0.34, ry: 0.3 }} />
     <div class="nf__inner">
       <p class="nf__code mono" aria-hidden="true" data-decrypt>404</p>
-      <h1 data-decrypt data-pt="Você tomou a pílula errada.">{pt ? 'Você tomou a pílula errada.' : 'You took the wrong pill.'}</h1>
+      <h1 data-decrypt>{pt ? 'Você tomou a pílula errada.' : 'You took the wrong pill.'}</h1>
       <div class="nf__term mono" role="group" aria-label={pt ? 'Saída do terminal' : 'Terminal output'}>
         <p><span class="nf__prompt">natan@portfolio:~$</span> cd <span class="nf__path" data-path></span></p>
-        <p class="nf__err" data-pt="cd: rota não encontrada (HTTP 404)">{pt ? 'cd: rota não encontrada (HTTP 404)' : 'cd: no such route (HTTP 404)'}</p>
+        <p class="nf__err">{pt ? 'cd: rota não encontrada (HTTP 404)' : 'cd: no such route (HTTP 404)'}</p>
         <p><span class="nf__prompt">natan@portfolio:~$</span> ls</p>
         <ul class="nf__ls">
-          {links.map(([p, label], i) => <li><a href={href(lang, p)} data-pt-href={href('pt', p)} data-pt={`${(['início', 'ia', 'portfólio', 'currículo', 'contato'])[i]}/`}>{label}/</a></li>)}
+          {links.map(([p, en, ptLabel]) => <li><a href={href(lang, p)}>{pt ? ptLabel : en}/</a></li>)}
         </ul>
         <p><span class="nf__prompt">natan@portfolio:~$</span> <span class="caret" aria-hidden="true"></span></p>
       </div>
       <div class="btn-row">
-        <a class="btn btn-primary" href={href(lang, '/')} data-pt-href="/pt" data-pt="Voltar ao início">{pt ? 'Voltar ao início' : 'Back to start'}</a>
-        <a class="btn btn-secondary" href={href(lang, '/portfolio')} data-pt-href={href('pt', '/portfolio')} data-pt="Ver portfólio">{pt ? 'Ver portfólio' : 'See the work'}</a>
+        <a class="btn btn-primary" href={href(lang, '/')}>{pt ? 'Voltar ao início' : 'Back to start'}</a>
+        <a class="btn btn-secondary" href={href(lang, '/portfolio')}>{pt ? 'Ver portfólio' : 'See the work'}</a>
       </div>
     </div>
   </section>
 </Base>
 <script>
-  const el = document.querySelector<HTMLElement>('[data-path]');
-  if (el) el.textContent = decodeURIComponent(location.pathname).slice(0, 60);
-  // One 404.html serves every locale: switch to Portuguese under /pt.
-  if (document.documentElement.lang !== 'pt-BR' && /^\/pt(\/|$)/.test(location.pathname)) {
-    document.documentElement.lang = 'pt-BR';
-    document.querySelectorAll<HTMLElement>('[data-pt]').forEach((n) => {
-      n.textContent = n.dataset.pt!;
-      if (n.hasAttribute('data-decrypt')) { n.dataset.decryptText = n.dataset.pt!; n.setAttribute('aria-label', n.dataset.pt!); }
-    });
-    document.querySelectorAll<HTMLAnchorElement>('[data-pt-href]').forEach((a) => (a.href = a.dataset.ptHref!));
+  // CloudFront serves this one page for every missing path. Under /pt, the Portuguese build of it (/pt/404) takes
+  // over, and then restores the URL the visitor typed (?from=), so the address bar and the terminal show it.
+  const pt = document.documentElement.lang === 'pt-BR';
+  if (!pt && /^\/pt(\/|$)/.test(location.pathname)) location.replace('/pt/404?from=' + encodeURIComponent(location.pathname));
+  else {
+    const from = pt ? new URLSearchParams(location.search).get('from') : null;
+    if (from && /^\/pt(\/|$)/.test(from)) history.replaceState(history.state, '', from);
+    const el = document.querySelector<HTMLElement>('[data-path]');
+    if (el) el.textContent = decodeURIComponent(location.pathname).slice(0, 60);
   }
 </script>
 <style>
@@ -62,5 +61,5 @@ const links = [['/', 'home'], ['/ai', 'ai'], ['/portfolio', 'portfolio'], ['/res
   .nf__err { color: #ff6b6b; }
   .nf__ls { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; padding: 0; list-style: none; }
   .nf__ls a { color: var(--accent-soft, var(--accent)); text-decoration: underline; text-underline-offset: 3px; }
-  .nf__ls a:hover, .nf__ls a:focus-visible { color: var(--accent); text-shadow: 0 0 8px rgb(0 255 65 / 0.5); }
+  .nf__ls a:focus-visible { color: var(--accent); text-shadow: 0 0 8px rgb(0 255 65 / 0.5); } @media (hover: hover) { .nf__ls a:hover { color: var(--accent); text-shadow: 0 0 8px rgb(0 255 65 / 0.5); } }
 </style>

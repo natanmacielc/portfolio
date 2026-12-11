@@ -83,8 +83,14 @@ const fmt = (n: number) => n.toLocaleString(pt ? 'pt-BR' : 'en');
           </div>
           <div class="tl__body">
             <h2>{e.role} <span class="muted">· {e.org}</span></h2>
-            <ul>{e.highlights.map((h) => <li>{h}</li>)}</ul>
-            <div class="chips">{e.stack.map((s) => <span class="chip">{s}</span>)}</div>
+            <ul>{e.highlights.slice(0, 2).map((h) => <li>{h}</li>)}</ul>
+            {e.highlights.length > 2 && (
+              <details class="tl__more" data-open-wide>
+                <summary class="mono">{pt ? `+${e.highlights.length - 2} destaques` : `+${e.highlights.length - 2} highlights`}</summary>
+                <ul>{e.highlights.slice(2).map((h) => <li>{h}</li>)}</ul>
+              </details>
+            )}
+            <div class="chips" role="group" data-scroll-x aria-label={`Stack · ${e.org}`}>{e.stack.map((s) => <span class="chip">{s}</span>)}</div>
           </div>
         </li>
       ))}
@@ -127,15 +133,36 @@ const fmt = (n: number) => n.toLocaleString(pt ? 'pt-BR' : 'en');
   .tl__year { font-family: var(--font-display); font-size: var(--step-3); color: var(--fg); font-weight: 600; }
   .tl__body h2 { font-size: var(--step-2); }
   .tl__body ul { margin: var(--space-4) 0; padding-left: 1.1em; color: var(--fg-2); display: grid; gap: 0.45rem; }
+  /* The rest of a role's highlights: always open on wide screens (lib/rail.ts), one tap away on a phone. */
+  .tl__more > ul { margin-top: calc(-1 * var(--space-2)); }
+  .tl__more summary {
+    display: inline-flex; align-items: center; gap: 0.4rem; min-height: 40px; margin-bottom: var(--space-3); padding: 0 0.9rem;
+    border: 1px solid var(--line-2); border-radius: 999px; font-size: 0.74rem; color: var(--accent-soft); cursor: pointer; list-style: none;
+  }
+  .tl__more summary::-webkit-details-marker { display: none; }
+  .tl__more summary::after { content: '+'; color: var(--accent); }
+  .tl__more[open] summary::after { content: '−'; }
+  @media (min-width: 761px) { .tl__more summary { display: none; } }
+  /* Phones: a role's stack is one sideways strip instead of four lines of chips. */
+  @media (max-width: 760px) {
+    .tl { padding-block: var(--space-5); }
+    .tl__body { min-width: 0; }
+    .tl__body .chips {
+      flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+      mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent); padding-right: 2rem;
+    }
+    .tl__body .chips::-webkit-scrollbar { display: none; }
+    .tl__body .chips .chip { flex: none; }
+  }
   .edu { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-7); }
   .edu__list { list-style: none; margin-top: var(--space-5); display: grid; gap: var(--space-4); }
   .edu__list li { display: grid; gap: 0.2rem; padding-top: var(--space-4); border-top: 1px solid var(--line); }
   .edu__list strong { font-family: var(--font-display); font-weight: 600; font-size: var(--step-1); letter-spacing: -0.01em; }
-  .edu__list li:hover strong { color: var(--accent); }
+  @media (hover: hover) { .edu__list li:hover strong { color: var(--accent); } }
   .edu__list .mono { font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-soft); opacity: 0.85; }
   .edu__list .small { font-size: 0.8rem; }
   .small { font-size: 0.85rem; }
   .kicker { display: flex; }
   @media (max-width: 480px) { dl div { grid-template-columns: 6.5rem minmax(0, 1fr); } }
-  @media (max-width: 960px) { .about, .edu { grid-template-columns: minmax(0, 1fr); } .glance { position: static; } .tl { grid-template-columns: 1fr; gap: var(--space-3); } }
+  @media (max-width: 960px) { .about, .edu { grid-template-columns: minmax(0, 1fr); } .glance { position: static; } .tl { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); } }
 </style>

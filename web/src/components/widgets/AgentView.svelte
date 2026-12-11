@@ -3,7 +3,7 @@
    * "What an agent sees": a floating toggle that opens this page's Markdown twin (the file served to
    * `Accept: text/markdown` and linked as rel=alternate), with Rendered / Source tabs, copy and download.
    */
-  import { tick } from 'svelte';
+  import { onMount, tick } from 'svelte';
 
   let { lang }: { lang: 'en' | 'pt' } = $props();
   const pt = lang === 'pt';
@@ -22,6 +22,7 @@
   async function toggle() {
     open = !open;
     if (!open) return;
+    window.dispatchEvent(new CustomEvent('nimbos:panel', { detail: 'agent' }));
     url = document.querySelector<HTMLLinkElement>('link[rel="alternate"][type="text/markdown"]')?.getAttribute('href') ?? '';
     md = null; failed = false;
     try {
@@ -34,6 +35,15 @@
     await tick();
     panel?.focus();
   }
+
+  // The dock's terminal sheet opens it with `nimbos:agent`; another floating panel opening closes it (they share a corner).
+  onMount(() => {
+    const show = () => { if (!open) toggle(); };
+    const other = (e: Event) => { if ((e as CustomEvent).detail !== 'agent') open = false; };
+    window.addEventListener('nimbos:agent', show);
+    window.addEventListener('nimbos:panel', other);
+    return () => { window.removeEventListener('nimbos:agent', show); window.removeEventListener('nimbos:panel', other); };
+  });
 
   async function copy() {
     if (!md) return;
@@ -124,15 +134,15 @@
 {/if}
 
 <style>
+  /* One of the three buttons in the desktop pill (.fab-dock in global.css); hidden below 1080px. */
   .agent-fab {
-    position: fixed; left: 1.25rem; bottom: 1.25rem; z-index: 60; height: 52px; padding: 0 0.9rem; display: flex; align-items: center; gap: 0.55rem;
-    border-radius: 999px; border: 1px solid var(--line-strong, var(--line)); background: rgb(0 10 3 / 0.85); color: var(--accent);
-    backdrop-filter: blur(8px); box-shadow: 0 10px 30px rgb(0 0 0 / 0.5); transition: transform 0.22s var(--ease-out), border-color 0.22s, box-shadow 0.22s;
+    height: 44px; padding: 0 0.95rem; display: flex; align-items: center; gap: 0.55rem; border-radius: 999px; color: var(--accent);
+    transition: background 0.2s, color 0.2s;
   }
-  .agent-fab:hover, .agent-fab[aria-expanded='true'] { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 0 24px rgb(0 255 65 / 0.25); }
+  .agent-fab[aria-expanded='true'] { background: rgb(0 255 65 / 0.1); } @media (hover: hover) { .agent-fab:hover { background: rgb(0 255 65 / 0.1); } }
   .agent-fab__badge { font-size: 0.62rem; letter-spacing: 0.14em; }
   .agent {
-    position: fixed; left: 1.25rem; bottom: 5.2rem; z-index: 61; width: min(560px, calc(100vw - 2.5rem)); max-height: min(70svh, 640px);
+    position: fixed; right: 1.25rem; bottom: 5.4rem; z-index: 61; width: min(560px, calc(100vw - 2.5rem)); max-height: min(70svh, 640px);
     display: grid; grid-template-rows: auto auto 1fr; border: 1px solid var(--line-strong, var(--line)); border-radius: 16px;
     background: rgb(1 8 3 / 0.97); backdrop-filter: blur(12px); box-shadow: 0 30px 80px rgb(0 0 0 / 0.6); overflow: hidden; outline: none;
     animation: agent-in 0.28s var(--ease-out);
@@ -143,11 +153,11 @@
   .agent__hint { font-size: 0.7rem; color: var(--muted); margin-top: 0.2rem; }
   .agent__hint a { color: var(--accent); }
   .agent__close { font-size: 1.3rem; color: var(--muted); align-self: start; }
-  .agent__close:hover { color: var(--accent); }
+  @media (hover: hover) { .agent__close:hover { color: var(--accent); } }
   .agent__bar { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; border-bottom: 1px solid var(--line); }
   .agent__tabs, .agent__actions { display: flex; gap: 0.35rem; }
   .agent__bar button { font-size: 0.7rem; padding: 0.35rem 0.65rem; border-radius: 8px; border: 1px solid var(--line); color: var(--fg-2); }
-  .agent__bar button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  @media (hover: hover) { .agent__bar button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); } }
   .agent__tabs button[aria-selected='true'] { background: var(--accent); border-color: var(--accent); color: #031003; }
   .agent__body { overflow: auto; padding: 1rem; font-size: 0.84rem; }
   .agent__src { white-space: pre-wrap; word-break: break-word; font-family: var(--font-mono); font-size: 0.72rem; color: var(--fg-2); }
@@ -164,7 +174,13 @@
   .agent__md :global(.fm div) { display: grid; grid-template-columns: 100px 1fr; gap: 0.6rem; }
   .agent__md :global(.fm dt) { color: var(--accent); }
   .agent__md :global(.fm dd) { margin: 0; color: var(--muted); }
-  @media (max-width: 600px) { .agent-fab__badge { display: none; } .agent-fab { left: 1rem; bottom: 1rem; width: 44px; height: 44px; padding: 0; justify-content: center; } .agent { left: 0.75rem; bottom: 4.2rem; } }
+  /* Phones and tablets: opened from the dock, it rises above it, edge to edge. */
+  @media (max-width: 1080px) {
+    .agent { left: 0.5rem; right: 0.5rem; width: auto; bottom: calc(var(--dock-h) + var(--safe-b) + 0.5rem); max-height: calc(100dvh - var(--dock-h) - var(--safe-b) - var(--header-h) - 1.5rem); }
+    .agent__close { width: 44px; height: 44px; margin: -0.5rem -0.6rem 0 0; }
+    .agent__bar { flex-wrap: wrap; }
+    .agent__bar button { min-height: 36px; }
+  }
   @media print { .agent-fab, .agent { display: none; } }
   @media (prefers-reduced-motion: reduce) { .agent { animation: none; } }
 </style>

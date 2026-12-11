@@ -102,12 +102,12 @@
 {:else}
   <form class="form" onsubmit={submit} novalidate={false} bind:this={formEl}>
     <div class="row">
-      <label>{labels.name} *<input required maxlength="120" autocomplete="name" bind:value={name} aria-invalid={!!invalid.name} aria-describedby={describe('name')} />
+      <label>{labels.name} *<input required maxlength="120" autocomplete="name" autocapitalize="words" enterkeyhint="next" bind:value={name} aria-invalid={!!invalid.name} aria-describedby={describe('name')} />
         {#if invalid.name}<span class="field-err" id="err-name">{invalid.name}</span>{/if}</label>
-      <label>{labels.email} *<input required type="email" maxlength="200" autocomplete="email" bind:value={email} aria-invalid={!!invalid.contact} aria-describedby={describe('contact')} />
+      <label>{labels.email} *<input required type="email" maxlength="200" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="next" bind:value={email} aria-invalid={!!invalid.contact} aria-describedby={describe('contact')} />
         {#if invalid.contact}<span class="field-err" id="err-contact">{invalid.contact}</span>{/if}</label>
     </div>
-    <label>{labels.company}<input maxlength="120" autocomplete="organization" bind:value={company} aria-invalid={!!invalid.company} aria-describedby={describe('company')} />
+    <label>{labels.company}<input maxlength="120" autocomplete="organization" enterkeyhint="next" bind:value={company} aria-invalid={!!invalid.company} aria-describedby={describe('company')} />
       {#if invalid.company}<span class="field-err" id="err-company">{invalid.company}</span>{/if}</label>
     <fieldset>
       <legend>{labels.budget}</legend>
@@ -149,11 +149,12 @@
   legend { font-size: 0.85rem; color: var(--fg-2); margin-bottom: 0.6rem; }
   .pick { display: inline-flex; flex-direction: row; align-items: center; padding: 0.45rem 0.9rem; border: 1px solid var(--line-2); border-radius: 999px; cursor: pointer; font-size: 0.85rem; transition: all 0.2s; }
   .pick input { position: absolute; opacity: 0; pointer-events: none; }
-  .pick:hover { border-color: var(--fg-2); color: var(--fg); }
+  @media (hover: hover) { .pick:hover { border-color: var(--fg-2); color: var(--fg); } }
   .pick.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
   .pick:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
   .hp { position: absolute; left: -9999px; }
   .actions { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+  @media (max-width: 600px) { .actions .btn { width: 100%; justify-content: center; } }
   .small { font-size: 0.7rem; }
   .err, .field-err { color: #ff8d8d; font-size: 0.85rem; }
   .field-err { font-size: 0.78rem; }

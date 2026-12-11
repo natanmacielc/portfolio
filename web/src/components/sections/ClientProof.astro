@@ -24,7 +24,7 @@ const orgs = [
       <h2 id="client-proof-title" class="kicker" data-reveal="fade">{t(lang, 'proof.title')}</h2>
       <p class="client-proof__sub mono" data-reveal="fade">{pt ? 'bancos · pagamentos · seguros' : 'banking · payments · insurance'}</p>
     </div>
-    <ul class="client-proof__grid" data-reveal-group>
+    <ul class="client-proof__grid rail rail--narrow" data-rail data-reveal-group>
       {orgs.map((o, i) => (
         <li data-reveal-item style={`--d:${(i * -0.7).toFixed(1)}s`}>
           <HoloLogo

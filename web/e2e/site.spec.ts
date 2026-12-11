@@ -85,17 +85,21 @@ test('an #anchor in the URL is kept after the page loads', async ({ page }) => {
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 });
 
-test('mobile menu keeps focus inside and returns it to the burger', async ({ page }) => {
+test('the "More" sheet keeps focus inside and returns it to its button', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/about');
-  const burger = page.locator('[data-burger]');
-  await burger.click();
-  await expect(page.locator('#mobile-menu a').first()).toBeFocused();
-  await expect(page.locator('main')).toHaveJSProperty('inert', true);
+  const more = page.locator('[data-sheet-open="sheet-more"]');
+  await more.click();
+  await expect(page.locator('#sheet-more')).toBeVisible();
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  // A modal dialog makes the rest of the page inert: nothing behind it can take focus.
+  const focusBehind = () => page.evaluate(() => { const a = document.querySelector<HTMLElement>('main a')!; a.focus(); return document.activeElement === a; });
+  expect(await focusBehind(), 'page behind the sheet is inert').toBe(false);
   await page.keyboard.press('Escape');
-  await expect(page.locator('#mobile-menu')).toBeHidden();
-  await expect(burger).toBeFocused();
-  await expect(page.locator('main')).toHaveJSProperty('inert', false);
+  await expect(page.locator('#sheet-more')).toBeHidden();
+  await expect(more).toBeFocused();
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  expect(await focusBehind(), 'page is usable again').toBe(true);
 });
 
 test('reduced motion: no canvas or script errors', async ({ browser }) => {
@@ -177,6 +181,10 @@ test('404 is a terminal with working links, localised under /pt', async ({ page 
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
   await expect(page.locator('.nf__ls a').nth(2)).toHaveText('portfólio/');
   await expect(page.locator('.nf__ls a').nth(2)).toHaveAttribute('href', '/pt/portfolio');
+  // The whole page is Portuguese (dock too) and the address bar keeps what was typed.
+  await expect(page).toHaveURL(/\/pt\/nada$/);
+  await expect(page.locator('.nf__path')).toHaveText('/pt/nada');
+  await expect(page.locator('[data-dock]')).toContainText(/contato/i);
 });
 
 test('icon set is published and linked', async ({ page, request }) => {

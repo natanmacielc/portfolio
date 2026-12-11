@@ -18,7 +18,9 @@
   onMount(() => {
     const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
     const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
+    // failIfMajorPerformanceCaveat: no context when WebGL would run in software (a blocklisted GPU on a cheap phone,
+    // a GPU-less VM). A full-screen shader there takes the whole main thread, so the CSS dot grid is the better background.
+    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
     if (!gl) return; // the CSS dot grid on body::before stays as the background
     host.appendChild(canvas);
 
@@ -156,7 +158,8 @@
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const interval = light || now - active > 3000 ? 83 : 33; // ~30 fps while in use is plenty for a background
-      if (now - last < interval) return;
+      // A sheet (dock menu) covers the page with its backdrop: nothing to draw for.
+      if (now - last < interval || document.documentElement.classList.contains('sheet-open')) return;
       last = now;
       const k = target.x < 0 ? 1 : 0.15;
       mouse.x += (target.x - mouse.x) * k; mouse.y += (target.y - mouse.y) * k;

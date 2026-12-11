@@ -27,7 +27,7 @@ const crumbs = breadcrumbGraph([
 ---
 
 <Base lang={lang} title={d.title} description={d.summary} path={`/work/${entry.slug}`} jsonLd={[crumbs]}>
-  <article class="case">
+  <article class="case" data-read-progress>
     <header class="page-hero container">
       <span class="kicker" data-reveal="fade">06 / {pt ? 'Estudo de caso' : 'Case study'} — {d.org}</span>
       <h1 data-split>{d.title}</h1>

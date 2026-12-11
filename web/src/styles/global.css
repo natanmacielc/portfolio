@@ -54,15 +54,22 @@
   --radius-btn: 12px;
   --radius-sm: 8px;
   --container: 1200px;
-  --gutter: clamp(1.25rem, 5vw, 3.5rem);
+  --gutter: max(clamp(1.25rem, 5vw, 3.5rem), env(safe-area-inset-left), env(safe-area-inset-right));
   --header-h: 64px;
   --band-h: 30px;
+  /* The phone's bottom navigation (Dock.astro) and the home-indicator strip under it (viewport-fit=cover). */
+  --dock-h: 62px;
+  --safe-b: env(safe-area-inset-bottom, 0px);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-emph: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-hover: 0.22s;
   --dur-reveal: 0.64s;
 }
+
+@media (max-width: 1080px) { :root { --header-h: 56px; } }
+/* Phones: tighter rhythm between sections, so a screen holds a section's point instead of its padding. */
+@media (max-width: 600px) { :root { --space-7: 2.25rem; --space-8: 3rem; --space-9: 4rem; } }
 
 /* ───────── reset ───────── */
 *, *::before, *::after { box-sizing: border-box; }
@@ -93,7 +100,7 @@ body::before {
 @keyframes dot-cascade { to { background-position: 0 220px; } }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: rgb(134 239 172 / 0.16); border-radius: 99px; border: 2px solid #000; }
-::-webkit-scrollbar-thumb:hover { background: rgb(134 239 172 / 0.26); }
+@media (hover: hover) { ::-webkit-scrollbar-thumb:hover { background: rgb(134 239 172 / 0.26); } }
 ::-webkit-scrollbar-track { background: transparent; }
 
 img, video, canvas, svg { display: block; max-width: 100%; }
@@ -160,15 +167,19 @@ main { position: relative; z-index: 1; }
   white-space: nowrap;
 }
 .btn-primary { --btn-bg: #f5f1ea; --btn-fg: #03120a; --btn-line: #f5f1ea; }
-.btn-primary:hover, .btn-primary:focus-visible {
+.btn-primary:focus-visible {
   --btn-bg: #fff; --btn-line: var(--accent-soft);
   box-shadow: 0 0 0 1px var(--accent-soft), 0 0 24px rgb(0 255 65 / 0.3);
   transform: translateY(-1px);
-}
+} @media (hover: hover) { .btn-primary:hover {
+  --btn-bg: #fff; --btn-line: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent-soft), 0 0 24px rgb(0 255 65 / 0.3);
+  transform: translateY(-1px);
+} }
 .btn-secondary { --btn-bg: rgb(0 0 0 / 0.35); backdrop-filter: blur(8px); }
-.btn-secondary:hover, .btn-secondary:focus-visible { --btn-line: var(--line-bright); background: rgb(0 255 65 / 0.06); color: var(--accent-soft); }
+.btn-secondary:focus-visible { --btn-line: var(--line-bright); background: rgb(0 255 65 / 0.06); color: var(--accent-soft); } @media (hover: hover) { .btn-secondary:hover { --btn-line: var(--line-bright); background: rgb(0 255 65 / 0.06); color: var(--accent-soft); } }
 .btn .arrow { transition: transform var(--dur-hover) var(--ease-out); }
-.btn:hover .arrow { transform: translateX(3px); }
+@media (hover: hover) { .btn:hover .arrow { transform: translateX(3px); } }
 .btn-row { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 
 .link-inline {
@@ -178,9 +189,9 @@ main { position: relative; z-index: 1; }
   transition: color var(--dur-hover), border-color var(--dur-hover), text-shadow var(--dur-hover);
   padding-bottom: 2px;
 }
-.link-inline:hover, .link-inline:focus-visible { color: var(--accent); border-bottom-color: var(--accent-soft); text-shadow: 0 0 12px rgb(0 255 65 / 0.45); }
+.link-inline:focus-visible { color: var(--accent); border-bottom-color: var(--accent-soft); text-shadow: 0 0 12px rgb(0 255 65 / 0.45); } @media (hover: hover) { .link-inline:hover { color: var(--accent); border-bottom-color: var(--accent-soft); text-shadow: 0 0 12px rgb(0 255 65 / 0.45); } }
 .prose a, a.underline { text-decoration: underline; text-decoration-color: var(--line-bright); text-underline-offset: 3px; transition: text-decoration-color 0.2s, color 0.2s; }
-.prose a:hover, a.underline:hover { color: var(--accent-soft); text-decoration-color: var(--accent-soft); }
+@media (hover: hover) { .prose a:hover, a.underline:hover { color: var(--accent-soft); text-decoration-color: var(--accent-soft); } }
 
 /* Terminal-style link: ">_" grows in, glowing underline sweeps (header, footer, menus). */
 .term-link { position: relative; display: inline-flex; align-items: center; transition: color var(--dur-hover); }
@@ -195,9 +206,9 @@ main { position: relative; z-index: 1; }
   transform: scaleX(0); transform-origin: left center; opacity: 0.45;
   transition: transform 0.32s var(--ease-out), opacity 0.32s var(--ease-out);
 }
-.term-link:hover, .term-link:focus-visible, .term-link[aria-current='page'] { color: var(--fg); }
-.term-link:hover::before, .term-link:focus-visible::before { width: 1.7ch; margin-right: 0.45ch; opacity: 1; }
-.term-link:hover::after, .term-link:focus-visible::after { transform: scaleX(1); }
+.term-link:focus-visible, .term-link[aria-current='page'] { color: var(--fg); } @media (hover: hover) { .term-link:hover { color: var(--fg); } }
+.term-link:focus-visible::before { width: 1.7ch; margin-right: 0.45ch; opacity: 1; } @media (hover: hover) { .term-link:hover::before { width: 1.7ch; margin-right: 0.45ch; opacity: 1; } }
+.term-link:focus-visible::after { transform: scaleX(1); } @media (hover: hover) { .term-link:hover::after { transform: scaleX(1); } }
 .term-link[aria-current='page']::after { transform: scaleX(1); opacity: 0.8; }
 
 /* ───────── chips, cards ───────── */
@@ -211,7 +222,7 @@ main { position: relative; z-index: 1; }
   transition: border-color var(--dur-hover), color var(--dur-hover), background var(--dur-hover);
 }
 .chip--accent { color: var(--accent-soft); border-color: rgb(74 222 128 / 0.35); background: rgb(0 255 65 / 0.05); }
-button.chip:hover, a.chip:hover { border-color: var(--line-bright); color: var(--fg); }
+@media (hover: hover) { button.chip:hover, a.chip:hover { border-color: var(--line-bright); color: var(--fg); } }
 .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 
 .card {
@@ -234,17 +245,20 @@ button.chip:hover, a.chip:hover { border-color: var(--line-bright); color: var(-
   background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgb(0 255 65 / 0.09), transparent 70%);
   opacity: 0; transition: opacity var(--dur-hover) var(--ease-out);
 }
-a.card:hover, a.card:focus-visible {
+a.card:focus-visible {
   border-color: var(--line-bright); transform: translateY(-3px);
   box-shadow: 0 16px 40px rgb(0 0 0 / 0.48), 0 0 0 1px rgb(0 255 65 / 0.1);
-}
-a.card:hover::after { opacity: 1; background-position: -25% 0; }
-a.card:hover::before, a.card:focus-visible::before { opacity: 1; }
+} @media (hover: hover) { a.card:hover {
+  border-color: var(--line-bright); transform: translateY(-3px);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.48), 0 0 0 1px rgb(0 255 65 / 0.1);
+} }
+@media (hover: hover) { a.card:hover::after { opacity: 1; background-position: -25% 0; } }
+a.card:focus-visible::before { opacity: 1; } @media (hover: hover) { a.card:hover::before { opacity: 1; } }
 
 /* Top sweep line for featured cards. */
 .sweep { position: absolute; left: 0; right: 0; top: -1px; height: 2px; pointer-events: none; opacity: 0;
   background: linear-gradient(90deg, transparent, rgb(0 255 65 / 0.75), transparent); transform: translateX(-100%); }
-a.card:hover .sweep { opacity: 1; animation: sweep 0.9s var(--ease-out) 1 forwards; }
+@media (hover: hover) { a.card:hover .sweep { opacity: 1; animation: sweep 0.9s var(--ease-out) 1 forwards; } }
 @keyframes sweep { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 
 .grid { display: grid; gap: var(--space-5); }
@@ -277,7 +291,7 @@ a.card:hover .sweep { opacity: 1; animation: sweep 0.9s var(--ease-out) 1 forwar
 .prose table { width: 100%; border-collapse: collapse; font-size: 0.9em; display: block; overflow-x: auto; }
 .prose th, .prose td { text-align: left; padding: 0.6em 0.8em; border-bottom: 1px solid var(--line); vertical-align: top; }
 .prose th { color: var(--fg); font-weight: 600; }
-.prose tbody tr:hover { background: rgb(0 255 65 / 0.035); }
+@media (hover: hover) { .prose tbody tr:hover { background: rgb(0 255 65 / 0.035); } }
 .prose blockquote { margin: 0; padding-left: 1.2em; border-left: 2px solid var(--accent); color: var(--fg); }
 
 /* ───────── reveal defaults (motion.ts animates these) ───────── */
@@ -301,28 +315,71 @@ html.js .hero [data-reveal] { opacity: 1; }
 
 .split-w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
 .split-i { display: inline-block; will-change: transform; }
-/* On a phone, one long word in a big headline ("Microsserviços") can be wider than the screen: hyphenate or break it. */
+/* On a phone, one long word in a big headline ("Microsserviços") can be wider than the screen: break it only then.
+   No automatic hyphens: they split words that fit ("bac-kends") and made headlines hard to read. */
 @media (max-width: 480px) {
-  h1, h2 { hyphens: auto; overflow-wrap: break-word; }
+  h1, h2 { overflow-wrap: break-word; }
   .split-w, .split-i { max-width: 100%; }
 }
 .decrypt-glyph { color: var(--accent); text-shadow: 0 0 10px rgb(0 255 65 / 0.5); }
 
 /* ───────── touch: targets of at least 44px, readable chips (WCAG 2.5.8, 1.4.4) ───────── */
 @media (pointer: coarse) {
-  button.copy, .agent__close, .ask__close, .deck-fab { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  button.copy, .agent__close, .ask__close { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
   .chip { font-size: max(0.74rem, 12px); }
   /* Safari zooms the page into any field under 16px when it takes focus: every field is at least 16px on touch. */
   input:not([type='radio']):not([type='checkbox']), textarea, select { font-size: max(16px, 1em) !important; }
+  /* Small text links get a taller hit area (about 40px) without moving anything: padding on the link, the same
+     negative margin around it. Chips that are links get an invisible hit area around them instead (::after). */
+  .link-inline, .footer__agent, .nf__ls a, dt > a, .side__card a.underline, .term-link { display: inline-block; padding-block: 10px; margin-block: -10px; }
+  .nf__ls a { padding-inline: 6px; margin-inline: -6px; }
+  .term-link { display: inline-flex; }
+  a.chip { position: relative; }
+  a.chip::after { content: ''; position: absolute; inset: -7px -3px; }
 }
 
-/* Room under the footer for the floating buttons in the bottom corners, so they never cover its last line. */
-@media (max-width: 600px) {
-  body { padding-bottom: 4.5rem; }
-  /* The open player spans the screen's width: the other floating buttons would show through it. */
-  html:has(.deck) .agent-fab, html:has(.deck) .ask-fab { visibility: hidden; }
+/* ───────── rails: a grid on wide screens, a swipeable row of cards on a phone ─────────
+   The next card peeks in from the right, cards snap into place, and lib/rail.ts adds a progress bar under the row.
+   Content that scrolls sideways inside its container is fine for the layout tests (e2e/lib/invariants.ts). */
+@media (max-width: 760px) {
+  .rail {
+    display: flex !important; gap: 0.75rem; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter);
+    margin-inline: calc(-1 * var(--gutter)); padding: 0.25rem var(--gutter) 0.5rem;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .rail::-webkit-scrollbar { display: none; }
+  .rail > * { flex: 0 0 min(84%, 340px); scroll-snap-align: start; min-width: 0; }
+  .rail--narrow > * { flex-basis: min(44%, 180px); }
+  .rail-bar { position: relative; height: 2px; margin: 0.6rem auto 0; width: 72px; border-radius: 2px; background: var(--line-2); overflow: hidden; }
+  .rail-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+}
+@media (min-width: 761px) { .rail-bar { display: none; } }
+
+/* Touch: a press shows (there is no hover), and cards that slide into view get the sweep a mouse would give them. */
+@media (hover: none) {
+  a.card:active, .work-row:active, .hire__card:active, .holo-logo:active { transform: scale(0.985); transition-duration: 0.1s; }
+  .is-seen .sweep { opacity: 1; animation: sweep 1.1s var(--ease-out) 1 forwards; }
 }
 
-/* The mobile menu covers the page: the floating buttons (agent view, Ask, audio) would sit on top of its links. */
-html.menu-open .agent-fab, html.menu-open .ask-fab, html.menu-open .deck-fab { visibility: hidden; }
-html.menu-open { overflow: hidden; }
+/* Reading progress on articles (lib/reading.ts): a thin line along the bottom edge of the header. */
+.read-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none; transform-origin: left center; transform: scaleX(0); background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
+/* Below 1080px the dock covers the bottom of the screen: the page ends above it. */
+@media (max-width: 1080px) { body { padding-bottom: calc(var(--dock-h) + var(--safe-b)); } }
+/* A sheet (Sheet.astro) is open: the page behind holds still (iOS ignores overflow on body alone). */
+html.sheet-open { overflow: hidden; }
+
+/* The floating tools (agent view, Ask, player). On a desktop their buttons share one pill in the bottom-right corner;
+   below 1080px the buttons give way to the dock's ">_" sheet, and the panels they open still show from there. */
+.fab-dock { display: contents; }
+@media (min-width: 1081px) {
+  .fab-dock {
+    position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 60;
+    display: flex; align-items: center; gap: 4px; padding: 4px; border-radius: 999px;
+    border: 1px solid var(--line-2); background: rgb(1 8 4 / 0.92);
+    box-shadow: 0 12px 34px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(0 255 65 / 0.05);
+  }
+}
+@media (max-width: 1080px) { .agent-fab, .ask-fab, .deck-fab { display: none !important; } }
+@media print { .fab-dock { display: none; } }

@@ -13,10 +13,10 @@ export const dpr = (max = 2) => Math.min(window.devicePixelRatio || 1, max);
  * `onResize` receives the CSS size; resizing a canvas resets its context, so re-apply fonts etc. there.
  * Returns the disposer.
  */
-export function fitCanvas(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, onResize: (w: number, h: number) => void) {
+export function fitCanvas(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, onResize: (w: number, h: number) => void, maxDpr = 2) {
   const resize = () => {
     const { width, height } = canvas.getBoundingClientRect();
-    const r = dpr();
+    const r = dpr(maxDpr);
     canvas.width = Math.max(1, width * r);
     canvas.height = Math.max(1, height * r);
     ctx.setTransform(r, 0, 0, r, 0, 0);

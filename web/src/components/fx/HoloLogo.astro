@@ -61,6 +61,7 @@ const Tag = href ? 'a' : 'div';
 
   .holo-logo__tag { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.6rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
   .holo-logo__tag :global(.pulse-dot) { width: 6px; height: 6px; }
+  @media (max-width: 400px) { .holo-logo__tag { letter-spacing: 0.1em; } }
   .current .holo-logo__tag { color: var(--accent); }
 
   .holo-logo__stage { display: grid; place-items: center; min-height: 72px; }
@@ -86,18 +87,23 @@ const Tag = href ? 'a' : 'div';
   .current { border-color: rgb(0 255 65 / 0.32); background: linear-gradient(180deg, rgb(0 255 65 / 0.07), rgb(0 0 0 / 0.55)); box-shadow: inset 0 0 0 1px rgb(0 255 65 / 0.08); }
   .current .tick { opacity: 0.8; }
 
-  a.holo-logo:hover, a.holo-logo:focus-visible {
+  a.holo-logo:focus-visible {
     transform: translateY(-3px);
     border-color: rgb(0 255 65 / 0.45);
     background: linear-gradient(180deg, rgb(0 255 65 / 0.09), rgb(0 0 0 / 0.5));
     box-shadow: inset 0 0 0 1px rgb(0 255 65 / 0.22), 0 0 28px rgb(0 255 65 / 0.16);
-  }
-  a.holo-logo:hover .holo-logo__glow, a.holo-logo:focus-visible .holo-logo__glow { transform: scale(1.065); filter: drop-shadow(0 0 10px rgb(0 255 65 / 0.7)); }
-  a.holo-logo:hover .holo-logo__grid { opacity: 1; }
-  a.holo-logo:hover .tick, a.holo-logo:focus-visible .tick { opacity: 1; }
-  a.holo-logo:hover .tl { transform: translate(-2px, -2px); }
-  a.holo-logo:hover .tr { transform: translate(2px, -2px); }
-  a.holo-logo:hover .bl { transform: translate(-2px, 2px); }
-  a.holo-logo:hover .br { transform: translate(2px, 2px); }
-  a.holo-logo:hover .holo-logo__name, a.holo-logo:focus-visible .holo-logo__name { color: var(--fg); }
+  } @media (hover: hover) { a.holo-logo:hover {
+    transform: translateY(-3px);
+    border-color: rgb(0 255 65 / 0.45);
+    background: linear-gradient(180deg, rgb(0 255 65 / 0.09), rgb(0 0 0 / 0.5));
+    box-shadow: inset 0 0 0 1px rgb(0 255 65 / 0.22), 0 0 28px rgb(0 255 65 / 0.16);
+  } }
+  a.holo-logo:focus-visible .holo-logo__glow { transform: scale(1.065); filter: drop-shadow(0 0 10px rgb(0 255 65 / 0.7)); } @media (hover: hover) { a.holo-logo:hover .holo-logo__glow { transform: scale(1.065); filter: drop-shadow(0 0 10px rgb(0 255 65 / 0.7)); } }
+  @media (hover: hover) { a.holo-logo:hover .holo-logo__grid { opacity: 1; } }
+  a.holo-logo:focus-visible .tick { opacity: 1; } @media (hover: hover) { a.holo-logo:hover .tick { opacity: 1; } }
+  @media (hover: hover) { a.holo-logo:hover .tl { transform: translate(-2px, -2px); } }
+  @media (hover: hover) { a.holo-logo:hover .tr { transform: translate(2px, -2px); } }
+  @media (hover: hover) { a.holo-logo:hover .bl { transform: translate(-2px, 2px); } }
+  @media (hover: hover) { a.holo-logo:hover .br { transform: translate(2px, 2px); } }
+  a.holo-logo:focus-visible .holo-logo__name { color: var(--fg); } @media (hover: hover) { a.holo-logo:hover .holo-logo__name { color: var(--fg); } }
 </style>

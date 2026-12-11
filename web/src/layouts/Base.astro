@@ -3,6 +3,7 @@ import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import Header from '../components/layout/Header.astro';
 import Footer from '../components/layout/Footer.astro';
+import Dock from '../components/layout/Dock.astro';
 import MatrixField from '../components/fx/MatrixField.svelte';
 import BootIntro from '../components/fx/BootIntro.svelte';
 import AudioPlayer from '../components/layout/AudioPlayer.svelte';
@@ -46,7 +47,7 @@ const ldJson = (g: object) => JSON.stringify(g).replace(/</g, '\\u003c').replace
 <html lang={lang === 'pt' ? 'pt-BR' : 'en'} class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <meta name="theme-color" content={SITE.themeColor} />
@@ -99,16 +100,21 @@ const ldJson = (g: object) => JSON.stringify(g).replace(/</g, '\\u003c').replace
       <slot />
     </main>
     <Footer lang={lang} />
-    {/* Buttons people press: hydrate when the browser is idle, or after 2 s at most. The WebGL background can keep a
-        slow phone busy long enough that "idle" never comes, and the button would do nothing. The player is small and
-        loads right away: a tap on it in the first seconds used to be lost. */}
-    <AudioPlayer client:load lang={lang} transition:persist="audio-player" />
-    <AgentView client:idle={{ timeout: 2000 }} lang={lang} />
-    {ASK_ENABLED && <AskNatan client:idle={{ timeout: 2000 }} lang={lang} />}
+    <Dock lang={lang} path={path} />
+    {/* Buttons people press hydrate on load: on a slow phone the WebGL background kept "idle" from coming, and a tap in
+        the first seconds was lost. On a desktop the three buttons share one pill (.fab-dock); on a phone the dock's
+        ">_" sheet opens them through window events (nimbos:agent, nimbos:ask, nimbos:player). */}
+    <div class="fab-dock">
+      <AgentView client:load lang={lang} />
+      {ASK_ENABLED && <AskNatan client:load lang={lang} />}
+      <AudioPlayer client:load lang={lang} transition:persist="audio-player" />
+    </div>
     <script>
       import '../lib/fx/motion';
       import '../lib/webmcp';
       import '../lib/a11y';
+      import '../lib/rail';
+      import '../lib/reading';
     </script>
   </body>
 </html>

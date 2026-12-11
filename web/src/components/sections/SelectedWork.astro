@@ -14,7 +14,7 @@ const catKey = { client: 'work.client', 'open-source': 'work.open-source', perso
       <span class="kicker" data-reveal="fade">02 / {t(lang, 'work.title')}</span>
       <h2 class="section-header__title" data-split>{t(lang, 'work.title')}</h2>
     </header>
-    <div class="work-list" data-reveal-group>
+    <div class="work-list rail" data-rail data-reveal-group>
       {featured.map((w, i) => (
         <a href={href(lang, `/work/${w.slug}`)} class="work-row" data-reveal-item>
           <span class="num">{String(i + 1).padStart(2, '0')}</span>
@@ -42,18 +42,26 @@ const catKey = { client: 'work.client', 'open-source': 'work.open-source', perso
     transition: background 0.4s var(--ease-out);
   }
   .work-row::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent 60%); opacity: 0; transition: opacity 0.4s; pointer-events: none; }
-  .work-row:hover::before { opacity: 1; }
+  @media (hover: hover) { .work-row:hover::before { opacity: 1; } }
   .work-row__main { display: grid; gap: 0.6rem; }
   .work-row__cat { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
   .work-row h3 { font-size: var(--step-3); transition: color 0.3s, transform 0.5s var(--ease-out); }
-  .work-row:hover h3 { color: var(--accent); transform: translateX(6px); }
+  @media (hover: hover) { .work-row:hover h3 { color: var(--accent); transform: translateX(6px); } }
   .work-row p { color: var(--fg-2); max-width: 62ch; }
   .work-row__metric { display: grid; text-align: right; }
   .work-row__metric strong { font-family: var(--font-display); font-size: var(--step-4); line-height: 1; letter-spacing: -0.03em; }
   .work-row__metric span { color: var(--muted); font-size: 0.85rem; }
   .archive { display: inline-block; margin-top: var(--space-6); }
+  /* Phones: each project is a card in a swipeable row, the headline number on top where the eye lands first. */
   @media (max-width: 760px) {
-    .work-row { grid-template-columns: 1fr; gap: var(--space-4); }
-    .work-row__metric { text-align: left; }
+    .work-list { border-top: 0; }
+    .work-row {
+      grid-template-columns: 1fr; gap: var(--space-3); align-content: start; padding: var(--space-5);
+      border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(180deg, var(--bg-tint-2), var(--bg-tint)), rgb(0 0 0 / 0.55);
+    }
+    .work-row .num { display: none; }
+    .work-row__metric { order: -1; text-align: left; padding-bottom: var(--space-3); border-bottom: 1px dashed var(--line-2); }
+    .work-row h3 { font-size: var(--step-2); }
+    .work-row p { font-size: 0.95rem; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
   }
 </style>

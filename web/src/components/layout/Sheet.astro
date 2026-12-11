@@ -1,0 +1,147 @@
+---
+/**
+ * A bottom sheet: a native <dialog> opened with showModal(), so focus stays inside, the page behind is inert and Esc
+ * closes it without code of our own. It slides up from the bottom, closes on the backdrop, the close button, Esc or a
+ * swipe down on its top bar, and hands focus back to whatever opened it. Opened by any [data-sheet-open="<id>"].
+ * Focus starts on the panel itself (autofocus), so the close button doesn't light up with a focus ring on every tap.
+ */
+interface Props { id: string; title: string; closeLabel: string }
+const { id, title, closeLabel } = Astro.props;
+---
+
+<dialog class="sheet" id={id} aria-labelledby={`${id}-title`} data-sheet data-lenis-prevent>
+  <div class="sheet__panel" data-sheet-panel tabindex="-1" autofocus>
+    <div class="sheet__grip" data-sheet-grip>
+      <span class="sheet__handle" aria-hidden="true"></span>
+      <div class="sheet__head">
+        <p class="sheet__title mono" id={`${id}-title`}><span class="sheet__prompt" aria-hidden="true">~/</span>{title}</p>
+        <button type="button" class="sheet__close" data-sheet-close aria-label={closeLabel}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="sheet__body"><slot /></div>
+  </div>
+</dialog>
+
+<style>
+  .sheet {
+    position: fixed; inset: auto 0 0 0; margin: 0 auto; padding: 0; border: 0;
+    width: 100%; max-width: 640px; max-height: min(88dvh, 760px);
+    background: transparent; color: var(--fg); overflow: visible;
+  }
+  .sheet::backdrop { background: rgb(0 0 0 / 0.62); }
+  .sheet[open]::backdrop { animation: sheet-fade 0.3s var(--ease-out) both; }
+  .sheet__panel {
+    display: flex; flex-direction: column; max-height: inherit;
+    background: radial-gradient(120% 50% at 50% 0%, rgb(0 255 65 / 0.07), transparent 70%), #020805;
+    border: 1px solid var(--line-2); border-bottom: 0; border-radius: 22px 22px 0 0;
+    box-shadow: 0 -20px 60px rgb(0 0 0 / 0.6), 0 -1px 0 rgb(0 255 65 / 0.12);
+    padding-bottom: var(--safe-b); outline: none;
+  }
+  .sheet[open] .sheet__panel { animation: sheet-up 0.42s var(--ease-emph) both; }
+  .sheet.is-closing .sheet__panel { animation: sheet-down 0.22s var(--ease-in-out) both; }
+  .sheet.is-closing::backdrop { animation: sheet-fade 0.22s var(--ease-in-out) reverse both; }
+  .sheet__grip { flex: none; padding: 0.5rem 1.25rem 0.6rem; touch-action: none; cursor: grab; }
+  .sheet__handle { display: block; width: 40px; height: 4px; margin: 0 auto 0.6rem; border-radius: 4px; background: var(--line-bright); }
+  .sheet__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .sheet__title { font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent-soft); }
+  .sheet__prompt { color: var(--accent); margin-right: 0.15em; }
+  .sheet__close { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -0.6rem; border-radius: 50%; color: var(--fg-2); transition: color 0.2s, background 0.2s; }
+  .sheet__close:active { background: rgb(0 255 65 / 0.08); }
+  @media (hover: hover) { .sheet__close:hover { color: var(--accent); background: rgb(0 255 65 / 0.07); } }
+  .sheet__body { overflow-y: auto; overscroll-behavior: contain; padding: 0.25rem 1.25rem 1.25rem; }
+  @keyframes sheet-up { from { transform: translateY(100%); } }
+  @keyframes sheet-down { to { transform: translateY(100%); } }
+  @keyframes sheet-fade { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .sheet[open] .sheet__panel, .sheet.is-closing .sheet__panel { animation: none; } }
+</style>
+
+<script>
+  type Lenis = { stop(): void; start(): void };
+  const lenis = () => (window as unknown as { __lenis?: Lenis }).__lenis;
+  let opener: HTMLElement | null = null;
+
+  function open(sheet: HTMLDialogElement, from: HTMLElement | null) {
+    if (sheet.open) return;
+    document.querySelectorAll<HTMLDialogElement>('dialog[data-sheet][open]').forEach((d) => close(d, false, true));
+    opener = from;
+    sheet.classList.remove('is-closing');
+    sheet.querySelector<HTMLElement>('[data-sheet-panel]')!.style.transform = '';
+    sheet.showModal();
+    document.documentElement.classList.add('sheet-open');
+    lenis()?.stop();
+    from?.setAttribute('aria-expanded', 'true');
+  }
+
+  /** Animates out, then closes. `restore` hands focus back to the opener (not when a link inside was followed). */
+  function close(sheet: HTMLDialogElement, restore = true, instant = false) {
+    if (!sheet.open || sheet.classList.contains('is-closing')) return;
+    const done = () => {
+      sheet.classList.remove('is-closing');
+      sheet.close();
+      document.documentElement.classList.remove('sheet-open');
+      lenis()?.start();
+      opener?.setAttribute('aria-expanded', 'false');
+      if (restore) opener?.focus();
+      opener = null;
+    };
+    if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+    sheet.classList.add('is-closing');
+    setTimeout(done, 220);
+  }
+
+  document.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    const trigger = target.closest<HTMLElement>('[data-sheet-open]');
+    if (trigger) {
+      const sheet = document.getElementById(trigger.dataset.sheetOpen!) as HTMLDialogElement | null;
+      if (sheet) { e.preventDefault(); open(sheet, trigger); }
+      return;
+    }
+    const sheet = target.closest<HTMLDialogElement>('dialog[data-sheet]');
+    if (!sheet) return;
+    // The dialog box is the panel itself: a click that lands on the dialog element is a click on the backdrop.
+    if (target === sheet || target.closest('[data-sheet-close]')) close(sheet);
+    else if (target.closest('a[href]')) close(sheet, false, true);
+    else if (target.closest('[data-sheet-dismiss]')) close(sheet, false);
+  });
+
+  // Esc: the browser would close the dialog at once; close it the same way as everything else instead.
+  document.addEventListener('cancel', (e) => {
+    const sheet = e.target as HTMLElement;
+    if (sheet instanceof HTMLDialogElement && sheet.matches('[data-sheet]')) { e.preventDefault(); close(sheet); }
+  }, true);
+
+  // Swipe down on the top bar: the panel follows the finger, and closes past 90px or on a quick flick.
+  document.addEventListener('pointerdown', (e) => {
+    const grip = (e.target as HTMLElement).closest<HTMLElement>('[data-sheet-grip]');
+    if (!grip || (e.target as HTMLElement).closest('button, a')) return;
+    const sheet = grip.closest<HTMLDialogElement>('dialog[data-sheet]')!;
+    const panel = sheet.querySelector<HTMLElement>('[data-sheet-panel]')!;
+    const y0 = e.clientY, t0 = performance.now();
+    let dy = 0;
+    grip.setPointerCapture(e.pointerId);
+    panel.style.transition = 'none';
+    const move = (ev: PointerEvent) => { dy = Math.max(0, ev.clientY - y0); panel.style.transform = `translateY(${dy}px)`; };
+    const up = () => {
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('pointerup', up);
+      grip.removeEventListener('pointercancel', up);
+      const flick = dy > 30 && dy / (performance.now() - t0) > 0.6;
+      panel.style.transition = 'transform 0.22s var(--ease-out)';
+      if (dy > 90 || flick) {
+        panel.style.transform = 'translateY(100%)';
+        setTimeout(() => close(sheet, true, true), 200);
+      } else panel.style.transform = '';
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up);
+    grip.addEventListener('pointercancel', up);
+  });
+
+  // The next page brings its own sheets: never carry an open one, a stopped scroll or `sheet-open` across.
+  document.addEventListener('astro:before-swap', () => {
+    document.querySelectorAll<HTMLDialogElement>('dialog[data-sheet][open]').forEach((d) => close(d, false, true));
+  });
+</script>

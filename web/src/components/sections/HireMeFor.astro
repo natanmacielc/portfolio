@@ -21,7 +21,7 @@ const { lang } = Astro.props;
         <a href={href(lang, '/contact')} class="btn btn-primary" data-magnetic>{t(lang, 'hire.cta')}</a>
       </div>
     </header>
-    <div class="hire__grid" data-reveal-group>
+    <div class="hire__grid rail" data-rail data-reveal-group>
       {services.map((s) => (
         <a href={href(lang, `/services/${s.slug}`)} class="hire__card" data-reveal-item>
           <div class="hire__canvas"><ServiceCanvas client:visible motif={s.motif as 'stream' | 'ring' | 'tokens'} /></div>
@@ -48,14 +48,20 @@ const { lang } = Astro.props;
     padding: var(--space-5); border: 1px solid var(--line); border-radius: var(--radius); background: rgb(255 255 255 / 0.015);
     transition: border-color 0.3s, transform 0.6s var(--ease-out);
   }
-  .hire__card:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); transform: translateY(-6px); }
+  @media (hover: hover) { .hire__card:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); transform: translateY(-6px); } }
   .hire__canvas { height: 150px; margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) var(--space-3); border-bottom: 1px solid var(--line); background: radial-gradient(ellipse at 50% 120%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%); }
   .hire__card h3 { font-size: var(--step-2); }
   .hire__card p { color: var(--fg-2); }
   .hire__scope { margin-top: var(--space-3); }
-  .hire__card:hover .hire__scope { color: var(--accent); background-size: 100% 1px; }
+  @media (hover: hover) { .hire__card:hover .hire__scope { color: var(--accent); background-size: 100% 1px; } }
   .hire__sweep { position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgb(0 255 65 / 0.07) 50%, transparent 65%); transform: translateX(-100%); pointer-events: none; }
-  .hire__card:hover .hire__sweep { animation: hire-sweep 1.1s var(--ease-out); }
+  @media (hover: hover) { .hire__card:hover .hire__sweep { animation: hire-sweep 1.1s var(--ease-out); } }
   @keyframes hire-sweep { to { transform: translateX(100%); } }
-  @media (max-width: 760px) { .hire__head { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) {
+    .hire__head { grid-template-columns: 1fr; margin-bottom: var(--space-5); }
+    .hire__meta { grid-template-columns: 1fr; font-size: 0.74rem; }
+    .hire__meta .btn { justify-self: stretch; justify-content: center; }
+    .hire__canvas { height: 110px; }
+  }
+  @media (hover: none) { .is-seen .hire__sweep { animation: hire-sweep 1.1s var(--ease-out); } }
 </style>
