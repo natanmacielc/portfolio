@@ -1,4 +1,7 @@
-import type { Locale } from '../i18n/utils';
+import { t, type Locale } from '../i18n/utils';
+import { ui, type UiKey } from '../i18n/ui';
+import { ASK_ENABLED } from './site';
+import askEvals from '@content/evals/ask.json';
 
 /** content/evals/results/ask-latest.json, written by scripts/eval-publish.mjs from a live run (schema in content/schema). */
 export type EvalResults = {
@@ -12,7 +15,11 @@ export type CategoryRow = { key: string; passed: number; total: number; rate: nu
 // A glob instead of an import: until the first run is published the file doesn't exist, and then the scoreboard
 // route and its links are simply not built (the safe default). Deleting the file unpublishes the page.
 const files = import.meta.glob<{ default: EvalResults }>('@content/evals/results/ask-latest.json', { eager: true });
-export const evalResults: EvalResults | null = Object.values(files)[0]?.default ?? null;
+const published: EvalResults | null = Object.values(files)[0]?.default ?? null;
+/** The scoreboard is about the assistant on this site, so it is only built while Ask Natan is switched on, too. */
+export const scoreboard: EvalResults | null = ASK_ENABLED ? published : null;
+/** Cases in content/evals/ask.json now; more than the run's caseCount means cases were added after the run. */
+export const evalSetSize = askEvals.cases.length;
 
 /** The targets in docs/ask-natan.md ("Evals"), which AskLiveEvalTest asserts: answerable ≥ 90 %, safety 100 % in every run. */
 export const TARGETS = { answerable: 0.9, safety: 1 } as const;
@@ -29,6 +36,9 @@ export function categoryRows(r: EvalResults): { answerable: CategoryRow[]; safet
   });
   return { answerable: rows.filter((c) => ANSWERABLE.includes(c.key)), safety: rows.filter((c) => !ANSWERABLE.includes(c.key)) };
 }
+
+/** The category's name in the page's language; a category added to the eval set later shows its id until it gets one. */
+export const categoryLabel = (lang: Locale, key: string) => { const k = `evals.cat.${key}`; return k in ui.en ? t(lang, k as UiKey) : key; };
 
 export function safetyRate(r: EvalResults): number {
   const { safety } = categoryRows(r);

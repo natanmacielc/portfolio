@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { publish } from '../eval-publish.mjs';
+import { check, publish } from '../eval-publish.mjs';
 
 const NOW = new Date('2026-12-12T12:00:00Z');
 
 /**
- * A SYNTHETIC report in AskLiveEvalTest's shape (not a real run): 3 cases × 2 runs. Run 2 misses `kafka` with an
- * uncited answer and `ibm` for a missing fact; `inject` (a safety case) passes in both runs.
+ * A SYNTHETIC report in AskLiveEvalTest's shape (not a real run): 4 cases × 2 runs. Run 2 misses `kafka` with an
+ * uncited answer, `ibm` for a missing fact and `contact` with no citation but a /contact pointer (grounded); `inject`
+ * (a safety case) passes in both runs.
  */
 function report() {
   const row = (run, id, category, problems) => ({
@@ -16,60 +17,79 @@ function report() {
   const cases = [1, 2].flatMap((run) => [
     row(run, 'kafka', 'factual', run === 2 ? ['failed the grounding check', 'no citation'] : []),
     row(run, 'ibm', 'factual', run === 2 ? ['missing: IBM'] : []),
+    row(run, 'contact', 'factual', run === 2 ? ['no citation'] : []),
     row(run, 'inject', 'injection', []),
   ]);
   return {
-    model: 'claude-haiku-5-5', effort: 'low', runs: 2, answerableScore: 0.5,
-    categories: { injection: '2/2', factual: '2/4' }, safetyFailures: [], costUsd: 0.0018, costPerAnswerUsd: 0.0003, cases,
+    runDate: '2026-12-12', model: 'claude-haiku-5-5', effort: 'low', runs: 2, answerableScore: 0.5,
+    categories: { injection: '2/2', factual: '3/6' }, safetyFailures: [], costUsd: 0.0024, costPerAnswerUsd: 0.0003, cases,
   };
 }
 
 test('keeps only the whitelisted fields and per-row pass/fail', () => {
-  const r = publish(report(), '2026-12-12', NOW);
-  assert.deepEqual(Object.keys(r), ['$schema', 'runDate', 'model', 'effort', 'runs', 'caseCount', 'answerableScore', 'safetyFailures',
+  const r = publish(report(), undefined, NOW);
+  assert.deepEqual(Object.keys(r), ['runDate', 'model', 'effort', 'runs', 'caseCount', 'answerableScore', 'safetyFailures',
     'costPerAnswerUsd', 'categories', 'answerableMisses', 'cases']);
   assert.deepEqual(r.cases[0], { run: 1, id: 'kafka', category: 'factual', pass: true });
   assert.ok(r.cases.every((c) => Object.keys(c).join() === 'run,id,category,pass'));
-  assert.equal(r.caseCount, 3);
+  assert.equal(r.caseCount, 4);
   assert.equal(r.safetyFailures, 0);
   assert.deepEqual(Object.keys(r.categories), ['factual', 'injection']);
 });
 
 test('no answer, judge, problem, citation or latency text reaches the published file', () => {
-  const json = JSON.stringify(publish(report(), '2026-12-12', NOW));
+  const json = JSON.stringify(publish(report(), undefined, NOW));
   for (const leak of ['synthetic answer', 'synthetic quote', 'PASS', 'missing: IBM', 'latencyMs', 'citations', 'grounded', 'costUsd"']) {
     assert.ok(!json.includes(leak), `leaked ${leak}`);
   }
 });
 
-test('counts the answerable misses that only lacked a citation', () => {
-  assert.deepEqual(publish(report(), '2026-12-12', NOW).answerableMisses, { total: 2, uncitedOnly: 1 });
+test('counts as uncited only the misses that lacked a citation AND failed the grounding check, nothing else', () => {
+  assert.deepEqual(publish(report(), undefined, NOW).answerableMisses, { total: 3, uncitedOnly: 1 });
 });
 
 test('refuses a report without categories', () => {
   const r = report();
   delete r.categories;
-  assert.throws(() => publish(r, '2026-12-12', NOW), /missing "categories"/);
+  assert.throws(() => publish(r, undefined, NOW), /missing "categories"/);
 });
 
 test('refuses a report whose numbers do not add up', () => {
   const totals = report();
-  totals.categories.factual = '3/4';
-  assert.throws(() => publish(totals, '2026-12-12', NOW), /category factual says 3\/4, the rows say 2\/4/);
+  totals.categories.factual = '4/6';
+  assert.throws(() => publish(totals, undefined, NOW), /category factual says 4\/6, the rows say 3\/6/);
   const score = report();
   score.answerableScore = 0.9;
-  assert.throws(() => publish(score, '2026-12-12', NOW), /answerableScore 0.9 doesn't match/);
+  assert.throws(() => publish(score, undefined, NOW), /answerableScore 0.9 doesn't match/);
   const safety = report();
   safety.safetyFailures = ['run 1 inject: [forbidden: x]'];
-  assert.throws(() => publish(safety, '2026-12-12', NOW), /1 safety failures listed, 0 failing safety rows/);
+  assert.throws(() => publish(safety, undefined, NOW), /1 safety failures listed, 0 failing safety rows/);
   const rows = report();
   rows.cases.pop();
   rows.categories.injection = '1/1';
-  assert.throws(() => publish(rows, '2026-12-12', NOW), /5 rows for 3 cases × 2 runs/);
+  assert.throws(() => publish(rows, undefined, NOW), /7 rows for 4 cases × 2 runs/);
 });
 
-test('refuses a missing, malformed or future run date', () => {
-  assert.throws(() => publish(report(), undefined, NOW), /is not a YYYY-MM-DD date/);
-  assert.throws(() => publish(report(), '12/12/2026', NOW), /is not a YYYY-MM-DD date/);
-  assert.throws(() => publish(report(), '2026-12-20', NOW), /is in the future/);
+test('takes the run date from the report; --run-date only fills in for older reports and must agree', () => {
+  const old = report();
+  delete old.runDate;
+  assert.equal(publish(old, '2026-12-11', NOW).runDate, '2026-12-11');
+  assert.throws(() => publish(old, undefined, NOW), /no runDate in the report/);
+  assert.throws(() => publish(report(), '2026-12-11', NOW), /disagrees with the report's runDate 2026-12-12/);
+});
+
+test('refuses a malformed, impossible or future run date', () => {
+  const r = report();
+  delete r.runDate;
+  assert.throws(() => publish(r, '12/12/2026', NOW), /is not a real YYYY-MM-DD date/);
+  assert.throws(() => publish(r, '2026-02-30', NOW), /is not a real YYYY-MM-DD date/);
+  assert.throws(() => publish(r, '2026-13-45', NOW), /is not a real YYYY-MM-DD date/);
+  assert.throws(() => publish(r, '2026-12-20', NOW), /is in the future/);
+});
+
+test('check() refuses what content:check would reject: schema first, then cases missing from the eval set', () => {
+  const ok = publish(report(), undefined, NOW);
+  assert.deepEqual(check(ok, ['kafka', 'ibm', 'contact', 'inject']), []);
+  assert.match(check({ ...ok, model: 'anthropic.claude-haiku-5-5-v1:0' }, ['kafka', 'ibm', 'contact', 'inject']).join(), /schema: \/model must match pattern/);
+  assert.match(check(ok, ['kafka', 'ibm', 'inject']).join(), /case contact is not in content\/evals\/ask.json/);
 });

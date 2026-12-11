@@ -47,10 +47,11 @@ Every answer must also pass the grounding check.
   Add `ASK_EVAL_JUDGE=1` for a Claude Opus 5.5 faithfulness verdict per answerable case (reported, not enforced;
   server-side refusal fallbacks on). The report goes to `api/build/ask-eval-{model}-{effort}.json`.
 - Publish a run on `/ai/evals`, from the repo root:
-  `node scripts/eval-publish.mjs api/build/ask-eval-{model}-{effort}.json --run-date YYYY-MM-DD`. Then commit
-  `content/evals/results/ask-latest.json`. The script keeps only scores and per-case pass/fail, never answer text,
-  and refuses a report whose numbers don't add up. `content:check` validates the committed file. The page and its
-  link from `/ai` are only built when the file exists, so deleting the file unpublishes them.
+  `node scripts/eval-publish.mjs api/build/ask-eval-{model}-{effort}.json`. Then commit
+  `content/evals/results/ask-latest.json`. The run date comes from the report; add `--run-date YYYY-MM-DD` only for a
+  report written before the test recorded it. The script keeps only scores and per-case pass/fail, never answer text,
+  and refuses a report whose numbers don't add up or that `content:check` would reject. The page, its Markdown twin
+  and its links from `/ai` are only built when the file exists and Ask is on, so deleting the file unpublishes them.
 
 When a bad answer shows up in production, add it as a case before changing the prompt.
 

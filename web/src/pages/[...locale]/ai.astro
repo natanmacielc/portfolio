@@ -5,25 +5,28 @@ import HeroStats from '../../components/fx/HeroStats.svelte';
 import CardAscii from '../../components/fx/CardAscii.svelte';
 import AsciiField from '../../components/fx/AsciiField.svelte';
 import { localeParams, localeFromParam, href, l, t } from '../../i18n/utils';
-import { aiWork, resume } from '../../lib/site';
-import { evalResults } from '../../lib/evals';
+import { aiWork, resume, ASK_ENABLED } from '../../lib/site';
+import { scoreboard as published } from '../../lib/evals';
 import askEvals from '@content/evals/ask.json';
 export const getStaticPaths = localeParams;
 const lang = localeFromParam(Astro.params.locale);
 const pt = lang === 'pt';
 const tools = resume(lang).skills.ai_tools;
 const evalCases = askEvals.cases.length; // counted at build time, so the copy can't drift from content/evals/ask.json
-const scoreboard = evalResults ? href(lang, '/ai/evals') : null; // only once a live run is published
+const scoreboard = published ? href(lang, '/ai/evals') : null; // only once a live run is published (and Ask is on)
+// Ask Natan is this site's RAG system: while the switch is off (infra/cdk.json askEnabled), say what the page said before.
+const ask = ASK_ENABLED;
+const link = scoreboard ? { href: scoreboard, text: t(lang, 'evals.link') } : null;
 
 const pillars = pt ? [
   { glyph: '&&', title: 'Servidores MCP em Java', body: 'Tools tipadas, resources e prompts com Spring AI sobre Streamable HTTP, com annotations honestas, rate limit e confirmação humana para efeitos colaterais.', proof: 'o servidor MCP público deste site, em /api/mcp, com manifesto pronto para o MCP Registry oficial' },
   { glyph: '∴', title: 'Agentes sobre sistemas orientados a eventos', body: 'Agentes só são úteis com dados confiáveis. Idempotência, replay e trilhas de auditoria são o que tornam seguro deixar um agente agir sobre um fluxo financeiro.', proof: 'mais de 200M de débitos mensais liquidados corretamente no Itaú' },
-  { glyph: '{}', title: 'RAG e bancos vetoriais', body: 'Pipelines de recuperação com embeddings, chunking e avaliação — em estudo na pós-graduação; pgvector é o próximo passo.', proof: `o Ask Natan neste site: recuperação BM25 com citações nativas, medido por ${evalCases} casos de avaliação versionados`, link: scoreboard ? { href: scoreboard, text: 'ver o placar' } : null },
+  { glyph: '{}', title: 'RAG e bancos vetoriais', body: 'Pipelines de recuperação com embeddings, chunking e avaliação — em estudo na pós-graduação; pgvector é o próximo passo.', proof: ask ? `o Ask Natan neste site: recuperação BM25 com citações nativas, medido por ${evalCases} casos de avaliação versionados` : 'pós-graduação em Engenharia Java Aplicada (UNIPDS) — RAG, bancos vetoriais e MCP no currículo', link },
   { glyph: '>_', title: 'Superfícies legíveis por agentes', body: 'llms.txt, versões Markdown de cada página, catálogo de APIs RFC 9727, OpenAPI 3.1 e WebMCP para que agentes não precisem raspar HTML.', proof: '10+ superfícies legíveis por máquinas neste site' },
 ] : [
   { glyph: '&&', title: 'MCP servers in Java', body: 'Typed tools, resources, and prompts with Spring AI over Streamable HTTP — with honest annotations, rate limits, and human confirmation for side effects.', proof: "this site's public MCP server at /api/mcp, with a manifest ready for the official MCP Registry" },
   { glyph: '∴', title: 'Agents on event-driven systems', body: 'Agents are only useful on trustworthy data. Idempotency, replay, and audit trails are what make it safe to let an agent act on a financial flow.', proof: '200M+ monthly debits settled correctly at Itaú' },
-  { glyph: '{}', title: 'RAG & vector databases', body: 'Retrieval pipelines with embeddings, chunking, and evaluation — studying in my postgraduate program; pgvector next.', proof: `Ask Natan on this site: BM25 retrieval with native citations, measured by ${evalCases} versioned eval cases`, link: scoreboard ? { href: scoreboard, text: 'see the scoreboard' } : null },
+  { glyph: '{}', title: 'RAG & vector databases', body: 'Retrieval pipelines with embeddings, chunking, and evaluation — studying in my postgraduate program; pgvector next.', proof: ask ? `Ask Natan on this site: BM25 retrieval with native citations, measured by ${evalCases} versioned eval cases` : 'postgraduate degree in Java Applied Engineering (UNIPDS) — RAG, vector DBs, and MCP in the curriculum', link },
   { glyph: '>_', title: 'Agent-readable surfaces', body: 'llms.txt, Markdown twins of every page, an RFC 9727 API catalog, OpenAPI 3.1, and WebMCP so agents never have to scrape HTML.', proof: '10+ machine-readable surfaces on this site' },
 ];
 
@@ -35,8 +38,13 @@ const stack = [
   [pt ? 'Observabilidade de agentes' : 'Agent observability', pt ? 'Uma linha de log estruturada por chamada de tool (CloudWatch Logs Insights).' : 'One structured log line per tool call (CloudWatch Logs Insights).', 'live'],
   ['Context engineering', pt ? 'llms.txt, llms-full.txt e versões Markdown geradas do mesmo conteúdo.' : 'llms.txt, llms-full.txt, and Markdown twins from one content source.', 'live'],
   ['WebMCP', pt ? 'Tools registradas em navigator.modelContext.' : 'Tools registered on navigator.modelContext.', 'live'],
-  ['RAG', pt ? 'Ask Natan: recuperação BM25 sobre o conteúdo do site, Claude com citações nativas e uma checagem de grounding.' : "Ask Natan: BM25 retrieval over the site's content, Claude with native citations, and a grounding check.", 'live'],
-  ['Evals', pt ? `${evalCases} casos versionados em EN e PT, com categorias de segurança; execução ao vivo sob demanda.` : `${evalCases} versioned EN and PT cases, with safety categories; live runs on request.`, 'live'],
+  ...(ask ? [
+    ['RAG', pt ? 'Ask Natan: recuperação BM25 sobre o conteúdo do site, Claude com citações nativas e uma checagem de grounding.' : "Ask Natan: BM25 retrieval over the site's content, Claude with native citations, and a grounding check.", 'live'],
+    ['Evals', pt ? `${evalCases} casos versionados em EN e PT, com categorias de segurança; execução ao vivo sob demanda.` : `${evalCases} versioned EN and PT cases, with safety categories; live runs on request.`, 'live'],
+  ] as const : [
+    ['RAG', pt ? 'Chunking, embeddings, reranking e avaliação.' : 'Chunking, embeddings, reranking, and evaluation.', 'studying'],
+    ['Evals', pt ? 'Conjuntos de avaliação versionados para respostas de RAG.' : 'Versioned eval sets for RAG answers.', 'studying'],
+  ] as const),
   [pt ? 'Busca vetorial' : 'Vector search', 'pgvector · HNSW', 'studying'],
 ] as const;
 ---

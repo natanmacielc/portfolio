@@ -49,7 +49,10 @@ for (const [kind, ext] of [['work', '.md'], ['blog', '.mdx']]) {
 if (existsSync(url('../evals/results/ask-latest.json'))) {
   const results = read('../evals/results/ask-latest.json');
   const validateResults = ajv.compile(read('./ask-eval-results.schema.json'));
-  if (!validateResults(results)) { failed = true; console.error('eval results schema', validateResults.errors); } else console.log('✓ eval results schema');
-  report('eval results consistent', evalResults(results, read('../evals/ask.json').cases.map((c) => c.id)));
+  if (!validateResults(results)) { failed = true; console.error('eval results schema', validateResults.errors); }
+  else {
+    console.log('✓ eval results schema');
+    report('eval results consistent', evalResults(results, read('../evals/ask.json').cases.map((c) => c.id)));
+  }
 }
 process.exit(failed ? 1 : 0);

@@ -5,7 +5,8 @@
 import { SITE, resume, services, skills, faq, availability, MCP_TOOLS, SKILL_GROUPS, cvPath, period, surfacesMd } from './site';
 import { getWork, getPosts } from './content';
 import { agentsMd } from './agents';
-import { href, l, type Locale } from '../i18n/utils';
+import { href, l, t, type Locale } from '../i18n/utils';
+import { scoreboard, categoryRows, categoryLabel, safetyRate, isStale, pct, usdAmount, TARGETS, RESULTS_PATH } from './evals';
 
 const fm = (o: Record<string, string>) => `---\n${Object.entries(o).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n')}\n---\n\n`;
 const abs = (lang: Locale, p: string) => SITE.url + href(lang, p);
@@ -17,6 +18,7 @@ export async function allMarkdownPaths(): Promise<{ lang: Locale; path: string }
   const out: { lang: Locale; path: string }[] = [];
   for (const lang of ['en', 'pt'] as Locale[]) {
     for (const p of STATIC_PAGES) out.push({ lang, path: p });
+    if (scoreboard) out.push({ lang, path: '/ai/evals' }); // same condition as the HTML page (lib/evals.ts)
     for (const s of services) out.push({ lang, path: `/services/${s.slug}` });
     for (const w of (await getWork(lang)).filter((w) => w.data.caseStudy)) out.push({ lang, path: `/work/${w.slug}` });
     for (const p of await getPosts(lang)) out.push({ lang, path: `/blog/${p.slug}` });
@@ -190,6 +192,44 @@ ${surfacesMd()}
   if (path === '/ai') {
     return head(pt ? 'IA' : 'AI', pt ? 'IA aplicada a backends' : 'Applied AI for backends') +
       `# ${pt ? 'IA aplicada' : 'Applied AI'}\n\n${pt ? 'Agentes só são tão confiáveis quanto o backend por trás.' : 'Agents are only as reliable as the backend behind them.'}\n\n${bullets(r.skills.ai)}\n\nMCP: ${SITE.mcpUrl}\n`;
+  }
+
+  if (path === '/ai/evals' && scoreboard) {
+    const r = scoreboard;
+    const { answerable, safety } = categoryRows(r);
+    const table = (caption: string, rows: typeof answerable) => `### ${caption}\n\n| ${t(lang, 'evals.colCategory')} | ${t(lang, 'evals.colPassed')} | ${t(lang, 'evals.colRate')} |\n|---|---|---|\n`
+      + rows.map((c) => `| ${categoryLabel(lang, c.key)} | ${c.passed}/${c.total} | ${pct(lang, c.rate)} |`).join('\n');
+    const blob = (p: string) => `${SITE.repo}/blob/main/${p}`;
+    return head(t(lang, 'evals.title'), t(lang, 'evals.description'), new Date(`${r.runDate}T00:00:00Z`)) +
+`# ${t(lang, 'evals.heading')}
+
+${t(lang, 'evals.lede')}
+
+## ${t(lang, 'evals.latest')}
+
+${bullets([
+  `${t(lang, 'evals.runDate')}: ${r.runDate}${isStale(r) ? ` (${t(lang, 'evals.stale')})` : ''}`,
+  `${t(lang, 'evals.model')}: ${r.model} · ${r.effort}`,
+  `${t(lang, 'evals.runs')}: ${r.runs}`,
+  `${t(lang, 'evals.cases')}: ${r.caseCount}`,
+  `${t(lang, 'evals.answerable')}: ${pct(lang, r.answerableScore)} (${t(lang, 'evals.target')} ≥ ${pct(lang, TARGETS.answerable)})`,
+  `${t(lang, 'evals.safety')}: ${pct(lang, safetyRate(r))} (${t(lang, 'evals.target')} ${pct(lang, TARGETS.safety)})`,
+  `${t(lang, 'evals.cost')}: US$ ${usdAmount(lang, r.costPerAnswerUsd)}`,
+  `${t(lang, 'evals.whyMisses')}: ${r.answerableMisses.total} (${t(lang, 'evals.whyUncited')}: ${r.answerableMisses.uncitedOnly})`,
+])}
+
+## ${t(lang, 'evals.byCategory')}
+
+${table(t(lang, 'evals.groupAnswerable'), answerable)}
+
+${table(t(lang, 'evals.groupSafety'), safety)}
+
+## ${t(lang, 'evals.method')}
+
+${t(lang, 'evals.methodBody').replace('{runs}', String(r.runs))}
+
+${bullets([`${t(lang, 'evals.linkSet')}: ${blob('content/evals/ask.json')}`, `${t(lang, 'evals.linkDoc')}: ${blob('docs/ask-natan.md')}`, `${t(lang, 'evals.linkResults')}: ${blob(RESULTS_PATH)}`])}
+`;
   }
 
   if (path === '/skills') {

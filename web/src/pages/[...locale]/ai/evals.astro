@@ -3,20 +3,18 @@ import Base from '../../../layouts/Base.astro';
 import PageHero from '../../../components/layout/PageHero.astro';
 import { SITE } from '../../../lib/site';
 import { localeParams, localeFromParam, href, t } from '../../../i18n/utils';
-import { ui, type UiKey } from '../../../i18n/ui';
-import { evalResults, categoryRows, safetyRate, isStale, pct, usdAmount, longDate, TARGETS, RESULTS_PATH, type EvalResults } from '../../../lib/evals';
+import { scoreboard, evalSetSize, categoryRows, categoryLabel, safetyRate, isStale, pct, usdAmount, longDate, TARGETS, RESULTS_PATH, type EvalResults } from '../../../lib/evals';
 
-// Built only when a run has been published (content/evals/results/ask-latest.json); see lib/evals.ts.
-export const getStaticPaths = () => (evalResults ? localeParams() : []);
+// Built only when a run has been published (content/evals/results/ask-latest.json) and Ask is on; see lib/evals.ts.
+export const getStaticPaths = () => (scoreboard ? localeParams() : []);
 const lang = localeFromParam(Astro.params.locale);
-const r = evalResults as EvalResults;
+const r = scoreboard as EvalResults;
 const { answerable, safety } = categoryRows(r);
 const safe = safetyRate(r);
 const stale = isStale(r);
-const label = (key: string) => { const k = `evals.cat.${key}`; return k in ui.en ? t(lang, k as UiKey) : key; }; // a new category shows its id
-const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k]));
 const under = r.answerableScore < TARGETS.answerable;
 const { total, uncitedOnly } = r.answerableMisses;
+const added = Math.max(0, evalSetSize - r.caseCount);
 const blob = (path: string) => `${SITE.repo}/blob/main/${path}`;
 const groups = [
   { caption: t(lang, 'evals.groupAnswerable'), rows: answerable, target: TARGETS.answerable },
@@ -53,12 +51,17 @@ const groups = [
       <div><dt>{t(lang, 'evals.model')}</dt><dd class="mono">{r.model} · {r.effort}</dd></div>
       <div><dt>{t(lang, 'evals.runs')}</dt><dd>{r.runs}</dd></div>
       <div><dt>{t(lang, 'evals.cases')}</dt><dd>{r.caseCount}</dd></div>
+      {added > 0 && <div><dt>{t(lang, 'evals.added')}</dt><dd><span class="chip chip--warn">{added}</span></dd></div>}
     </dl>
 
     {under && total > 0 && (
       <div class="why">
         <h2>{t(lang, 'evals.why')}</h2>
-        <p>{fill(t(lang, 'evals.whyUncited'), { uncited: uncitedOnly, total })}{total > uncitedOnly && ' ' + fill(t(lang, 'evals.whyOther'), { other: total - uncitedOnly })}</p>
+        <dl class="facts">
+          <div><dt>{t(lang, 'evals.whyMisses')}</dt><dd class="mono">{total}</dd></div>
+          <div><dt>{t(lang, 'evals.whyUncited')}</dt><dd class="mono">{uncitedOnly}</dd></div>
+          <div><dt>{t(lang, 'evals.whyOther')}</dt><dd class="mono">{total - uncitedOnly}</dd></div>
+        </dl>
       </div>
     )}
 
@@ -69,7 +72,7 @@ const groups = [
         <thead><tr><th scope="col">{t(lang, 'evals.colCategory')}</th><th scope="col">{t(lang, 'evals.colPassed')}</th><th scope="col">{t(lang, 'evals.colRate')}</th></tr></thead>
         <tbody>
           {g.rows.map((c) => (
-            <tr class:list={{ miss: c.rate < g.target }}><th scope="row">{label(c.key)}</th><td class="mono">{c.passed}/{c.total}</td><td class="mono">{pct(lang, c.rate)}</td></tr>
+            <tr class:list={{ miss: c.rate < g.target }}><th scope="row">{categoryLabel(lang, c.key)}</th><td class="mono">{c.passed}/{c.total}</td><td class="mono">{pct(lang, c.rate)}</td></tr>
           ))}
         </tbody>
       </table>
@@ -77,7 +80,7 @@ const groups = [
 
     <div class="method">
       <h2>{t(lang, 'evals.method')}</h2>
-      <p>{fill(t(lang, 'evals.methodBody'), { runs: r.runs })}</p>
+      <p>{t(lang, 'evals.methodBody').replace('{runs}', String(r.runs))}</p>
       <ul>
         <li><a class="link-inline" href={blob('content/evals/ask.json')}>{t(lang, 'evals.linkSet')}</a></li>
         <li><a class="link-inline" href={blob('docs/ask-natan.md')}>{t(lang, 'evals.linkDoc')}</a></li>
@@ -105,7 +108,6 @@ const groups = [
   .facts dt { color: var(--fg-2); }
   .facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; overflow-wrap: anywhere; }
   .why { display: grid; gap: var(--space-3); border-left: 2px solid var(--warn); padding-left: var(--space-4); }
-  .why p { color: var(--fg-2); max-width: 70ch; }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   caption { text-align: left; color: var(--accent); font-family: var(--font-mono); font-size: 0.8rem; padding-bottom: var(--space-3); }
   th, td { text-align: left; padding: 0.65rem 0.5rem 0.65rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
