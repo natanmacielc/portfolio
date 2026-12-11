@@ -68,6 +68,8 @@
 }
 
 @media (max-width: 1080px) { :root { --header-h: 56px; } }
+/* Phones: tighter rhythm between sections, so a screen holds a section's point instead of its padding. */
+@media (max-width: 600px) { :root { --space-7: 2.25rem; --space-8: 3rem; --space-9: 4rem; } }
 
 /* ───────── reset ───────── */
 *, *::before, *::after { box-sizing: border-box; }
@@ -306,9 +308,10 @@ html.js .hero [data-reveal] { opacity: 1; }
 
 .split-w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
 .split-i { display: inline-block; will-change: transform; }
-/* On a phone, one long word in a big headline ("Microsserviços") can be wider than the screen: hyphenate or break it. */
+/* On a phone, one long word in a big headline ("Microsserviços") can be wider than the screen: break it only then.
+   No automatic hyphens: they split words that fit ("bac-kends") and made headlines hard to read. */
 @media (max-width: 480px) {
-  h1, h2 { hyphens: auto; overflow-wrap: break-word; }
+  h1, h2 { overflow-wrap: break-word; }
   .split-w, .split-i { max-width: 100%; }
 }
 .decrypt-glyph { color: var(--accent); text-shadow: 0 0 10px rgb(0 255 65 / 0.5); }
@@ -319,6 +322,30 @@ html.js .hero [data-reveal] { opacity: 1; }
   .chip { font-size: max(0.74rem, 12px); }
   /* Safari zooms the page into any field under 16px when it takes focus: every field is at least 16px on touch. */
   input:not([type='radio']):not([type='checkbox']), textarea, select { font-size: max(16px, 1em) !important; }
+}
+
+/* ───────── rails: a grid on wide screens, a swipeable row of cards on a phone ─────────
+   The next card peeks in from the right, cards snap into place, and lib/rail.ts adds a progress bar under the row.
+   Content that scrolls sideways inside its container is fine for the layout tests (e2e/lib/invariants.ts). */
+@media (max-width: 760px) {
+  .rail {
+    display: flex !important; gap: 0.75rem; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter);
+    margin-inline: calc(-1 * var(--gutter)); padding: 0.25rem var(--gutter) 0.5rem;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .rail::-webkit-scrollbar { display: none; }
+  .rail > * { flex: 0 0 min(84%, 340px); scroll-snap-align: start; min-width: 0; }
+  .rail--narrow > * { flex-basis: min(44%, 180px); }
+  .rail-bar { position: relative; height: 2px; margin: 0.6rem auto 0; width: 72px; border-radius: 2px; background: var(--line-2); overflow: hidden; }
+  .rail-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+}
+@media (min-width: 761px) { .rail-bar { display: none; } }
+
+/* Touch: a press shows (there is no hover), and cards that slide into view get the sweep a mouse would give them. */
+@media (hover: none) {
+  a.card:active, .work-row:active, .hire__card:active, .holo-logo:active { transform: scale(0.985); transition-duration: 0.1s; }
+  .is-seen .sweep { opacity: 1; animation: sweep 1.1s var(--ease-out) 1 forwards; }
 }
 
 /* Below 1080px the dock covers the bottom of the screen: the page ends above it. */

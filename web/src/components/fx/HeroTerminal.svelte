@@ -119,5 +119,6 @@ class PortfolioMcp {
   .p { color: #8b978f; }
   .id { color: #d3dbe4; }
   .caret { height: 1em; vertical-align: -0.12em; }
-  @media (max-width: 600px) { .term__body { min-height: calc(9 * 1.6em + 2.2rem); max-height: calc(9 * 1.6em + 2.2rem); display: flex; flex-direction: column; justify-content: flex-end; } }
+  /* Phones: code wraps instead of running off the right edge, in a smaller face, still typing from the bottom. */
+  @media (max-width: 600px) { .term__body { min-height: calc(9 * 1.6em + 2.2rem); max-height: calc(9 * 1.6em + 2.2rem); display: flex; flex-direction: column; justify-content: flex-end; font-size: 0.66rem; white-space: pre-wrap; overflow-wrap: anywhere; } }
 </style>

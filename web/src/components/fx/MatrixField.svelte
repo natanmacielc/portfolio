@@ -156,7 +156,8 @@
     const frame = (now: number) => {
       raf = requestAnimationFrame(frame);
       const interval = light || now - active > 3000 ? 83 : 33; // ~30 fps while in use is plenty for a background
-      if (now - last < interval) return;
+      // A sheet (dock menu) covers the page with its backdrop: nothing to draw for.
+      if (now - last < interval || document.documentElement.classList.contains('sheet-open')) return;
       last = now;
       const k = target.x < 0 ? 1 : 0.15;
       mouse.x += (target.x - mouse.x) * k; mouse.y += (target.y - mouse.y) * k;
