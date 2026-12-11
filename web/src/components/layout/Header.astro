@@ -1,28 +1,15 @@
 ---
 import MarqueeBand from './MarqueeBand.astro';
-import { SITE } from '../../lib/site';
-import { href, t, type Locale } from '../../i18n/utils';
+import { SITE, availability } from '../../lib/site';
+import { NAV, isActive } from '../../lib/nav';
+import { href, t, l, type Locale } from '../../i18n/utils';
 
 interface Props { lang: Locale; path: string }
 const { lang, path: page } = Astro.props;
 // The 404 page has no counterpart in the other language: its language switch goes to that language's home.
 const path = page === '/404' ? '/' : page;
-
-const links = [
-  { key: 'nav.portfolio', path: '/portfolio' },
-  { key: 'nav.ai', path: '/ai', children: [
-    { key: 'nav.ai.overview', path: '/ai' },
-    { key: 'nav.skills', path: '/skills' },
-    { key: 'nav.agents', path: '/agents' },
-    { key: 'nav.mcp', path: '/connect' },
-  ] },
-  { key: 'nav.demos', path: '/demos' },
-  { key: 'nav.blog', path: '/blog' },
-  { key: 'nav.about', path: '/about' },
-  { key: 'nav.contact', path: '/contact' },
-] as const;
-
-const isActive = (p: string) => (p === '/' ? page === '/' : page === p || page.startsWith(p + '/'));
+const active = (p: string) => isActive(page, p);
+const menuId = (key: string) => `menu-${key.replace('.', '-')}`;
 ---
 
 <div class="header-wrap">
@@ -41,24 +28,25 @@ const isActive = (p: string) => (p === '/' ? page === '/' : page === p || page.s
         <span class="header__name">natancavalcanti<span class="dim">.dev</span><span class="header__caret" aria-hidden="true">_</span></span>
       </a>
 
-      <nav class="header__nav" aria-label={lang === 'pt' ? 'Principal' : 'Primary'}>
+
+      <nav class="header__nav" aria-label={t(lang, 'nav.primary')}>
         <ul>
-          {links.map((link) => (
-            <li class:list={['header__item', { 'has-menu': 'children' in link }]}>
-              {'children' in link ? (
+          {NAV.map((link) => (
+            <li class:list={['header__item', { 'has-menu': !!link.children }]}>
+              {link.children ? (
                 <>
-                  <button class:list={['nav-link', 'term-link', { active: link.children.some((c) => isActive(c.path)) }]} aria-expanded="false" aria-controls={`menu-${link.key.replace('.', '-')}`} data-dropdown-toggle>
+                  <button class:list={['nav-link', 'term-link', { active: link.children.some((c) => active(c.path)) }]} aria-expanded="false" aria-controls={menuId(link.key)} data-dropdown-toggle>
                     {t(lang, link.key)}
                     <svg viewBox="0 0 10 6" width="9" height="6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
                   </button>
-                  <ul class="dropdown" id={`menu-${link.key.replace('.', '-')}`} data-dropdown>
+                  <ul class="dropdown" id={menuId(link.key)} data-dropdown>
                     {link.children.map((c) => (
-                      <li><a href={href(lang, c.path)} aria-current={isActive(c.path) && page === c.path ? 'page' : undefined}><span class="dropdown__prompt" aria-hidden="true">$</span>{t(lang, c.key)}<span class="dropdown__path mono" aria-hidden="true">{c.path}</span></a></li>
+                      <li><a href={href(lang, c.path)} aria-current={active(c.path) && page === c.path ? 'page' : undefined}><span class="dropdown__prompt" aria-hidden="true">$</span>{t(lang, c.key)}<span class="dropdown__path mono" aria-hidden="true">{c.path}</span></a></li>
                     ))}
                   </ul>
                 </>
               ) : (
-                <a href={href(lang, link.path)} class:list={['nav-link', 'term-link', { active: isActive(link.path) }]} aria-current={isActive(link.path) ? 'page' : undefined}>{t(lang, link.key)}</a>
+                <a href={href(lang, link.path)} class:list={['nav-link', 'term-link', { active: active(link.path) }]} aria-current={active(link.path) ? 'page' : undefined}>{t(lang, link.key)}</a>
               )}
             </li>
           ))}
@@ -66,7 +54,10 @@ const isActive = (p: string) => (p === '/' ? page === '/' : page === p || page.s
       </nav>
 
       <div class="header__tools">
-        <div class="header__lang" role="group" aria-label={lang === 'pt' ? 'Idioma' : 'Language'}>
+        {/* Phones and tablets: the navigation, language and links live in the dock (Dock.astro); the bar keeps the
+            brand and the one thing a visitor wants to know first. */}
+        <a href={href(lang, '/contact')} class="header__status mono"><i class="pulse-dot" aria-hidden="true"></i>{l(availability.full_time, lang)}</a>
+        <div class="header__lang" role="group" aria-label={t(lang, 'lang.label')}>
           <a href={href('en', path)} hreflang="en" lang="en" class:list={{ on: lang === 'en' }} aria-current={lang === 'en' ? 'true' : undefined} data-astro-reload>EN</a>
           <a href={href('pt', path)} hreflang="pt-BR" lang="pt-BR" class:list={{ on: lang === 'pt' }} aria-current={lang === 'pt' ? 'true' : undefined} data-astro-reload>PT</a>
         </div>
@@ -76,32 +67,9 @@ const isActive = (p: string) => (p === '/' ? page === '/' : page === p || page.s
         <a class="header__social" href={SITE.socials.linkedin} target="_blank" rel="noopener me" aria-label="LinkedIn">
           <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28ZM5.34 7.43a2.06 2.06 0 1 1 0-4.13 2.06 2.06 0 0 1 0 4.13ZM7.12 20.45H3.56V9h3.56v11.45ZM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.45c.98 0 1.78-.77 1.78-1.73V1.73C24 .77 23.2 0 22.22 0Z"/></svg>
         </a>
-        <button class="header__burger" aria-expanded="false" aria-controls="mobile-menu" data-burger>
-          <span class="sr-only">{t(lang, 'nav.menu')}</span>
-          <span class="burger-line burger-line--a"></span><span class="burger-line burger-line--b"></span>
-        </button>
       </div>
     </div>
   </header>
-
-  <div class="overlay" id="mobile-menu" data-overlay data-lenis-prevent hidden>
-    <nav class="overlay__nav container" aria-label={lang === 'pt' ? 'Menu' : 'Mobile'}>
-      <ol>
-        {[...links.filter((l) => !('children' in l)), ...links.flatMap((l) => ('children' in l ? l.children : []))].map((link, i) => (
-          <li style={`--i:${i}`}>
-            <a href={href(lang, link.path)} aria-current={isActive(link.path) ? 'page' : undefined}>
-              <span class="num">{String(i + 1).padStart(2, '0')}</span>{t(lang, link.key)}
-            </a>
-          </li>
-        ))}
-      </ol>
-      <div class="overlay__meta mono">
-        <a href={href(lang === 'en' ? 'pt' : 'en', path)} data-astro-reload>{lang === 'en' ? 'Português →' : 'English →'}</a>
-        <a href={SITE.socials.github} target="_blank" rel="noopener">GitHub ↗</a>
-        <a href={SITE.socials.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a>
-      </div>
-    </nav>
-  </div>
 </div>
 
 <style>
@@ -117,7 +85,6 @@ const isActive = (p: string) => (p === '/' ? page === '/' : page === p || page.s
   :global(html.scrolled) .header { border-bottom-color: var(--line); background: color-mix(in srgb, var(--bg) 82%, transparent); }
   :global(html.scroll-down) .header-wrap { transform: translateY(calc(-1 * var(--band-h))); }
   .header-wrap { transition: transform 0.5s var(--ease-out); }
-  :global(html.menu-open) .header-wrap { transform: none; }
   .header__inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: var(--space-5); }
   .header__brand { display: inline-flex; align-items: center; gap: 0.6rem; font-family: var(--font-mono); font-size: 0.92rem; font-weight: 500; }
   .header__logo { color: var(--accent); display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line-2); border-radius: 9px; background: rgb(0 255 65 / 0.04); filter: drop-shadow(0 0 6px rgb(0 255 65 / 0.35)); transition: transform 0.6s var(--ease-out), border-color 0.3s, box-shadow 0.3s; }
@@ -174,83 +141,31 @@ const isActive = (p: string) => (p === '/' ? page === '/' : page === p || page.s
   .header__social { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--fg-2); transition: color 0.2s, background 0.2s; }
   .header__social:hover, .header__social:focus-visible { color: var(--accent-soft); background: rgb(0 255 65 / 0.07); }
 
-  .header__burger { display: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line-2); position: relative; transition: border-color 0.2s; }
-  @media (hover: hover) { .header__burger:hover { border-color: var(--line-bright); } }
-  /* Classes, not :nth-of-type: the sr-only label is the button's first <span>, so nth-of-type(1) used to pick the
-     label and one line was never placed (the thick "=" and the crooked X). Both lines sit on the centre line and move with transforms only (no `top`, so no layout per frame). Opening, they
-     meet first and then turn into an X; closing runs the same two steps backwards. */
-  .burger-line {
-    position: absolute; left: 50%; top: 50%; width: 18px; height: 2px; margin: -1px 0 0 -9px; border-radius: 2px; background: var(--fg);
-    transform: translateY(var(--burger-y)) rotate(var(--burger-r));
-    transition: --burger-y 0.2s var(--ease-out) 0.18s, --burger-r 0.24s var(--ease-out) 0s;
-  }
-  .burger-line--a { --burger-y: -3.5px; }
-  .burger-line--b { --burger-y: 3.5px; }
-  @property --burger-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
-  @property --burger-r { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-  .header__burger[aria-expanded='true'] .burger-line { --burger-y: 0px; transition: --burger-y 0.2s var(--ease-out) 0s, --burger-r 0.28s var(--ease-out) 0.16s; }
-  .header__burger[aria-expanded='true'] .burger-line--a { --burger-r: 45deg; }
-  .header__burger[aria-expanded='true'] .burger-line--b { --burger-r: -45deg; }
 
-  .overlay {
-    position: fixed; inset: 0; z-index: -1;
-    /* Opaque: the menu sits inside the fixed header, so a backdrop blur never reached the page and its text showed
-       through, sharp, behind the links. No blur also means one less expensive layer on a phone. */
-    background: radial-gradient(120% 60% at 50% 0%, rgb(0 255 65 / 0.07), transparent 70%), var(--bg);
-    padding-top: calc(var(--header-h) + var(--band-h) + var(--space-6));
-    overflow-y: auto;
+  .header__status {
+    display: none; align-items: center; gap: 0.5rem; height: 34px; padding: 0 0.8rem; border-radius: 999px;
+    border: 1px solid rgb(0 255 65 / 0.3); background: rgb(0 255 65 / 0.05); color: var(--accent-soft);
+    font-size: 0.68rem; letter-spacing: 0.06em; white-space: nowrap;
   }
-  .overlay:not([hidden]) { animation: overlay-in 0.35s var(--ease-out) both; }
-  .overlay ol { list-style: none; display: grid; gap: 0.2rem; }
-  .overlay li { animation: overlay-item 0.6s var(--ease-out) both; animation-delay: calc(var(--i) * 40ms + 80ms); }
-  .overlay li a { display: flex; align-items: baseline; gap: 1rem; font-family: var(--font-display); font-size: clamp(2rem, 8vw, 3rem); font-weight: 600; letter-spacing: -0.02em; padding: 0.2rem 0; }
-  .overlay li a { transition: color 0.2s, text-shadow 0.2s; }
-  .overlay li a:hover, .overlay li a[aria-current='page'] { color: var(--accent); text-shadow: 0 0 18px rgb(0 255 65 / 0.4); }
-  .overlay__meta { display: flex; flex-wrap: wrap; gap: 1.4rem; margin-top: var(--space-7); font-size: 0.85rem; color: var(--fg-2); }
-  /* Opacity and transform only: animating clip-path over a backdrop blur drops frames on phones. */
-  @keyframes overlay-in { from { opacity: 0; transform: translateY(-12px); } }
-  @keyframes overlay-item { from { opacity: 0; transform: translateY(24px); } }
+  .header__status:active { background: rgb(0 255 65 / 0.1); }
+  .header__status .pulse-dot { width: 7px; height: 7px; }
 
   @media (max-width: 1080px) {
-    .header__nav, .header__social { display: none; }
-    .header__burger { display: block; }
+    .header__nav, .header__social, .header__lang { display: none; }
+    .header__status { display: inline-flex; }
   }
-  /* The wordmark alone is ~225px: next to EN/PT and the menu button it pushes them off a phone screen. Below 480px the
-     logo stands for it (the link keeps its full aria-label), and the menu button never shrinks. */
+  /* The wordmark alone is ~225px: next to the status pill it would push it off a phone screen. Below 480px the logo
+     stands for it (the link keeps its full aria-label). */
   .header__brand { min-width: 0; }
-  .header__tools, .header__burger { flex: none; }
+  .header__tools { flex: none; }
   @media (max-width: 480px) {
     .header__name { display: none; }
   }
 </style>
 
 <script>
-  /**
-   * Opens/closes the mobile menu. While open, everything outside the header is inert, so Tab stays in the menu;
-   * closing hands focus back to the burger (unless a link was followed).
-   */
-  function setMenu(open: boolean, restoreFocus = true) {
-    const burger = document.querySelector<HTMLButtonElement>('[data-burger]');
-    const overlay = document.querySelector<HTMLElement>('[data-overlay]');
-    if (!burger || !overlay || burger.getAttribute('aria-expanded') === String(open)) return;
-    burger.setAttribute('aria-expanded', String(open));
-    overlay.hidden = !open;
-    document.documentElement.classList.toggle('menu-open', open);
-    for (const el of document.body.children) if (!el.contains(overlay)) (el as HTMLElement).inert = open;
-    const lenis = (window as any).__lenis;
-    // The page stops scrolling under the menu; the menu itself still scrolls (data-lenis-prevent on the overlay).
-    open ? lenis?.stop() : lenis?.start();
-    if (open) overlay.querySelector('a')?.focus();
-    else if (restoreFocus) burger.focus();
-  }
-
+  /** Desktop dropdowns (click or keyboard; hover is CSS) and the header's scroll state. */
   function initHeader() {
-    const burger = document.querySelector<HTMLButtonElement>('[data-burger]');
-    burger?.addEventListener('click', () => setMenu(burger.getAttribute('aria-expanded') !== 'true'));
-    document.querySelector('[data-overlay]')?.addEventListener('click', (e) => {
-      if ((e.target as HTMLElement).closest('a')) setMenu(false, false);
-    });
-
     document.querySelectorAll<HTMLButtonElement>('[data-dropdown-toggle]').forEach((btn) => {
       const menu = btn.nextElementSibling as HTMLElement;
       btn.addEventListener('click', () => {
@@ -280,11 +195,8 @@ const isActive = (p: string) => (p === '/' ? page === '/' : page === p || page.s
   // Document-level listeners are added once here, not in initHeader (which runs after every navigation).
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
-    setMenu(false);
     document.querySelectorAll('[data-dropdown].open').forEach((d) => d.classList.remove('open'));
     document.querySelectorAll('[data-dropdown-toggle]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
   });
-  // Persisted islands (player, background) survive the swap: never carry `inert` into the next page.
-  document.addEventListener('astro:before-swap', () => setMenu(false, false));
   document.addEventListener('astro:page-load', () => { initHeader(); onScroll(); });
 </script>

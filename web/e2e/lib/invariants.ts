@@ -90,6 +90,29 @@ export function underHeader(page: Page): Promise<string[]> {
 }
 
 /**
+ * At the end of the page, nothing the page shows may sit behind the phone's dock (fixed at the bottom of the screen):
+ * the last line of the footer has to end above it. Desktop layouts have no dock and pass.
+ */
+export function underDock(page: Page): Promise<string[]> {
+  return inPage(page, async (name) => {
+    const dock = document.querySelector('.dock');
+    if (!dock || !dock.checkVisibility()) return [];
+    // Through Lenis when it runs: it would put a plain window.scrollTo back on its next frame.
+    const lenis = (window as unknown as { __lenis?: { scrollTo(y: number, o: object): void } }).__lenis;
+    const to = (y: number) => (lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : window.scrollTo(0, y));
+    to(document.documentElement.scrollHeight);
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const top = dock.getBoundingClientRect().top;
+    const leaves = [...document.querySelectorAll('footer *')].filter((el) =>
+      !el.children.length && (el.textContent ?? '').trim() && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }));
+    const last = leaves.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
+    const bottom = last?.getBoundingClientRect().bottom ?? 0;
+    to(0);
+    return last && bottom > top + 1 ? [`${name(last)} ends at ${Math.round(bottom)}px, behind the dock (starts at ${Math.round(top)}px)`] : [];
+  });
+}
+
+/**
  * The page's layout in a comparable form: the box of each element down to three levels inside <main>, in page
  * coordinates, plus the display and grid columns that shape it. Two loads of the same URL at the same size must agree;
  * a client-side navigation that loses the page's CSS does not.
