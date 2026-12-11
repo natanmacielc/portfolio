@@ -10,6 +10,8 @@ import type { Locale } from '../i18n/utils';
 export const SITE = {
   url: 'https://natancavalcanti.dev',
   name: 'Natan Cavalcanti',
+  /** The legal name, so searches for it (and "Natan Maciel") find this site; shown in the footer and the Person schema. */
+  fullName: 'Natan Maciel Cavalcanti',
   role: { en: 'AI Engineer · Backend · Java · AWS', pt: 'Engenheiro de IA · Backend · Java · AWS' },
   description: {
     en: 'AI engineer building LLM and agent (MCP) services in Java on AWS, on 6+ years of senior backend in banking at 200M+ transactions a month.',
@@ -40,7 +42,8 @@ export const resume = (lang: Locale): Resume => (lang === 'pt' ? (resumePt as Re
 export { availability, services, faq, skills };
 /**
  * Ask Natan (live answers on the Claude API) is built into the site only when PUBLIC_ASK_ENABLED=true at build time.
- * Phase 1 ships with it off; turn it on locally in web/.env together with ASK_ENABLED=true for the API.
+ * CI sets it from askEnabled in infra/cdk.json, the same switch as the API's ASK_ENABLED; locally, set it in web/.env
+ * together with ASK_ENABLED=true for the API.
  */
 export const ASK_ENABLED = import.meta.env.PUBLIC_ASK_ENABLED === 'true';
 /** AI-at-work entries Natan has confirmed; unconfirmed intake entries never render. */

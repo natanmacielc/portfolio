@@ -12,7 +12,7 @@ Roda na AWS (S3 + CloudFront + Lambda com SnapStart), sem banco de dados. Infra 
 - `api/` → Spring Boot 4.2, Java 25, Spring AI 2.1, Gradle Kotlin DSL (módulo único `portfolio-api`).
   Pacote raiz `api/src/main/java/solutions/nimbos/portfolio/`:
   - raiz → `PortfolioApplication`, `AppProperties` (`app.*`), `Keys` (HMAC), `SsmParameters` (segredos do SSM), `ResendApi`, `ProductionChecks`
-  - `ask/` → Ask Natan: `Corpus` (BM25), `Prompts`, `AskService`, `ClaudeAnswerModel` (SDK Anthropic); só carrega com `ASK_ENABLED=true`
+  - `ask/` → Ask Natan: `Corpus` (BM25), `Prompts`, `AskService`, `ClaudeAnswerModel` (SDK Anthropic, citations nativas); só carrega com `ASK_ENABLED=true`; grounding, evals e rollout em `docs/ask-natan.md`
   - `hire/` → `POST /api/hire` idempotente (`Idempotency-Key` → Resend), `Mailer`
   - `mcp/` → `PortfolioMcp`: tools `get_resume`, `get_services`, `check_availability`, `book_intro`; resources; prompt
   - `newsletter/` → double opt-in via Resend audience
