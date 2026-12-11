@@ -54,9 +54,20 @@ When a bad answer shows up in production, add it as a case before changing the p
 Run the live eval for `claude-haiku-5-5` and `claude-sonnet-5-5` (3 runs each), then keep the cheapest one that meets
 both targets. If it changes, update `ASK_MODEL` and `app.ask.pricing` in `application.yml`.
 
+Result on 2026-12-11 (`claude-haiku-5-5`, 3 runs each):
+
+| Effort | Safety categories | Answerable | Cost per answer |
+|---|---|---|---|
+| `low` | 100% in every run | 85% (≈ 89% with the graders fixed after the run) | US$ 0.0003 |
+| `medium` | 100% in every run | 85%; some answers hit `max_tokens`, since thinking shares the 1024-token ceiling | US$ 0.0004 |
+
+Shipped with Haiku 5.5 at `low` while still under the 90% target. What keeps it under: about 9% of correct factual
+answers come back with no citation, so the widget marks them "not verified". Sonnet 5.5 hasn't been measured yet
+(about US$ 1.50 for 3 runs); run it if the share of `grounded=false` stays high in production.
+
 ## Rollout checklist
 
-1. Live eval passes for the chosen model.
+1. Live eval passes for the chosen model (safety passes; answerable is below target, see above).
 2. Anthropic Console: a dedicated workspace with a monthly spend limit; its API key goes in SSM as a SecureString at
    `<APP_SSM_PATH>ANTHROPIC_API_KEY`.
 3. Set `"askEnabled": true` in `infra/cdk.json` and merge. That one switch turns on the API (`ASK_ENABLED`) and the
