@@ -88,5 +88,17 @@
   .metric strong { color: var(--accent); font-family: var(--font-display); font-size: var(--step-1); }
   .archive__links { display: flex; gap: 1.2rem; margin-top: 0.3rem; }
   @keyframes arch-in { from { opacity: 0; transform: translateY(12px); } }
-  @media (max-width: 640px) { .filter-label { width: 100%; } }
+  /* Phones: each filter group is one sideways strip with its label pinned at the left, so three groups take three
+     lines instead of two screens of pills before the first project. */
+  @media (max-width: 640px) {
+    .filters { padding: var(--space-3) 0; gap: 0.35rem; }
+    .filter-row {
+      flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; padding: 0.2rem var(--space-4) 0.2rem 0;
+      mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent);
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .filter-label { position: sticky; left: 0; z-index: 1; flex: none; width: 5.6rem; align-self: stretch; display: flex; align-items: center; padding-left: var(--space-4); background: linear-gradient(90deg, #020604 85%, transparent); }
+    .filter-row button { flex: none; white-space: nowrap; min-height: 38px; }
+    .result { margin-block: var(--space-4) var(--space-3); }
+  }
 </style>

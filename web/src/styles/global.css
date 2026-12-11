@@ -348,6 +348,9 @@ html.js .hero [data-reveal] { opacity: 1; }
   .is-seen .sweep { opacity: 1; animation: sweep 1.1s var(--ease-out) 1 forwards; }
 }
 
+/* Reading progress on articles (lib/reading.ts): a thin line along the bottom edge of the header. */
+.read-progress { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none; transform-origin: left center; transform: scaleX(0); background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
 /* Below 1080px the dock covers the bottom of the screen: the page ends above it. */
 @media (max-width: 1080px) { body { padding-bottom: calc(var(--dock-h) + var(--safe-b)); } }
 /* A sheet (Sheet.astro) is open: the page behind holds still (iOS ignores overflow on body alone). */

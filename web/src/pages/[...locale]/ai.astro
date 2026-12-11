@@ -44,16 +44,18 @@ const stack = [
     <p class="lede" data-reveal>{pt ? 'Levo para a IA os mesmos hábitos de sistemas financeiros: contratos tipados, idempotência, limites e observabilidade. O servidor MCP deste site é a prova mais direta.' : 'I bring the habits of financial systems to AI: typed contracts, idempotency, limits, and observability. The MCP server behind this site is the most direct proof.'}</p>
   </section>
 
-  <section class="container pillars" data-reveal-group>
-    {pillars.map((p, i) => (
-      <article class="pillar card" data-reveal-item>
-        <div class="pillar__top"><span class="pillar__glyph mono" set:html={p.glyph} /><VoxelIcon client:visible variant={i} size={52} /></div>
-        <span class="num">0{i + 1}</span>
-        <h2><CardAscii client:visible text={p.title} /></h2>
-        <p>{p.body}</p>
-        <p class="pillar__proof mono"><span>{pt ? 'prova ·' : 'proof ·'}</span> {p.proof}</p>
-      </article>
-    ))}
+  <section class="container">
+    <div class="pillars rail" data-rail data-scroll-x role="group" aria-label={pt ? 'Pilares' : 'Pillars'} data-reveal-group>
+      {pillars.map((p, i) => (
+        <article class="pillar card" data-reveal-item>
+          <div class="pillar__top"><span class="pillar__glyph mono" set:html={p.glyph} /><VoxelIcon client:visible variant={i} size={52} /></div>
+          <span class="num">0{i + 1}</span>
+          <h2><CardAscii client:visible text={p.title} /></h2>
+          <p>{p.body}</p>
+          <p class="pillar__proof mono"><span>{pt ? 'prova ·' : 'proof ·'}</span> {p.proof}</p>
+        </article>
+      ))}
+  </div>
   </section>
 
   <section class="container section-y--tight">
@@ -141,5 +143,11 @@ const stack = [
   .stack { list-style: none; margin-top: var(--space-6); border-top: 1px solid var(--line); }
   .stack li { display: grid; grid-template-columns: 260px 1fr auto; gap: var(--space-5); padding: var(--space-4) 0; border-bottom: 1px solid var(--line); align-items: center; }
   .stack span:not(.chip) { color: var(--fg-2); }
-  @media (max-width: 760px) { .stack li { grid-template-columns: 1fr; gap: 0.3rem; } }
+  /* Phones: name and status chip share the first line, the description goes under them. */
+  @media (max-width: 760px) {
+    .stack li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'k c' 'v v'; gap: 0.3rem 0.8rem; }
+    .stack li strong { grid-area: k; }
+    .stack li span:not(.chip) { grid-area: v; }
+    .stack li .chip { grid-area: c; }
+  }
 </style>

@@ -44,7 +44,13 @@ const strips = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver
   }
 });
 
+/** <details data-open-wide> are always open on wide screens; on a phone they stay folded (their summary shows there). */
+const wide = matchMedia('(min-width: 761px)');
+const openWide = () => { if (wide.matches) document.querySelectorAll<HTMLDetailsElement>('details[data-open-wide]').forEach((d) => (d.open = true)); };
+wide.addEventListener('change', openWide);
+
 document.addEventListener('astro:page-load', () => {
   initRails();
+  openWide();
   document.querySelectorAll('[data-scroll-x]').forEach((el) => strips?.observe(el));
 });

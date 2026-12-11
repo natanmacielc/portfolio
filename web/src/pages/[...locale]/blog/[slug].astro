@@ -21,7 +21,7 @@ const url = SITE.url + href(lang, `/blog/${post.slug}`);
 ---
 <Base lang={lang} title={post.data.title} description={post.data.description} path={`/blog/${post.slug}`} ogType="article"
   jsonLd={[articleGraph({ title: post.data.title, description: post.data.description, url, date: post.data.date, lang, tags: post.data.tags })]}>
-  <article class="post">
+  <article class="post" data-read-progress>
     <header class="page-hero container post__head">
       <a class="link-inline" href={href(lang, '/blog')}>← blog</a>
       <h1 data-split>{post.data.title}</h1>
