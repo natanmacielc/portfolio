@@ -15,7 +15,7 @@ const posts = (await getPosts(lang)).slice(0, limit);
         <h2 class="section-header__title" data-split>{t(lang, 'blog.title')}</h2>
       </header>
     ) : <h2 class="sr-only">{lang === 'pt' ? 'Todos os textos' : 'All posts'}</h2>}
-    <ol class="posts" data-reveal-group>
+    <ol class:list={['posts', { rail: kicker }]} data-rail={kicker || undefined} data-reveal-group>
       {posts.map((p, i) => (
         <li data-reveal-item>
           <a href={href(lang, `/blog/${p.slug}`)} class="card article-link">
@@ -53,5 +53,9 @@ const posts = (await getPosts(lang)).slice(0, limit);
   .article-link__arrow { font-size: var(--step-2); color: var(--muted); transition: transform var(--dur-hover) var(--ease-out), color var(--dur-hover); padding-right: var(--space-3); }
   .article-link:hover .article-link__arrow, .article-link:focus-visible .article-link__arrow { transform: translateX(3px); color: var(--accent); }
   .all { display: inline-block; margin-top: var(--space-6); }
-  @media (max-width: 760px) { .article-link { grid-template-columns: 1fr; } .article-link__arrow { display: none; } }
+  @media (max-width: 760px) {
+    .article-link { grid-template-columns: 1fr; gap: var(--space-3); align-content: start; height: 100%; }
+    .article-link__arrow { display: none; }
+    .rail .article-link p:not(.article-link__meta) { font-size: 0.92rem; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  }
 </style>

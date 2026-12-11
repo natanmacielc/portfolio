@@ -42,7 +42,7 @@ const groups = Object.entries(r.skills as Record<string, string[]>).map(([k, ite
             <span class="matrix__name">{pt ? g.meta.pt : g.meta.en}</span>
             <span class:list={['matrix__level mono', `lvl-${g.meta.level}`]}>{LEVEL[g.meta.level]}</span>
           </dt>
-          <dd class="chips">{g.items.map((s) => <span class="chip">{s}</span>)}</dd>
+          <dd class="chips" data-scroll-x aria-label={pt ? g.meta.pt : g.meta.en}>{g.items.map((s) => <span class="chip">{s}</span>)}</dd>
         </div>
       ))}
     </dl>
@@ -60,5 +60,18 @@ const groups = Object.entries(r.skills as Record<string, string[]>).map(([k, ite
   .matrix__level { font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
   .matrix__level.lvl-project, .matrix__level.lvl-daily { color: var(--accent-soft); }
   .matrix__row dd { margin: 0; }
-  @media (max-width: 760px) { .matrix__row { grid-template-columns: 1fr; } }
+  /* Phones: one line per group. The chips run sideways in their own strip (fading at the edge) instead of stacking
+     nine groups into three screens of pills. */
+  @media (max-width: 760px) {
+    .matrix__row { grid-template-columns: 1fr; gap: 0.55rem; padding: var(--space-3) 0; }
+    .matrix__row dt { grid-template-columns: auto 1fr auto; }
+    .matrix__n { grid-row: auto; }
+    .matrix__row dd {
+      flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+      margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter);
+      mask-image: linear-gradient(90deg, transparent, #000 var(--gutter), #000 calc(100% - 2.5rem), transparent);
+    }
+    .matrix__row dd::-webkit-scrollbar { display: none; }
+    .matrix__row dd .chip { flex: none; white-space: nowrap; max-width: none; }
+  }
 </style>
