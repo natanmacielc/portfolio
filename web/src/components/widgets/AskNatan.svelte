@@ -129,7 +129,7 @@
 </script>
 
 <button class="ask-fab mono" type="button" aria-haspopup="dialog" aria-expanded={open} onclick={() => (open ? (open = false) : show())}>
-  <span aria-hidden="true">&gt;_</span> {L.fab}
+  <span aria-hidden="true">&gt;_</span> <span class="ask-fab__label">{L.fab}</span>
 </button>
 
 {#if open}
@@ -185,7 +185,8 @@
     backdrop-filter: blur(8px); box-shadow: 0 0 0 1px rgb(0 255 65 / 0.08), 0 10px 30px rgb(0 0 0 / 0.5);
     transition: transform 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out), border-color 0.22s;
   }
-  .ask-fab:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 0 0 1px rgb(0 255 65 / 0.25), 0 0 24px rgb(0 255 65 / 0.25); }
+  .ask-fab:active { transform: scale(0.94); }
+  @media (hover: hover) { .ask-fab:hover { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 0 0 1px rgb(0 255 65 / 0.25), 0 0 24px rgb(0 255 65 / 0.25); } }
   .ask {
     position: fixed; right: 1.25rem; bottom: 5.2rem; z-index: 61; width: min(420px, calc(100vw - 2.5rem)); max-height: min(620px, calc(100svh - 7rem));
     display: grid; grid-template-rows: auto 1fr auto auto; border: 1px solid var(--line-strong, var(--line)); border-radius: 16px;
@@ -223,6 +224,11 @@
   .ask__form button:disabled { opacity: 0.4; }
   .ask__disclaimer { padding: 0 1rem 0.7rem; font-size: 0.64rem; color: var(--muted); }
   .caret { display: inline-block; width: 0.55em; height: 1em; margin-left: 2px; vertical-align: text-bottom; background: var(--accent); animation: caret 1.05s steps(1) infinite; }
-  @media (max-width: 600px) { .ask-fab { right: 5rem; bottom: 1rem; } .ask { right: 0.75rem; bottom: 4.6rem; } }
+  /* On a phone the three floating buttons are 44px circles in the corners, so they cover as little text as possible. */
+  @media (max-width: 600px) {
+    .ask-fab { right: 3.75rem; bottom: 1rem; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; font-size: 0.85rem; letter-spacing: 0; }
+    .ask-fab__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+    .ask { right: 0.75rem; bottom: 4.2rem; }
+  }
   @media (prefers-reduced-motion: reduce) { .ask { animation: none; } .caret { animation: none; } }
 </style>

@@ -164,7 +164,7 @@
   .agent__md :global(.fm div) { display: grid; grid-template-columns: 100px 1fr; gap: 0.6rem; }
   .agent__md :global(.fm dt) { color: var(--accent); }
   .agent__md :global(.fm dd) { margin: 0; color: var(--muted); }
-  @media (max-width: 600px) { .agent-fab__badge { display: none; } .agent-fab { left: 1rem; bottom: 1rem; } .agent { left: 0.75rem; } }
+  @media (max-width: 600px) { .agent-fab__badge { display: none; } .agent-fab { left: 1rem; bottom: 1rem; width: 44px; height: 44px; padding: 0; justify-content: center; } .agent { left: 0.75rem; bottom: 4.2rem; } }
   @media print { .agent-fab, .agent { display: none; } }
   @media (prefers-reduced-motion: reduce) { .agent { animation: none; } }
 </style>
