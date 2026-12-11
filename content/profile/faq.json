@@ -1,7 +1,7 @@
 [
   {
     "q": { "en": "What kind of work can I hire Natan Cavalcanti for?", "pt": "Para que tipo de trabalho posso contratar o Natan Cavalcanti?" },
-    "a": { "en": "Backend and platform engineering: event-driven systems on Kafka and AWS, legacy-to-cloud migrations, and AI-enabled backends such as MCP servers and RAG pipelines in Java.", "pt": "Engenharia de backend e plataforma: sistemas orientados a eventos com Kafka e AWS, migrações de legado para a nuvem e backends com IA, como servidores MCP e pipelines RAG em Java." }
+    "a": { "en": "AI engineering on a backend and cloud foundation: MCP servers, RAG pipelines with evaluation sets, and LLM features built in Java with Spring AI, plus event-driven systems on Kafka and AWS, and legacy-to-cloud migrations.", "pt": "Engenharia de IA sobre uma base de backend e nuvem: servidores MCP, pipelines RAG com conjuntos de avaliação e funcionalidades com LLM construídas em Java com Spring AI, além de sistemas orientados a eventos com Kafka e AWS e de migrações de legado para a nuvem." }
   },
   {
     "q": { "en": "Is Natan available for new projects?", "pt": "O Natan está disponível para novos projetos?" },
