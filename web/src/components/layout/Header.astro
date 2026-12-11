@@ -68,7 +68,6 @@ const isActive = (p: string) => (p === '/' ? page === '/' : page === p || page.s
       <div class="header__tools">
         <div class="header__lang" role="group" aria-label={lang === 'pt' ? 'Idioma' : 'Language'}>
           <a href={href('en', path)} hreflang="en" lang="en" class:list={{ on: lang === 'en' }} aria-current={lang === 'en' ? 'true' : undefined} data-astro-reload>EN</a>
-          <span aria-hidden="true">/</span>
           <a href={href('pt', path)} hreflang="pt-BR" lang="pt-BR" class:list={{ on: lang === 'pt' }} aria-current={lang === 'pt' ? 'true' : undefined} data-astro-reload>PT</a>
         </div>
         <a class="header__social" href={SITE.socials.github} target="_blank" rel="noopener me" aria-label="GitHub">
@@ -79,7 +78,7 @@ const isActive = (p: string) => (p === '/' ? page === '/' : page === p || page.s
         </a>
         <button class="header__burger" aria-expanded="false" aria-controls="mobile-menu" data-burger>
           <span class="sr-only">{t(lang, 'nav.menu')}</span>
-          <span class="burger-line"></span><span class="burger-line"></span>
+          <span class="burger-line burger-line--a"></span><span class="burger-line burger-line--b"></span>
         </button>
       </div>
     </div>
@@ -162,35 +161,54 @@ const isActive = (p: string) => (p === '/' ? page === '/' : page === p || page.s
   .dropdown a:hover, .dropdown a:focus-visible, .dropdown a[aria-current='page'] { background: rgb(0 255 65 / 0.07); color: var(--accent-soft); }
 
   .header__tools { display: flex; align-items: center; gap: 0.5rem; }
-  .header__lang { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); display: flex; gap: 0.35rem; margin-right: 0.4rem; }
-  .header__lang a { transition: color 0.2s; }
-  .header__lang a:hover, .header__lang a.on { color: var(--accent-soft); }
+  /* Segmented control: two halves of one pill, the current language filled. Each half is a 44px target on touch. */
+  .header__lang {
+    display: inline-flex; align-items: stretch; padding: 3px; margin-right: 0.4rem; border-radius: 999px;
+    border: 1px solid var(--line-2); background: rgb(0 0 0 / 0.35);
+    font-family: var(--font-mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.08em;
+  }
+  .header__lang a { display: inline-flex; align-items: center; justify-content: center; min-width: 2.6rem; height: 28px; padding: 0 0.6rem; border-radius: 999px; color: var(--muted); transition: color 0.2s, background 0.2s, box-shadow 0.2s; }
+  .header__lang a.on { background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 14px rgb(0 255 65 / 0.35); }
+  @media (hover: hover) { .header__lang a:not(.on):hover { color: var(--accent-soft); background: rgb(0 255 65 / 0.07); } }
+  @media (pointer: coarse) { .header__lang a { min-width: 44px; height: 38px; } }
   .header__social { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--fg-2); transition: color 0.2s, background 0.2s; }
   .header__social:hover, .header__social:focus-visible { color: var(--accent-soft); background: rgb(0 255 65 / 0.07); }
 
   .header__burger { display: none; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line-2); position: relative; transition: border-color 0.2s; }
-  .header__burger:hover { border-color: var(--line-bright); }
-  .burger-line { position: absolute; left: 11px; right: 11px; height: 1.5px; background: var(--fg); transition: transform 0.4s var(--ease-out), top 0.4s var(--ease-out); }
-  .burger-line:nth-of-type(1) { top: 16px; }
-  .burger-line:nth-of-type(2) { top: 22px; }
-  .header__burger[aria-expanded='true'] .burger-line:nth-of-type(1) { top: 19px; transform: rotate(45deg); }
-  .header__burger[aria-expanded='true'] .burger-line:nth-of-type(2) { top: 19px; transform: rotate(-45deg); }
+  @media (hover: hover) { .header__burger:hover { border-color: var(--line-bright); } }
+  /* Classes, not :nth-of-type: the sr-only label is the button's first <span>, so nth-of-type(1) used to pick the
+     label and one line was never placed (the thick "=" and the crooked X). Both lines sit on the centre line and move with transforms only (no `top`, so no layout per frame). Opening, they
+     meet first and then turn into an X; closing runs the same two steps backwards. */
+  .burger-line {
+    position: absolute; left: 50%; top: 50%; width: 18px; height: 2px; margin: -1px 0 0 -9px; border-radius: 2px; background: var(--fg);
+    transform: translateY(var(--burger-y)) rotate(var(--burger-r));
+    transition: --burger-y 0.2s var(--ease-out) 0.18s, --burger-r 0.24s var(--ease-out) 0s;
+  }
+  .burger-line--a { --burger-y: -3.5px; }
+  .burger-line--b { --burger-y: 3.5px; }
+  @property --burger-y { syntax: '<length>'; inherits: false; initial-value: 0px; }
+  @property --burger-r { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+  .header__burger[aria-expanded='true'] .burger-line { --burger-y: 0px; transition: --burger-y 0.2s var(--ease-out) 0s, --burger-r 0.28s var(--ease-out) 0.16s; }
+  .header__burger[aria-expanded='true'] .burger-line--a { --burger-r: 45deg; }
+  .header__burger[aria-expanded='true'] .burger-line--b { --burger-r: -45deg; }
 
   .overlay {
     position: fixed; inset: 0; z-index: -1;
-    background: color-mix(in srgb, var(--bg) 96%, transparent);
-    backdrop-filter: blur(20px);
+    /* Opaque: the menu sits inside the fixed header, so a backdrop blur never reached the page and its text showed
+       through, sharp, behind the links. No blur also means one less expensive layer on a phone. */
+    background: radial-gradient(120% 60% at 50% 0%, rgb(0 255 65 / 0.07), transparent 70%), var(--bg);
     padding-top: calc(var(--header-h) + var(--band-h) + var(--space-6));
     overflow-y: auto;
   }
-  .overlay:not([hidden]) { animation: overlay-in 0.5s var(--ease-out) both; }
+  .overlay:not([hidden]) { animation: overlay-in 0.35s var(--ease-out) both; }
   .overlay ol { list-style: none; display: grid; gap: 0.2rem; }
   .overlay li { animation: overlay-item 0.6s var(--ease-out) both; animation-delay: calc(var(--i) * 40ms + 80ms); }
   .overlay li a { display: flex; align-items: baseline; gap: 1rem; font-family: var(--font-display); font-size: clamp(2rem, 8vw, 3rem); font-weight: 600; letter-spacing: -0.02em; padding: 0.2rem 0; }
   .overlay li a { transition: color 0.2s, text-shadow 0.2s; }
   .overlay li a:hover, .overlay li a[aria-current='page'] { color: var(--accent); text-shadow: 0 0 18px rgb(0 255 65 / 0.4); }
   .overlay__meta { display: flex; flex-wrap: wrap; gap: 1.4rem; margin-top: var(--space-7); font-size: 0.85rem; color: var(--fg-2); }
-  @keyframes overlay-in { from { opacity: 0; clip-path: inset(0 0 100% 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+  /* Opacity and transform only: animating clip-path over a backdrop blur drops frames on phones. */
+  @keyframes overlay-in { from { opacity: 0; transform: translateY(-12px); } }
   @keyframes overlay-item { from { opacity: 0; transform: translateY(24px); } }
 
   @media (max-width: 1080px) {

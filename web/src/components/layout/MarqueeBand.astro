@@ -1,8 +1,9 @@
 ---
 import { availability } from '../../lib/site';
-import { l, type Locale } from '../../i18n/utils';
+import { l, t, type Locale } from '../../i18n/utils';
 interface Props { lang: Locale }
-const items = l(availability.marquee, Astro.props.lang);
+const { lang } = Astro.props;
+const items = l(availability.marquee, lang);
 ---
 
 <div class="band">
@@ -20,6 +21,11 @@ const items = l(availability.marquee, Astro.props.lang);
       </div>
     ))}
   </div>
+  {/* WCAG 2.2.2: moving text needs a way to stop it. Hover pauses it with a mouse; this button works everywhere. */}
+  <button class="band__toggle" type="button" aria-pressed="false" aria-label={t(lang, 'band.pause')} data-band-toggle>
+    <svg class="band__icon band__icon--pause" viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M2 1.5v7M8 1.5v7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <svg class="band__icon band__icon--play" viewBox="0 0 10 10" width="9" height="9" aria-hidden="true"><path d="M2.5 1.2 9 5 2.5 8.8Z" fill="currentColor"/></svg>
+  </button>
 </div>
 
 <style>
@@ -42,7 +48,19 @@ const items = l(availability.marquee, Astro.props.lang);
   }
   .band::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.25) 0 1px, transparent 1px 3px); }
   .band__track { display: flex; width: max-content; animation: band-scroll 52s linear infinite; }
-  .band:hover .band__track, .band:focus-visible .band__track, .band:focus-within .band__track { animation-play-state: paused; }
+  /* Hover pauses only where hover exists: on iOS a tap leaves :hover stuck and the band would stop for good. */
+  @media (hover: hover) { .band:hover .band__track { animation-play-state: paused; } }
+  .band.is-paused .band__track { animation-play-state: paused; }
+  .band__toggle {
+    position: absolute; right: 0; top: 0; bottom: 0; z-index: 2; width: 40px;
+    display: grid; place-items: center; color: var(--accent);
+    background: linear-gradient(90deg, transparent, #000 45%);
+  }
+  .band__toggle:focus-visible { outline-offset: -3px; }
+  .band__icon--play, .band.is-paused .band__icon--pause { display: none; }
+  .band.is-paused .band__icon--play { display: block; }
+  @media (hover: hover) { .band__toggle:hover { color: var(--fg); } }
+  @media (pointer: coarse) { .band__toggle { width: 48px; } }
   .band:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; box-shadow: none; }
   .band__group { display: flex; flex-shrink: 0; }
   .band__item { display: inline-flex; align-items: center; gap: 1.1rem; padding-right: 1.1rem; white-space: nowrap; }
@@ -51,5 +69,23 @@ const items = l(availability.marquee, Astro.props.lang);
   @keyframes band-scroll { to { transform: translateX(-50%); } }
   @keyframes band-pulse { 50% { border-bottom-color: rgb(0 255 65 / 0.55); box-shadow: 0 1px 14px rgb(0 255 65 / 0.18); } }
   @keyframes dot { 70% { box-shadow: 0 0 0 6px rgb(0 255 65 / 0); } 100% { box-shadow: 0 0 0 0 rgb(0 255 65 / 0); } }
-  @media (prefers-reduced-motion: reduce) { .band__track { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .band__track { animation: none; } .band__toggle { display: none; } }
 </style>
+
+<script>
+  /** Pause/play for the marquee, remembered across pages (the header is rendered again on every navigation). */
+  const KEY = 'band-paused';
+  function initBand() {
+    const band = document.querySelector<HTMLElement>('.band');
+    const btn = band?.querySelector<HTMLButtonElement>('[data-band-toggle]');
+    if (!band || !btn) return;
+    const apply = (paused: boolean) => { band.classList.toggle('is-paused', paused); btn.setAttribute('aria-pressed', String(paused)); };
+    try { apply(localStorage.getItem(KEY) === '1'); } catch { /* storage blocked: start moving */ }
+    btn.addEventListener('click', () => {
+      const paused = !band.classList.contains('is-paused');
+      apply(paused);
+      try { paused ? localStorage.setItem(KEY, '1') : localStorage.removeItem(KEY); } catch { /* not remembered */ }
+    });
+  }
+  document.addEventListener('astro:page-load', initBand);
+</script>

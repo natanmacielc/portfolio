@@ -100,8 +100,9 @@ const ldJson = (g: object) => JSON.stringify(g).replace(/</g, '\\u003c').replace
     </main>
     <Footer lang={lang} />
     {/* Buttons people press: hydrate when the browser is idle, or after 2 s at most. The WebGL background can keep a
-        slow phone busy long enough that "idle" never comes, and the button would do nothing. */}
-    <AudioPlayer client:idle={{ timeout: 2000 }} lang={lang} transition:persist="audio-player" />
+        slow phone busy long enough that "idle" never comes, and the button would do nothing. The player is small and
+        loads right away: a tap on it in the first seconds used to be lost. */}
+    <AudioPlayer client:load lang={lang} transition:persist="audio-player" />
     <AgentView client:idle={{ timeout: 2000 }} lang={lang} />
     {ASK_ENABLED && <AskNatan client:idle={{ timeout: 2000 }} lang={lang} />}
     <script>
