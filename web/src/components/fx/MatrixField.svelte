@@ -18,7 +18,9 @@
   onMount(() => {
     const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
     const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power' });
+    // failIfMajorPerformanceCaveat: no context when WebGL would run in software (a blocklisted GPU on a cheap phone,
+    // a GPU-less VM). A full-screen shader there takes the whole main thread, so the CSS dot grid is the better background.
+    const gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
     if (!gl) return; // the CSS dot grid on body::before stays as the background
     host.appendChild(canvas);
 
