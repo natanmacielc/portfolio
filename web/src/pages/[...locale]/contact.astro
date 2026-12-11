@@ -54,4 +54,13 @@ const interests = [
   .form-wrap { border: 1px solid var(--line); border-radius: calc(var(--radius) * 1.4); padding: var(--space-6); background: rgb(255 255 255 / 0.02); display: grid; gap: var(--space-3); align-content: start; }
   .form-title { font-size: var(--step-3); }
   @media (max-width: 960px) { .contact { grid-template-columns: 1fr; } }
+  /* Phones and tablets: what the visitor came for (the form) right after the pitch; direct links and the agent card
+     follow it, and the decorative ASCII field goes. */
+  @media (max-width: 960px) {
+    .contact { gap: var(--space-5); }
+    .contact > div:first-child { display: contents; }
+    .form-wrap { order: 1; padding: var(--space-5); }
+    .side { order: 2; margin-top: 0; }
+    .side__art { display: none; }
+  }
 </style>

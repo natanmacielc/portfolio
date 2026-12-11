@@ -56,4 +56,18 @@
   dt { font-family: var(--font-mono); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); padding-top: 0.15rem; }
   dd { margin: 0; color: var(--fg-2); }
   @keyframes in { from { opacity: 0; transform: translateY(10px); } }
+  /* Phones: the group tabs scroll sideways in one line and the search takes the full width. */
+  @media (max-width: 640px) {
+    .bar { gap: var(--space-3); }
+    .tabs {
+      flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; width: calc(100% + var(--gutter));
+      margin-right: calc(-1 * var(--gutter)); padding: 0.2rem var(--gutter) 0.2rem 0;
+      mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent);
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tabs button { flex: none; white-space: nowrap; min-height: 38px; }
+    .search, .search input { width: 100%; min-width: 0; }
+    .skill { padding: var(--space-4); }
+    dl div { grid-template-columns: 5.2rem minmax(0, 1fr); }
+  }
 </style>
