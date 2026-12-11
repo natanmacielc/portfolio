@@ -19,6 +19,9 @@
   "devDependencies": {
     "ajv": "^8.20.0"
   },
+  "overrides": {
+    "css-what": "8.1.0"
+  },
   "engines": {
     "node": ">=22.23.4"
   }
