@@ -1,7 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import PageHero from '../../components/layout/PageHero.astro';
-import { SITE } from '../../lib/site';
+import { SITE, ASK_ENABLED } from '../../lib/site';
 import { localeParams, localeFromParam } from '../../i18n/utils';
 export const getStaticPaths = localeParams;
 const lang = localeFromParam(Astro.params.locale);
@@ -14,6 +14,7 @@ const pt = lang === 'pt';
       <p>Este site <strong>não tem banco de dados</strong> nem cookies de rastreamento. Cada chamada à API grava uma linha de log técnica (por exemplo, o nome da tool MCP chamada e o tempo de resposta), sem IP nem identificador pessoal, mantida por 14 dias no AWS CloudWatch.</p>
       <p><strong>Formulário de contato e book_intro:</strong> o nome, contato e mensagem que você envia são entregues no meu e-mail e não são usados para outra finalidade. A chave de idempotência é guardada por 24 horas pelo provedor de e-mail (Resend) para evitar envios duplicados.</p>
       <p><strong>Newsletter:</strong> seu e-mail fica na lista do Resend e é usado apenas para enviar as notas de campo. Responda a qualquer envio para sair.</p>
+      {ASK_ENABLED && <p><strong>Pergunte ao Natan:</strong> sua pergunta e as anteriores da mesma conversa são enviadas à API da Anthropic (Claude) só para gerar a resposta, junto com trechos deste site. O site não armazena nem registra o texto das perguntas ou respostas; os logs guardam só metadados, como contagem de tokens, custo e tempo de resposta.</p>}
       <p><strong>Rate limiting:</strong> um hash do IP é mantido em memória por alguns minutos, e o firewall da AWS (WAF) conta requisições por IP em janelas de 5 minutos, para limitar abusos.</p>
       <p><strong>Analytics:</strong> apenas os relatórios agregados do Amazon CloudFront, sem script nem cookies.</p>
       <p>Dúvidas ou pedidos de remoção: <a href={SITE.socials.email}>{SITE.email}</a>. Base legal: LGPD (Lei 13.709/2018).</p>
@@ -23,6 +24,7 @@ const pt = lang === 'pt';
       <p>This site has <strong>no database</strong> and no tracking cookies. Each API call writes one technical log line (for example, which MCP tool was called and how long it took), with no IP address or personal identifier, kept for 14 days in AWS CloudWatch.</p>
       <p><strong>Contact form and book_intro:</strong> the name, contact, and message you send are delivered to my inbox and not used for anything else. The idempotency key is kept for 24 hours by the email provider (Resend) to prevent duplicate sends.</p>
       <p><strong>Newsletter:</strong> your email is kept in the Resend audience and used only to send field notes. Reply to any issue to unsubscribe.</p>
+      {ASK_ENABLED && <p><strong>Ask Natan:</strong> your question, and earlier ones in the same conversation, are sent to the Anthropic API (Claude) only to generate the answer, together with passages from this site. The site does not store or log the text of questions or answers; logs keep only metadata such as token counts, cost, and response time.</p>}
       <p><strong>Rate limiting:</strong> a hash of your IP is held in memory for a few minutes, and AWS's firewall (WAF) counts requests per IP over 5-minute windows, to limit abuse.</p>
       <p><strong>Analytics:</strong> only Amazon CloudFront's aggregate reports, with no script and no cookies.</p>
       <p>Questions or deletion requests: <a href={SITE.socials.email}>{SITE.email}</a>. Legal basis: Brazil's LGPD (Law 13.709/2018).</p>

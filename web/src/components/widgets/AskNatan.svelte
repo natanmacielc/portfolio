@@ -13,20 +13,32 @@
         fab: 'perguntar', title: 'Pergunte ao Natan', sub: 'IA com respostas só do conteúdo deste site',
         placeholder: 'Pergunte sobre experiência, projetos, disponibilidade…', send: 'Enviar', close: 'Fechar',
         thinking: 'consultando registros', sources: 'fontes', error: 'Não foi possível responder agora. Tente de novo em instantes.',
-        limited: 'Limite atingido. Tente mais tarde ou use a página de contato.', disclaimer: 'Respostas geradas por IA a partir do conteúdo do site; podem conter erros.',
+        limited: 'Limite atingido. Tente mais tarde ou use a página de contato.', busyNow: 'Muita gente perguntando agora. Tente de novo em um minuto.',
+        unverified: 'não verificado nas fontes — confirme em /pt/contact',
+        disclaimer: 'Respostas geradas por IA (API da Anthropic) só a partir do conteúdo do site; podem conter erros. As perguntas não são armazenadas.',
         suggestions: ['O que o Natan faz no Itaú?', 'Quais ferramentas de IA ele usa?', 'Ele tem experiência com Kafka?', 'Ele está aberto a novas vagas?'],
       }
     : {
         fab: 'ask', title: 'Ask Natan', sub: 'AI that answers only from this site’s content',
         placeholder: 'Ask about experience, projects, availability…', send: 'Send', close: 'Close',
         thinking: 'checking the records', sources: 'sources', error: 'Couldn’t answer right now. Try again in a moment.',
-        limited: 'Limit reached. Try again later or use the contact page.', disclaimer: 'AI-generated from this site’s content; it can make mistakes.',
+        limited: 'Limit reached. Try again later or use the contact page.', busyNow: 'Lots of questions right now. Try again in a minute.',
+        unverified: 'not verified against the sources — confirm via /contact',
+        disclaimer: 'AI-generated (Anthropic API) only from this site’s content; it can make mistakes. Questions are not stored.',
         suggestions: ['What does Natan do at Itaú?', 'Which AI tools does he use?', 'Does he have Kafka experience?', 'Is he open to new roles?'],
       };
 
-  type Citation = { title: string; url: string };
+  // quote: the passage the answer cites, copied verbatim from the page by the API.
+  type Citation = { title: string; url: string; quote: string };
   // sig: the API's signature of an answer. It is sent back with the history; assistant turns without it are ignored.
-  type Msg = { role: 'user' | 'assistant'; text: string; citations?: Citation[]; meta?: string; error?: boolean; sig?: string };
+  // grounded: false when the answer failed the API's grounding check; it is then labelled unverified.
+  type Msg = { role: 'user' | 'assistant'; text: string; citations?: Citation[]; meta?: string; error?: boolean; sig?: string; grounded?: boolean };
+
+  /** Splits an answer into text and citation markers ([1], [2]…) so markers render as links to their source. */
+  const parts = (text: string) => text.split(/(\[\d{1,2}\])/).filter(Boolean).map((p) => {
+    const n = /^\[(\d{1,2})\]$/.exec(p);
+    return n ? { cite: Number(n[1]) } : { text: p };
+  });
 
   let open = $state(false);
   let busy = $state(false);
@@ -100,8 +112,9 @@
           else if (event === 'done') {
             answer.citations = payload.citations;
             answer.sig = payload.sig;
+            answer.grounded = payload.grounded;
             answer.meta = `${(payload.latencyMs / 1000).toFixed(1)} s · $${payload.costUsd.toFixed(4)} · ${payload.model}`;
-          } else if (event === 'error') { answer.error = true; answer.text = L.error; }
+          } else if (event === 'error') { answer.error = true; answer.text = payload.code === 'busy' ? L.busyNow : L.error; }
         }
       }
     } catch {
@@ -144,11 +157,12 @@
           {#if m.role === 'user'}
             <p class="mono"><span class="ask__prompt">&gt;</span> {m.text}</p>
           {:else}
-            <p class="ask__text">{m.text}{#if busy && i === messages.length - 1}<span class="caret" aria-hidden="true"></span>{/if}</p>
+            <p class="ask__text">{#if m.error}{m.text}{:else}{#each parts(m.text) as p}{#if 'cite' in p}{@const c = m.citations?.[p.cite - 1]}<sup class="ask__mark mono">{#if c}<a href={c.url} title={c.quote}>{p.cite}</a>{:else}{p.cite}{/if}</sup>{:else}{p.text}{/if}{/each}{/if}{#if busy && i === messages.length - 1}<span class="caret" aria-hidden="true"></span>{/if}</p>
             {#if busy && i === messages.length - 1 && !m.text}<p class="ask__thinking mono">{L.thinking}…</p>{/if}
             {#if m.citations?.length}
-              <p class="ask__cites mono">{L.sources}: {#each m.citations as c, j}<a href={c.url}>[{j + 1}] {c.title}</a>{/each}</p>
+              <p class="ask__cites mono">{L.sources}: {#each m.citations as c, j}<a href={c.url} title={c.quote}>[{j + 1}] {c.title}</a>{/each}</p>
             {/if}
+            {#if m.grounded === false}<p class="ask__unverified mono">⚠ {L.unverified}</p>{/if}
             {#if m.meta}<p class="ask__meta mono">{m.meta}</p>{/if}
           {/if}
         </div>
@@ -198,6 +212,10 @@
   .ask__thinking { color: var(--muted); font-size: 0.72rem; }
   .ask__cites { margin-top: 0.4rem; font-size: 0.68rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 0.3rem 0.7rem; }
   .ask__cites a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  .ask__mark { font-size: 0.68em; margin-left: 1px; color: var(--accent); }
+  .ask__mark a { color: inherit; text-decoration: none; }
+  .ask__mark a:hover { text-decoration: underline; }
+  .ask__unverified { margin-top: 0.3rem; font-size: 0.68rem; color: #fcd34d; }
   .ask__meta { margin-top: 0.25rem; font-size: 0.64rem; color: var(--muted); opacity: 0.8; }
   .ask__form { display: flex; align-items: center; gap: 0.5rem; padding: 0.7rem 0.8rem; border-top: 1px solid var(--line); }
   .ask__form input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--fg); font: inherit; font-size: 0.85rem; }

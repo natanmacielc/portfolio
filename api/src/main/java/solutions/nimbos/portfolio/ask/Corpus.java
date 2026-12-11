@@ -102,8 +102,13 @@ public class Corpus {
         return out;
     }
 
-    /** A light plural/suffix fold, enough for "migrations" ≈ "migration" and "sistemas" ≈ "sistema". */
-    private static String stem(String t) {
+    /**
+     * A light plural/suffix fold, enough for "migrations" ≈ "migration", "sistemas" ≈ "sistema",
+     * "certificações" ≈ "certificação" and "educational" ≈ "education" (accents are already stripped).
+     */
+    static String stem(String t) {
+        if (t.length() > 6 && t.endsWith("coes")) return t.substring(0, t.length() - 4) + "cao";
+        if (t.length() > 7 && t.endsWith("ional")) return t.substring(0, t.length() - 2);
         if (t.length() > 5 && t.endsWith("ies")) return t.substring(0, t.length() - 3) + "y";
         if (t.length() > 4 && t.endsWith("s") && !t.endsWith("ss")) return t.substring(0, t.length() - 1);
         return t;
@@ -184,7 +189,7 @@ public class Corpus {
         for (JsonNode s : content.services()) {
             add(lang, "service-" + s.path("slug").asString(), (pt ? "Serviço oferecido: " : "Service offered: ") + l(s.path("title"), lang),
                     "/services/" + s.path("slug").asString(),
-                    (pt ? "Trabalho de escopo fechado (contrato) que o Natan oferece. " : "A fixed-scope contract engagement Natan offers. ")
+                    (pt ? "Trabalho de escopo fechado, por contrato, que o Natan oferece como contratado. " : "A fixed-scope contract engagement Natan offers. ")
                             + l(s.path("summary"), lang) + " " + l(s.path("fit"), lang) + " "
                             + join(s.path("deliverables").path(lang.code()), "; ") + ". " + l(s.path("engagement"), lang));
         }

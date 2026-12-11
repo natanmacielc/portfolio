@@ -10,6 +10,8 @@ import type { Locale } from '../i18n/utils';
 export const SITE = {
   url: 'https://natancavalcanti.dev',
   name: 'Natan Cavalcanti',
+  /** The legal name, so searches for it (and "Natan Maciel") find this site; shown in the footer and the Person schema. */
+  fullName: 'Natan Maciel Cavalcanti',
   role: { en: 'AI Engineer · Backend · Java · AWS', pt: 'Engenheiro de IA · Backend · Java · AWS' },
   description: {
     en: 'AI engineer building LLM and agent (MCP) services in Java on AWS, on 6+ years of senior backend in banking at 200M+ transactions a month.',

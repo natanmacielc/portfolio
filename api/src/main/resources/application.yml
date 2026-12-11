@@ -47,9 +47,13 @@ app:
     enabled: ${ASK_ENABLED:false}
     api-key: ${ANTHROPIC_API_KEY:}
     model: ${ASK_MODEL:claude-haiku-5-5}
+    effort: ${ASK_EFFORT:low}
     # Answers are 2-5 sentences; a low ceiling bounds what one request can cost.
     max-tokens: ${ASK_MAX_TOKENS:1024}
     top-k: ${ASK_TOP_K:6}
+    # Retrieval noise filter (see AskProperties): drop chunks under the floor or under this share of the best score.
+    min-score: ${ASK_MIN_SCORE:1.0}
+    min-relative: ${ASK_MIN_RELATIVE:0.35}
     pricing: { input: 0.10, output: 0.50, cache-read: 0.01, cache-write: 0.125 }
 
 springdoc:
