@@ -78,8 +78,14 @@
 
   function openDeck() {
     open = true;
+    window.dispatchEvent(new CustomEvent('nimbos:panel', { detail: 'player' }));
     if (!playing) load(index);
   }
+
+  // The dock (phones) shows whether music is playing and what: tell it on every change.
+  $effect(() => {
+    window.dispatchEvent(new CustomEvent('nimbos:player-state', { detail: { playing, title: tracks[index].title } }));
+  });
 
   function seek(e: PointerEvent | KeyboardEvent) {
     if (e instanceof KeyboardEvent) {
@@ -92,19 +98,35 @@
   }
 
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  onMount(() => () => { cancelAnimationFrame(raf); audio?.pause(); gen?.pause(); });
+  onMount(() => {
+    // `nimbos:player` from the dock's terminal sheet: "open" shows the deck, "toggle" plays/pauses without it.
+    const command = (e: Event) => ((e as CustomEvent).detail === 'toggle' ? toggle() : openDeck());
+    const other = (e: Event) => { if ((e as CustomEvent).detail !== 'player') open = false; };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') open = false; };
+    window.addEventListener('nimbos:player', command);
+    window.addEventListener('nimbos:panel', other);
+    document.addEventListener('keydown', esc);
+    return () => {
+      window.removeEventListener('nimbos:player', command);
+      window.removeEventListener('nimbos:panel', other);
+      document.removeEventListener('keydown', esc);
+      cancelAnimationFrame(raf); audio?.pause(); gen?.pause();
+    };
+  });
 </script>
 
-{#if !open}
-  <button class="deck-fab" class:playing onclick={openDeck} aria-label={T('player.open')}>
+<button class="deck-fab" class:playing onclick={() => (open ? (open = false) : openDeck())} aria-expanded={open} aria-label={T('player.open')}>
     <svg class="deck-fab__note" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg>
-    {#if playing}<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>{/if}
-  </button>
-{:else}
+  {#if playing}<span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>{/if}
+</button>
+{#if open}
   <div class="deck" role="region" aria-label={T('player.label')}>
     <div class="deck__top">
       <span class="deck__tag">{playing ? T('player.playing') : T('player.paused')}</span>
       <span class="eq" class:still={!playing} aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <button class="deck__btn deck__btn--rand" onclick={random} aria-label={T('player.random')}>
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
       <button class="deck__btn deck__btn--min" onclick={() => (open = false)} aria-label={T('player.min')}>
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
@@ -132,9 +154,6 @@
     </div>
     <!-- SVG icons, not the ⏮ ▶ ⏭ characters: iOS draws those as colour emoji. -->
     <div class="deck__controls">
-      <button class="deck__btn" onclick={random} aria-label={T('player.random')}>
-        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
       <button class="deck__btn" onclick={prev} aria-label={T('player.prev')}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19 5 9 12l10 7Z" fill="currentColor"/><path d="M6 5v14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       </button>
@@ -148,44 +167,42 @@
       <button class="deck__btn" onclick={next} aria-label={T('player.next')}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 5l10 7-10 7Z" fill="currentColor"/><path d="M18 5v14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
       </button>
-      <span class="deck__spacer" aria-hidden="true"></span>
     </div>
   </div>
 {/if}
 
 <style>
+  /* One of the three buttons in the desktop pill (.fab-dock in global.css); hidden below 1080px. */
   .deck-fab {
-    position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 60;
-    width: 52px; height: 52px; border-radius: 50%;
-    display: grid; place-items: center;
-    background: var(--surface); border: 1px solid var(--line-2); color: var(--accent);
-    box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
-    transition: transform 0.4s var(--ease-out), border-color 0.2s;
+    position: relative; width: 44px; height: 44px; border-radius: 50%;
+    display: grid; place-items: center; color: var(--accent);
+    transition: background 0.2s, transform 0.3s var(--ease-out);
   }
-  @media (hover: hover) { .deck-fab:hover { transform: scale(1.08) rotate(-8deg); border-color: var(--accent); } }
-  .deck-fab:active { transform: scale(0.94); }
+  .deck-fab:hover, .deck-fab[aria-expanded='true'] { background: rgb(0 255 65 / 0.1); }
+  .deck-fab:active { transform: scale(0.92); }
   .deck-fab__note { animation: pulse-note 2.4s ease-in-out infinite; }
   .deck-fab.playing .deck-fab__note { translate: 0 -4px; }
-  .deck-fab .eq { position: absolute; bottom: 9px; }
+  .deck-fab .eq { position: absolute; bottom: 6px; }
   .deck {
-    position: fixed; right: 1.25rem; bottom: 1.25rem; z-index: 60;
-    width: min(320px, calc(100vw - 2.5rem));
-    background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(16px);
+    position: fixed; right: 1.25rem; bottom: 5.4rem; z-index: 61;
+    width: min(340px, calc(100vw - 2.5rem));
+    background: radial-gradient(120% 70% at 50% 0%, rgb(0 255 65 / 0.06), transparent 70%), #030a06;
     border: 1px solid var(--line-2); border-radius: 16px; padding: 1rem 1.1rem;
     box-shadow: 0 20px 60px rgb(0 0 0 / 0.55);
     animation: deck-in 0.45s var(--ease-out) both;
     font-family: var(--font-mono);
   }
-  .deck__top { display: flex; align-items: center; gap: 0.6rem; }
+  .deck__top { display: flex; align-items: center; gap: 0.4rem; }
   .deck__tag { font-size: 0.66rem; letter-spacing: 0.12em; color: var(--accent); }
-  .deck__btn--min { margin-left: auto; border: 1px solid var(--line-2); }
+  .deck__btn--rand { margin-left: auto; }
+  .deck__btn--min { border: 1px solid var(--line-2); }
   .deck__title { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; margin-top: 0.7rem; }
   .deck__artist { font-size: 0.7rem; color: var(--muted); margin-top: 0.15rem; }
   .deck__bar { margin-top: 0.45rem; height: 28px; display: flex; align-items: center; cursor: pointer; touch-action: none; }
   .deck__rail { position: relative; width: 100%; height: 4px; border-radius: 2px; background: var(--line-2); overflow: hidden; }
   .deck__fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 2px; box-shadow: 0 0 10px var(--glow); }
   .deck__meta { display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .deck__controls { display: grid; grid-template-columns: repeat(5, 1fr); justify-items: center; align-items: center; margin-top: 0.6rem; }
+  .deck__controls { display: flex; justify-content: center; align-items: center; gap: 1.6rem; margin-top: 0.5rem; }
   .deck__btn { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--fg-2); transition: background 0.2s, color 0.2s, transform 0.15s var(--ease-out); }
   .deck__btn:active { transform: scale(0.92); }
   .deck__btn--play { width: 48px; height: 48px; background: var(--accent); color: var(--accent-ink); box-shadow: 0 0 18px rgb(0 255 65 / 0.3); }
@@ -204,12 +221,11 @@
   .eq i:nth-child(3) { animation-delay: -0.6s; }
   .eq i:nth-child(4) { animation-delay: -0.15s; }
   .eq.still i { animation-play-state: paused; height: 3px; }
-  @media (max-width: 600px) {
-    .deck-fab { right: 1rem; bottom: 1rem; width: 44px; height: 44px; }
-    .deck-fab .eq { bottom: 5px; }
-    /* Open, the player sits above the other floating buttons instead of under the "ask" one. */
-    .deck { right: 0.75rem; bottom: 0.75rem; z-index: 62; width: calc(100vw - 1.5rem); }
+  /* Phones and tablets: opened from the dock, it rises above it, edge to edge. */
+  @media (max-width: 1080px) {
+    .deck { left: 0.5rem; right: 0.5rem; width: auto; bottom: calc(var(--dock-h) + var(--safe-b) + 0.5rem); padding: 1rem 1.15rem 0.9rem; }
   }
+  @media print { .deck { display: none; } }
   @keyframes eq { 0%, 100% { height: 3px; } 50% { height: 12px; } }
   @keyframes pulse-note { 50% { transform: translateY(-2px) scale(1.06); } }
   @keyframes deck-in { from { opacity: 0; transform: translateY(16px) scale(0.96); } }

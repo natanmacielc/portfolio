@@ -3,7 +3,7 @@ import { test, expect, loads } from './lib/fixtures';
 import { settle, offscreen, underHeader, layoutFingerprint, scrollables, wheelScrolls } from './lib/invariants';
 
 /**
- * What people do, with motion on (smooth scrolling, reveals): scroll inside panels, open the menu on a phone, click
+ * What people do, with motion on (smooth scrolling, reveals): scroll inside panels, use the dock on a phone, click
  * through the header, Tab through a page. Each test checks a rule for every element of its kind, not one component.
  */
 test.describe.configure({ timeout: 90_000 });
@@ -40,43 +40,63 @@ test.describe('scrolling inside panels (wheel / trackpad)', () => {
   }
 });
 
-test.describe('mobile menu', () => {
-  test.beforeEach(({}, info) => test.skip(!isMobile(info.project.name), 'the burger menu is the phone layout'));
+test.describe('mobile dock', () => {
+  test.beforeEach(({}, info) => test.skip(!isMobile(info.project.name), 'the dock is the phone layout'));
   test.use({ viewport: { width: 360, height: 560 } });
 
-  test('the burger is on screen, and the open menu covers the screen and scrolls, even after scrolling down', async ({ page }) => {
+  test('the dock stays on screen and on top after scrolling, and "More" opens a sheet that fits and scrolls', async ({ page }) => {
     await page.goto('/about');
     await settle(page);
     await page.evaluate(() => window.scrollTo(0, 900));
-    await page.waitForTimeout(700); // the header slides up while scrolling down
-    const burger = page.locator('[data-burger]');
-    const onTop = await burger.evaluate((b) => {
+    await page.waitForTimeout(700);
+    const covered = await page.locator('.dock > *').evaluateAll((items) => items.flatMap((b) => {
       const r = b.getBoundingClientRect();
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return { inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0, hit: !!hit && b.contains(hit) };
-    });
-    expect(onTop, 'burger fully on screen and not covered').toEqual({ inside: true, hit: true });
+      const ok = r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight + 1 && !!hit && b.contains(hit);
+      return ok ? [] : [b.textContent?.trim() || b.getAttribute('aria-label')];
+    }));
+    expect(covered, 'dock items on screen and not covered').toEqual([]);
 
-    await burger.click();
-    const overlay = page.locator('[data-overlay]');
-    await expect(overlay).toBeVisible();
-    await page.waitForTimeout(900); // menu items animate in
-    const cover = await overlay.evaluate((o) => {
-      const r = o.getBoundingClientRect();
-      return [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)].join(',');
-    });
-    expect(cover, 'menu covers the viewport').toBe(`0,0,360,560`);
+    await page.locator('[data-sheet-open="sheet-more"]').click();
+    const sheet = page.locator('#sheet-more');
+    await expect(sheet).toBeVisible();
+    await page.waitForTimeout(600); // slides up
+    const box = (await sheet.locator('.sheet__panel').boundingBox())!;
+    expect([Math.round(box.x), Math.round(box.x + box.width), Math.round(box.y + box.height)], 'sheet spans the bottom').toEqual([0, 360, 560]);
     expect(await offscreen(page)).toEqual([]);
 
-    // The page's smooth scroll (Lenis) is stopped while the menu is open; the menu itself must still scroll. A wheel goes
-    // through the same Lenis checks as a swipe, and unlike a synthetic touch gesture is reliable in headless Linux.
-    const can = await overlay.evaluate((o) => { o.scrollTop = 0; return o.scrollHeight > o.clientHeight; });
-    if (can) {
-      await page.mouse.move(180, 420);
+    // The page's smooth scroll is stopped while the sheet is open; the sheet itself must still scroll.
+    const body = sheet.locator('.sheet__body');
+    if (await body.evaluate((b) => { b.scrollTop = 0; return b.scrollHeight > b.clientHeight; })) {
+      const r = (await body.boundingBox())!;
+      await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
       await page.mouse.wheel(0, 250);
       await page.waitForTimeout(400);
-      expect(await overlay.evaluate((o) => o.scrollTop), 'menu scrolls').toBeGreaterThan(0);
+      expect(await body.evaluate((b) => b.scrollTop), 'sheet scrolls').toBeGreaterThan(0);
     }
+  });
+
+  test('the terminal sheet opens the agent view above the dock, and plays music', async ({ page }) => {
+    await page.goto('/about');
+    await hydrated(page, '.agent-fab');
+    await page.locator('[data-sheet-open="sheet-tools"]').click();
+    await expect(page.locator('#sheet-tools')).toBeVisible();
+    await page.locator('#sheet-tools [data-tool="nimbos:agent"]').click();
+    const panel = page.locator('.agent');
+    await expect(panel).toBeVisible();
+    await expect(page.locator('#sheet-tools')).toBeHidden();
+    const [panelBottom, dockTop] = await page.evaluate(() => [
+      document.querySelector('.agent')!.getBoundingClientRect().bottom,
+      document.querySelector('.dock')!.getBoundingClientRect().top,
+    ]);
+    expect(panelBottom, 'panel ends above the dock').toBeLessThanOrEqual(dockTop);
+    expect(await offscreen(page)).toEqual([]);
+
+    await page.locator('[data-sheet-open="sheet-tools"]').click();
+    await expect(panel, 'one panel at a time: the sheet is on top, the panel stays until another opens').toBeAttached();
+    await page.locator('#sheet-tools [data-music-toggle]').click();
+    await expect(page.locator('html')).toHaveClass(/music-on/);
+    await expect(page.locator('[data-music-sub]')).toContainText('♪');
   });
 });
 
@@ -96,8 +116,13 @@ test.describe('client-side navigation matches a direct load', () => {
         await page.goto(lang || '/');
         await loads(page, 1);
         if (isMobile(info.project.name)) {
-          await page.locator('[data-burger]').click();
-          await page.locator(`[data-overlay] a[href="${to}"]`).click();
+          // Home, Work and Contact are in the dock; every other page is in the "More" sheet.
+          const inDock = page.locator(`.dock a[href="${to}"]`);
+          if (await inDock.count()) await inDock.click();
+          else {
+            await page.locator('[data-sheet-open="sheet-more"]').click();
+            await page.locator(`#sheet-more a[href="${to}"]`).click();
+          }
         } else {
           const link = page.locator(`.header__nav a[href="${to}"]`).first();
           if (!(await link.isVisible())) await link.locator('xpath=ancestor::li[contains(@class,"has-menu")]//button').click();
