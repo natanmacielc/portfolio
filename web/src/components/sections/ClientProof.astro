@@ -35,7 +35,7 @@ const orgs = [
             current={o.current}
             tag={o.current ? t(lang, 'proof.current') : t(lang, 'proof.previous')}
             href={href(lang, cases.has(o.work) ? `/work/${o.work}` : '/portfolio')}
-            label={`${o.name}: ${o.note} (${cases.has(o.work) ? (pt ? 'estudo de caso' : 'case study') : (pt ? 'portfólio' : 'portfolio')})`}
+            srSuffix={`(${cases.has(o.work) ? (pt ? 'estudo de caso' : 'case study') : (pt ? 'portfólio' : 'portfolio')})`}
           />
         </li>
       ))}

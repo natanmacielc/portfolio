@@ -33,19 +33,30 @@ async function get(url, tries = 3) {
     await sleep(1500 * (i + 1));
   }
 }
-const strip = (html) => (html ?? '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+/** Applies the rules until nothing changes, so a payload split around a removed part (`<scr<script></script>ipt>`) can't reassemble. */
+function scrub(text, rules) {
+  let out = text, prev;
+  do { prev = out; for (const re of rules) out = out.replace(re, ''); } while (out !== prev);
+  return out;
+}
+/** Commons metadata is HTML; SOURCES.md only needs its text. Any stray angle bracket goes too. */
+const strip = (html) => scrub(html ?? '', [/<[^>]*>/g, /[<>]/g]).replace(/\s+/g, ' ').trim();
 
+const SVG_RULES = [
+  /<\?xml[^>]*>/g,
+  /<!DOCTYPE[^>[]*(\[[\s\S]*?\])?[^>]*>/gi,
+  /<!--[\s\S]*?(?:--!?>|$)/g,
+  /<script\b[\s\S]*?(?:<\/script[^>]*>|$)/gi,
+  /<foreignObject\b[\s\S]*?(?:<\/foreignObject[^>]*>|$)/gi,
+  /<metadata\b[\s\S]*?(?:<\/metadata[^>]*>|$)/gi,
+  /\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi,
+  /\s(?:xlink:)?href\s*=\s*(?:"(?!#)[^"]*"|'(?!#)[^']*'|(?!["'#])[^\s>]+)/gi,
+];
+/** Returns '' (so the caller tries the next candidate) if anything dangerous survives or the document got truncated. */
 function sanitize(svg) {
-  return svg
-    .replace(/<\?xml[^>]*>/g, '')
-    .replace(/<!DOCTYPE[^>]*(\[[\s\S]*?\])?>/gi, '')
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<script[\s\S]*?<\/script\s*>/gi, '')
-    .replace(/<foreignObject[\s\S]*?<\/foreignObject\s*>/gi, '')
-    .replace(/<metadata[\s\S]*?<\/metadata\s*>/gi, '')
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*')/gi, '')
-    .replace(/\s(?:xlink:)?href\s*=\s*("(?!#)[^"]*"|'(?!#)[^']*')/gi, '')
-    .trim();
+  const out = scrub(svg, SVG_RULES).trim();
+  const unsafe = /<script|<foreignObject|<!--|\son[a-z]+\s*=|\s(?:xlink:)?href\s*=\s*(?!["']?#)/i;
+  return out.startsWith('<svg') && out.endsWith('</svg>') && !unsafe.test(out) ? out : '';
 }
 
 async function info(title) {

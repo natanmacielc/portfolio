@@ -32,7 +32,7 @@ const logo = ['█▄  █    ', '█ ▀▄█    ', '▀   ▀ ▀▀▀'];
       <p class="footer__head">{t(lang, 'footer.projects')}</p>
       {SITE.projects.map((p) => <a href={href(lang, p.href)}>{p.name}</a>)}
       <a href={href(lang, '/developers')}>{lang === 'pt' ? 'Desenvolvedores' : 'Developers'}</a>
-      <a href={href(lang, '/docs/api')}>API Docs</a>
+      <a href={href(lang, '/docs/api')} data-astro-reload>API Docs</a>
       <a href={href(lang, '/privacy')}>{lang === 'pt' ? 'Privacidade' : 'Privacy'}</a>
     </nav>
 

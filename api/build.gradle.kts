@@ -1,3 +1,7 @@
+// Build classpath only: the Boot plugin pulls commons-compress 1.27.1 → commons-lang3 3.16.0 (GHSA-j288-q9x7-2f5v).
+// Not reachable at build time, but the bump is free; drop it once the plugin ships a newer commons-compress.
+buildscript { dependencies { constraints { classpath("org.apache.commons:commons-lang3:3.21.0") } } }
+
 plugins {
     java
     id("org.springframework.boot") version "4.2.0"

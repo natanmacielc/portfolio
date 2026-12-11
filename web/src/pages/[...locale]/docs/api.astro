@@ -5,6 +5,7 @@ export const getStaticPaths = localeParams;
 const lang = localeFromParam(Astro.params.locale);
 // This page alone relaxes the site CSP (astro.config.mjs): Scalar comes from jsDelivr (pinned + SRI, below) and injects
 // its own <style> elements at runtime, which no build-time hash can cover. Scripts stay hash-only.
+// A <meta> CSP can't change after a client-side navigation, so every link here forces a full load (data-astro-reload).
 Astro.csp?.insertScriptResource({ resource: "'self'", kind: 'element' });
 Astro.csp?.insertScriptResource({ resource: 'https://cdn.jsdelivr.net', kind: 'element' });
 Astro.csp?.insertStyleResource({ resource: "'self'", kind: 'element' });

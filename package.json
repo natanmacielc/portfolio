@@ -14,7 +14,8 @@
     "content:diff": "node scripts/content-diff.mjs",
     "content:scope": "node scripts/content-guard.mjs scope",
     "test:scripts": "node --test scripts/test/*.test.mjs",
-    "smoke": "node scripts/smoke.mjs"
+    "smoke": "node scripts/smoke.mjs",
+    "smoke:browser": "npm run test:prod -w web"
   },
   "devDependencies": {
     "ajv": "^8.20.0"

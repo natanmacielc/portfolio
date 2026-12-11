@@ -85,7 +85,7 @@ const isActive = (p: string) => (p === '/' ? page === '/' : page === p || page.s
     </div>
   </header>
 
-  <div class="overlay" id="mobile-menu" data-overlay hidden>
+  <div class="overlay" id="mobile-menu" data-overlay data-lenis-prevent hidden>
     <nav class="overlay__nav container" aria-label={lang === 'pt' ? 'Menu' : 'Mobile'}>
       <ol>
         {[...links.filter((l) => !('children' in l)), ...links.flatMap((l) => ('children' in l ? l.children : []))].map((link, i) => (
@@ -197,6 +197,13 @@ const isActive = (p: string) => (p === '/' ? page === '/' : page === p || page.s
     .header__nav, .header__social { display: none; }
     .header__burger { display: block; }
   }
+  /* The wordmark alone is ~225px: next to EN/PT and the menu button it pushes them off a phone screen. Below 480px the
+     logo stands for it (the link keeps its full aria-label), and the menu button never shrinks. */
+  .header__brand { min-width: 0; }
+  .header__tools, .header__burger { flex: none; }
+  @media (max-width: 480px) {
+    .header__name { display: none; }
+  }
 </style>
 
 <script>
@@ -213,6 +220,7 @@ const isActive = (p: string) => (p === '/' ? page === '/' : page === p || page.s
     document.documentElement.classList.toggle('menu-open', open);
     for (const el of document.body.children) if (!el.contains(overlay)) (el as HTMLElement).inert = open;
     const lenis = (window as any).__lenis;
+    // The page stops scrolling under the menu; the menu itself still scrolls (data-lenis-prevent on the overlay).
     open ? lenis?.stop() : lenis?.start();
     if (open) overlay.querySelector('a')?.focus();
     else if (restoreFocus) burger.focus();
