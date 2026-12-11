@@ -49,7 +49,7 @@
   .signup:focus-within { border-color: var(--accent); }
   input { flex: 1; min-width: 0; background: none; border: 0; padding: 0.5rem 0.9rem; font-size: 0.9rem; outline: none; }
   .signup__button { font-family: var(--font-mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; padding: 0.55rem 1rem; border-radius: 999px; background: var(--fg); color: var(--bg); transition: background 0.2s; }
-  .signup__button:hover:not(:disabled) { background: var(--accent); }
+  @media (hover: hover) { .signup__button:hover:not(:disabled) { background: var(--accent); } }
   .signup__button:disabled { opacity: 0.8; cursor: default; }
   .signup__err { flex-basis: 100%; font-size: 0.75rem; color: #ff8d8d; padding: 0.3rem 0.9rem; }
 </style>

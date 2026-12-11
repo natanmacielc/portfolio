@@ -140,6 +140,11 @@ const stack = [
   .workflow__proof p { color: var(--fg-2); }
   .workflow__proof .term-link, .workflow__proof .chip { justify-self: start; }
   @media (max-width: 860px) { .workflow__grid { grid-template-columns: 1fr; } }
+  @media (max-width: 600px) {
+    .workflow__tools li { flex-wrap: wrap; gap: 0.25rem 0.6rem; padding: var(--space-3) var(--space-4); }
+    .workflow__tools strong { flex: 1 1 100%; order: 1; font-size: 1rem; }
+    .workflow__tools .mono, .workflow__tools .pulse-dot { order: 2; }
+  }
   .stack { list-style: none; margin-top: var(--space-6); border-top: 1px solid var(--line); }
   .stack li { display: grid; grid-template-columns: 260px 1fr auto; gap: var(--space-5); padding: var(--space-4) 0; border-bottom: 1px solid var(--line); align-items: center; }
   .stack span:not(.chip) { color: var(--fg-2); }

@@ -56,4 +56,9 @@
   .hero-stats__item { background: var(--bg-2); padding: var(--space-5); display: flex; flex-direction: column-reverse; gap: 0.4rem; }
   dt { font-size: 0.85rem; color: var(--muted); line-height: 1.35; }
   dd { margin: 0; font-family: var(--font-display); font-size: var(--step-3); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--fg); }
+  /* Phones: two columns, and an odd last stat spans both instead of leaving an empty cell. */
+  @media (max-width: 600px) {
+    .hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hero-stats__item:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  }
 </style>

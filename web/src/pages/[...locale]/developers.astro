@@ -76,7 +76,7 @@ curl -X POST ${SITE.mcpUrl} \\
   dl { margin: 0; border-top: 1px solid var(--line); }
   dl div { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--space-5); padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
   dt { font-size: 0.82rem; color: var(--accent); word-break: break-word; }
-  dt a:hover { text-decoration: underline; }
+  @media (hover: hover) { dt a:hover { text-decoration: underline; } }
   dd { margin: 0; color: var(--fg-2); }
   pre { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--space-5); overflow-x: auto; font-size: 0.78rem; color: var(--fg-2); margin: 0; }
   @media (max-width: 700px) { dl div { grid-template-columns: 1fr; gap: 0.2rem; } }

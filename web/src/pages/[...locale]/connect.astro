@@ -77,6 +77,20 @@ const md = agentsMd();
   .endpoint { margin-top: var(--space-6); display: inline-flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; padding: 0.7rem 0.8rem 0.7rem 1.1rem; border: 1px solid var(--accent); border-radius: 999px; font-size: 0.85rem; background: rgb(0 255 65 / 0.05); }
   .endpoint { max-width: 100%; }
   .endpoint code { color: var(--accent); min-width: 0; overflow-wrap: anywhere; } /* the URL is wider than a 320px phone */
+  /* Phones: the pill would wrap into three rows inside a 999px radius (an ellipse that clips the URL), so it becomes a
+     card: label on top, URL and copy button on one line under it. */
+  @media (max-width: 640px) {
+    .endpoint {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'label copy' 'url url'; align-items: center;
+      gap: 0.55rem 0.8rem; width: 100%; padding: 0.75rem 0.8rem 0.9rem 1rem; border-radius: 14px;
+    }
+    .endpoint .muted { grid-area: label; font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; }
+    .endpoint code { grid-area: url; font-size: clamp(0.72rem, 0.5rem + 1.1vw, 0.85rem); overflow-wrap: normal; white-space: nowrap; }
+    .endpoint :global(.copy) { grid-area: copy; }
+    /* Client snippets: the whole URL / command visible, wrapped, rather than cut at the edge. */
+    .clients .snippet { align-items: flex-start; }
+    .clients .snippet code { white-space: pre-wrap; word-break: break-all; overflow-x: visible; line-height: 1.5; }
+  }
   .clients { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-4); }
   .clients li { display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
   .clients h2 { font-size: var(--step-2); }

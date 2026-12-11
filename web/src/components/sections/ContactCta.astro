@@ -28,4 +28,15 @@ const { lang } = Astro.props;
   .cta-title { font-size: var(--step-5); letter-spacing: -0.035em; }
   .cta p { color: var(--fg-2); font-size: var(--step-1); }
   .btn-row { justify-content: center; }
+  /* The grid track is sized by its content: without minmax(0, 1fr) a long word in the title widens the box past the
+     screen on a 320px phone. */
+  .cta { grid-template-columns: minmax(0, 1fr); }
+  .cta__inner { width: 100%; box-sizing: border-box; }
+  @media (max-width: 480px) {
+    .cta { min-height: 0; }
+    .cta__inner { padding-block: var(--space-7); }
+    .cta-title { font-size: clamp(1.9rem, 1rem + 5.5vw, 2.6rem); overflow-wrap: break-word; }
+    .btn-row { display: grid; width: 100%; }
+    .btn-row .btn { justify-content: center; }
+  }
 </style>

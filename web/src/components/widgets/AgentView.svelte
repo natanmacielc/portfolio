@@ -139,7 +139,7 @@
     height: 44px; padding: 0 0.95rem; display: flex; align-items: center; gap: 0.55rem; border-radius: 999px; color: var(--accent);
     transition: background 0.2s, color 0.2s;
   }
-  .agent-fab:hover, .agent-fab[aria-expanded='true'] { background: rgb(0 255 65 / 0.1); }
+  .agent-fab[aria-expanded='true'] { background: rgb(0 255 65 / 0.1); } @media (hover: hover) { .agent-fab:hover { background: rgb(0 255 65 / 0.1); } }
   .agent-fab__badge { font-size: 0.62rem; letter-spacing: 0.14em; }
   .agent {
     position: fixed; right: 1.25rem; bottom: 5.4rem; z-index: 61; width: min(560px, calc(100vw - 2.5rem)); max-height: min(70svh, 640px);
@@ -153,11 +153,11 @@
   .agent__hint { font-size: 0.7rem; color: var(--muted); margin-top: 0.2rem; }
   .agent__hint a { color: var(--accent); }
   .agent__close { font-size: 1.3rem; color: var(--muted); align-self: start; }
-  .agent__close:hover { color: var(--accent); }
+  @media (hover: hover) { .agent__close:hover { color: var(--accent); } }
   .agent__bar { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; border-bottom: 1px solid var(--line); }
   .agent__tabs, .agent__actions { display: flex; gap: 0.35rem; }
   .agent__bar button { font-size: 0.7rem; padding: 0.35rem 0.65rem; border-radius: 8px; border: 1px solid var(--line); color: var(--fg-2); }
-  .agent__bar button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  @media (hover: hover) { .agent__bar button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); } }
   .agent__tabs button[aria-selected='true'] { background: var(--accent); border-color: var(--accent); color: #031003; }
   .agent__body { overflow: auto; padding: 1rem; font-size: 0.84rem; }
   .agent__src { white-space: pre-wrap; word-break: break-word; font-family: var(--font-mono); font-size: 0.72rem; color: var(--fg-2); }
