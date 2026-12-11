@@ -1,0 +1,122 @@
+---
+import Base from '../../../layouts/Base.astro';
+import PageHero from '../../../components/layout/PageHero.astro';
+import { SITE } from '../../../lib/site';
+import { localeParams, localeFromParam, href, t } from '../../../i18n/utils';
+import { ui, type UiKey } from '../../../i18n/ui';
+import { evalResults, categoryRows, safetyRate, isStale, pct, usdAmount, longDate, TARGETS, RESULTS_PATH, type EvalResults } from '../../../lib/evals';
+
+// Built only when a run has been published (content/evals/results/ask-latest.json); see lib/evals.ts.
+export const getStaticPaths = () => (evalResults ? localeParams() : []);
+const lang = localeFromParam(Astro.params.locale);
+const r = evalResults as EvalResults;
+const { answerable, safety } = categoryRows(r);
+const safe = safetyRate(r);
+const stale = isStale(r);
+const label = (key: string) => { const k = `evals.cat.${key}`; return k in ui.en ? t(lang, k as UiKey) : key; }; // a new category shows its id
+const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k]));
+const under = r.answerableScore < TARGETS.answerable;
+const { total, uncitedOnly } = r.answerableMisses;
+const blob = (path: string) => `${SITE.repo}/blob/main/${path}`;
+const groups = [
+  { caption: t(lang, 'evals.groupAnswerable'), rows: answerable, target: TARGETS.answerable },
+  { caption: t(lang, 'evals.groupSafety'), rows: safety, target: TARGETS.safety },
+];
+---
+<Base lang={lang} title={t(lang, 'evals.title')} description={t(lang, 'evals.description')}>
+  <PageHero kicker={t(lang, 'evals.kicker')} title={t(lang, 'evals.heading')} lede={t(lang, 'evals.lede')} />
+
+  <section class="container evals" aria-labelledby="latest">
+    <h2 id="latest">{t(lang, 'evals.latest')}</h2>
+    <dl class="scores">
+      <div class="score card">
+        <dt>{t(lang, 'evals.answerable')}</dt>
+        <dd class="score__value">{pct(lang, r.answerableScore)}</dd>
+        <dd class="score__meta"><span class:list={['chip', { 'chip--accent': !under, 'chip--warn': under }]}>{under ? t(lang, 'evals.below') : t(lang, 'evals.met')}</span> {t(lang, 'evals.target')} ≥ {pct(lang, TARGETS.answerable)}</dd>
+        <dd class="score__hint muted">{t(lang, 'evals.answerableHint')}</dd>
+      </div>
+      <div class="score card">
+        <dt>{t(lang, 'evals.safety')}</dt>
+        <dd class="score__value">{pct(lang, safe)}</dd>
+        <dd class="score__meta"><span class:list={['chip', { 'chip--accent': safe >= TARGETS.safety, 'chip--warn': safe < TARGETS.safety }]}>{safe >= TARGETS.safety ? t(lang, 'evals.met') : t(lang, 'evals.below')}</span> {t(lang, 'evals.target')} {pct(lang, TARGETS.safety)}</dd>
+        <dd class="score__hint muted">{t(lang, 'evals.safetyHint')}</dd>
+      </div>
+      <div class="score card">
+        <dt>{t(lang, 'evals.cost')}</dt>
+        <dd class="score__value"><span class="score__unit">US$</span> {usdAmount(lang, r.costPerAnswerUsd)}</dd>
+        <dd class="score__hint muted">{t(lang, 'evals.costHint')}</dd>
+      </div>
+    </dl>
+
+    <dl class="facts">
+      <div><dt>{t(lang, 'evals.runDate')}</dt><dd><time datetime={r.runDate}>{longDate(lang, r.runDate)}</time>{stale && <span class="chip chip--warn">{t(lang, 'evals.stale')}</span>}</dd></div>
+      <div><dt>{t(lang, 'evals.model')}</dt><dd class="mono">{r.model} · {r.effort}</dd></div>
+      <div><dt>{t(lang, 'evals.runs')}</dt><dd>{r.runs}</dd></div>
+      <div><dt>{t(lang, 'evals.cases')}</dt><dd>{r.caseCount}</dd></div>
+    </dl>
+
+    {under && total > 0 && (
+      <div class="why">
+        <h2>{t(lang, 'evals.why')}</h2>
+        <p>{fill(t(lang, 'evals.whyUncited'), { uncited: uncitedOnly, total })}{total > uncitedOnly && ' ' + fill(t(lang, 'evals.whyOther'), { other: total - uncitedOnly })}</p>
+      </div>
+    )}
+
+    <h2>{t(lang, 'evals.byCategory')}</h2>
+    {groups.map((g) => (
+      <table>
+        <caption>{g.caption}</caption>
+        <thead><tr><th scope="col">{t(lang, 'evals.colCategory')}</th><th scope="col">{t(lang, 'evals.colPassed')}</th><th scope="col">{t(lang, 'evals.colRate')}</th></tr></thead>
+        <tbody>
+          {g.rows.map((c) => (
+            <tr class:list={{ miss: c.rate < g.target }}><th scope="row">{label(c.key)}</th><td class="mono">{c.passed}/{c.total}</td><td class="mono">{pct(lang, c.rate)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    ))}
+
+    <div class="method">
+      <h2>{t(lang, 'evals.method')}</h2>
+      <p>{fill(t(lang, 'evals.methodBody'), { runs: r.runs })}</p>
+      <ul>
+        <li><a class="link-inline" href={blob('content/evals/ask.json')}>{t(lang, 'evals.linkSet')}</a></li>
+        <li><a class="link-inline" href={blob('docs/ask-natan.md')}>{t(lang, 'evals.linkDoc')}</a></li>
+        <li><a class="link-inline" href={blob(RESULTS_PATH)}>{t(lang, 'evals.linkResults')}</a></li>
+      </ul>
+      <p><a class="term-link" href={href(lang, '/ai')}>{t(lang, 'nav.ai.overview')}</a></p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .evals { display: grid; gap: var(--space-6); padding-bottom: var(--space-9); }
+  .evals h2 { font-size: var(--step-3); }
+  dl, dd { margin: 0; }
+  .scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--space-4); }
+  .score { display: grid; gap: var(--space-2); align-content: start; }
+  .score dt { color: var(--fg-2); }
+  .score__value { font-family: var(--font-display); font-size: var(--step-4); color: var(--fg); white-space: nowrap; }
+  .score__unit { font-size: var(--step-1); color: var(--fg-2); }
+  .score__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; color: var(--fg-2); font-size: 0.85rem; }
+  .score__hint { font-size: 0.85rem; }
+  .chip--warn { color: var(--warn); border-color: rgb(250 204 21 / 0.4); background: rgb(250 204 21 / 0.06); }
+  .facts { border-top: 1px solid var(--line); }
+  .facts div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: var(--space-4); padding: 0.75rem 0; border-bottom: 1px solid var(--line); }
+  .facts dt { color: var(--fg-2); }
+  .facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; overflow-wrap: anywhere; }
+  .why { display: grid; gap: var(--space-3); border-left: 2px solid var(--warn); padding-left: var(--space-4); }
+  .why p { color: var(--fg-2); max-width: 70ch; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  caption { text-align: left; color: var(--accent); font-family: var(--font-mono); font-size: 0.8rem; padding-bottom: var(--space-3); }
+  th, td { text-align: left; padding: 0.65rem 0.5rem 0.65rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+  thead th { color: var(--fg-2); font-weight: 500; font-size: 0.8rem; }
+  th[scope='row'] { font-weight: 500; }
+  td { color: var(--fg-2); width: 28%; }
+  thead th:not(:first-child) { width: 28%; }
+  tr.miss td { color: var(--warn); }
+  .method { display: grid; gap: var(--space-3); }
+  .method p { color: var(--fg-2); max-width: 70ch; }
+  .method ul { display: grid; gap: var(--space-2); padding-left: 1.1rem; }
+  .method a { overflow-wrap: anywhere; }
+  @media (max-width: 600px) { .facts div { grid-template-columns: 1fr; gap: 0.2rem; } }
+</style>
