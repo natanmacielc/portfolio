@@ -8,7 +8,16 @@
 
   let { kind, hint }: { kind: 'partitions' | 'backpressure' | 'idempotency' | 'hashring' | 'breaker'; hint: string } = $props();
   let canvas: HTMLCanvasElement;
-  let readout = $state('');
+  // The readout line of each kind. Defaults are the values at t = 0, so the server renders the same text the island
+  // starts with: the card has its final height before it hydrates (client:visible), and nothing shifts when it does.
+  const say = {
+    partitions: (consumers = 2, lag = 0) => `${consumers} consumer${consumers > 1 ? 's' : ''} · total lag ${lag} · same key → same partition → ordered`,
+    backpressure: (bp = true, dropped = 0, processed = 0) => `${bp ? 'backpressure ON — producer slows down' : 'backpressure OFF — overflow is dropped'} · dropped ${dropped} · processed ${processed}`,
+    idempotency: (charges = 0, dupes = 0, blocked = 0) => `charges ${charges} · double charges ${dupes} · duplicates blocked ${blocked} — click to toggle dedup`,
+    hashring: (nodes = 4, moved = 0, keys = 60) => `${nodes} nodes · ${moved} of ${keys} keys moved on last change (~1/n, not all)`,
+    breaker: (state = 'closed', ok = 0, failed = 0) => `${state} · ok ${ok} · failed ${failed} · opens after 5 failures, probes after 3s`,
+  };
+  let readout = $state(say[kind]());
 
   const A = (a = 1) => `rgba(0,255,65,${a})`;
   const F = (a = 1) => `rgba(242,247,241,${a})`;
@@ -77,7 +86,7 @@
           ctx.fillStyle = A(0.9); ctx.fillRect(x0 + m.x * (x1 - x0) - 3, y - 3, 6, 6);
         }
         if (msgs.length > 400) msgs.splice(0, msgs.length - 400);
-        readout = `${consumers} consumer${consumers > 1 ? 's' : ''} · total lag ${lag.reduce((a, b) => a + b, 0)} · same key → same partition → ordered`;
+        readout = say.partitions(consumers, lag.reduce((a, b) => a + b, 0));
       }
 
       else if (kind === 'backpressure') {
@@ -102,7 +111,7 @@
         }
         text(`producer ${Math.round(effRate)}/s${bp && queue >= cap ? ' (throttled)' : ''}`, 10, h - 14, A(0.9));
         text(`consumer ${consume}/s`, w - 10, h - 14, G(0.9), 'right');
-        readout = `${bp ? 'backpressure ON — producer slows down' : 'backpressure OFF — overflow is dropped'} · dropped ${Math.round(dropped)} · processed ${Math.round(processed)}`;
+        readout = say.backpressure(bp, Math.round(dropped), Math.round(processed));
       }
 
       else if (kind === 'idempotency') {
@@ -129,7 +138,7 @@
           ctx.fillRect(x - 4, y - 4, 8, 8);
           if (m.retry) text('retry', x + 7, y + 4, C(0.7));
         }
-        readout = `charges ${charges} · double charges ${dupes} · duplicates blocked ${blocked} — click to toggle dedup`;
+        readout = say.idempotency(charges, dupes, blocked);
       }
 
       else if (kind === 'hashring') {
@@ -154,7 +163,7 @@
           ctx.fillStyle = pal[i % pal.length](1);
           ctx.beginPath(); ctx.arc(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, 7, 0, Math.PI * 2); ctx.fill();
         });
-        readout = `${nodes.length} nodes · ${moved} of ${keys.length} keys moved on last change (~1/n, not all)`;
+        readout = say.hashring(nodes.length, moved, keys.length);
       }
 
       else if (kind === 'breaker') {
@@ -185,7 +194,7 @@
         ctx.strokeStyle = F(0.3); ctx.strokeRect(svc, h / 2 - 40, 60, 80);
         text('service', svc + 30, h / 2 + 4, F(0.7), 'center');
         text(`failure rate ${(failRate * 100).toFixed(0)}% (move pointer →)`, 10, h - 14, F(0.6));
-        readout = `${state} · ok ${okCount} · failed ${failCount} · opens after 5 failures, probes after 3s`;
+        readout = say.breaker(state, okCount, failCount);
       }
     });
 

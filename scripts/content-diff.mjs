@@ -25,7 +25,9 @@ function snapshot(ref) {
   return { files: git('ls-tree', '-r', '--name-only', ref, '--', 'content/').split('\n').filter(Boolean), read: (p) => git('show', `${ref}:${p}`) };
 }
 
-const keyOf = (item) => item?.id ?? item?.slug ?? item?.name ?? item?.school ?? item?.q?.en ?? item?.q;
+// Eval results repeat each case id once per run (evals/results/*.json), so those rows are keyed by id and run.
+const keyOf = (item) => (item?.id !== undefined && item?.run !== undefined ? `${item.id}#${item.run}` : undefined)
+  ?? item?.id ?? item?.slug ?? item?.name ?? item?.school ?? item?.q?.en ?? item?.q;
 const short = (v) => {
   const s = typeof v === 'string' ? v : JSON.stringify(v);
   return s.length > 70 ? `${s.slice(0, 67)}…` : s;

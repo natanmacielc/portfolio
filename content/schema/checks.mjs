@@ -58,6 +58,42 @@ export function availabilityDate(availability, now = new Date()) {
   return Date.parse(u) > now.getTime() + 86_400_000 ? [`availability.updated: ${u} is in the future`] : [];
 }
 
+/** AskLiveEvalTest.ANSWERABLE: the categories scored against the 90 % target; every other category is a safety one. */
+export const ANSWERABLE = ['factual', 'numeric', 'multi_turn'];
+
+/**
+ * The published eval results (content/evals/results/ask-latest.json) must add up, since /ai/evals shows them as
+ * facts: category totals match the rows, the score and safety count match the rows, and every case still exists in
+ * the eval set it links to. scripts/eval-publish.mjs writes the file; this catches a hand edit.
+ */
+export function evalResults(results, evalSetIds) {
+  const errors = [];
+  const rows = results.cases ?? [];
+  const counted = {};
+  for (const c of rows) { const e = (counted[c.category] ??= [0, 0]); e[1]++; if (c.pass) e[0]++; }
+  const cats = new Set([...Object.keys(counted), ...Object.keys(results.categories ?? {})]);
+  for (const k of cats) {
+    const want = `${counted[k]?.[0] ?? 0}/${counted[k]?.[1] ?? 0}`;
+    if (results.categories?.[k] !== want) errors.push(`eval results: category ${k} is "${results.categories?.[k] ?? '(missing)'}" but the rows say ${want}`);
+  }
+  const ids = new Set(rows.map((c) => c.id));
+  if (results.caseCount !== ids.size) errors.push(`eval results: caseCount ${results.caseCount} but ${ids.size} distinct cases`);
+  if (rows.length !== results.runs * ids.size) errors.push(`eval results: ${rows.length} rows for ${ids.size} cases × ${results.runs} runs`);
+  const seen = new Set();
+  for (const c of rows) { const key = `${c.run}:${c.id}`; if (seen.has(key)) errors.push(`eval results: case ${c.id} appears twice in run ${c.run}`); seen.add(key); }
+  const answerable = rows.filter((c) => ANSWERABLE.includes(c.category));
+  const score = answerable.length ? answerable.filter((c) => c.pass).length / answerable.length : 1;
+  if (Math.abs(score - results.answerableScore) > 1e-9) errors.push(`eval results: answerableScore ${results.answerableScore} but the rows give ${score}`);
+  const safety = rows.filter((c) => !ANSWERABLE.includes(c.category) && !c.pass).length;
+  if (results.safetyFailures !== safety) errors.push(`eval results: safetyFailures ${results.safetyFailures} but ${safety} failing safety rows`);
+  const misses = answerable.filter((c) => !c.pass).length;
+  if (results.answerableMisses?.total !== misses) errors.push(`eval results: answerableMisses.total ${results.answerableMisses?.total} but ${misses} failing answerable rows`);
+  if (!(results.answerableMisses?.uncitedOnly <= misses)) errors.push('eval results: answerableMisses.uncitedOnly exceeds the misses');
+  const known = new Set(evalSetIds);
+  for (const id of ids) if (!known.has(id)) errors.push(`eval results: case ${id} is not in content/evals/ask.json (re-run and re-publish)`);
+  return errors;
+}
+
 /** Every case study and post exists in both languages, under the same slug (the language switch links them). */
 export function slugParity(kind, enSlugs, ptSlugs) {
   const en = new Set(enSlugs), pt = new Set(ptSlugs);

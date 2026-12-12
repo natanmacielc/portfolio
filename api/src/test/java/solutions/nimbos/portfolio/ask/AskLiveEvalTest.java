@@ -10,6 +10,8 @@ import com.anthropic.models.beta.messages.MessageCreateParams;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -96,6 +98,7 @@ class AskLiveEvalTest {
         }
         double answerableScore = answerableTotal == 0 ? 1 : (double) answerablePassed / answerableTotal;
         Map<String, Object> out = new LinkedHashMap<>();
+        out.put("runDate", LocalDate.now(ZoneOffset.UTC).toString()); // scripts/eval-publish.mjs publishes it as the run date
         out.put("model", model);
         out.put("effort", effort);
         out.put("runs", runs);
