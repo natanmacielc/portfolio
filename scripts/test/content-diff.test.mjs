@@ -13,6 +13,11 @@ test('entries are matched by id: added, removed, edited fields and order', () =>
   assert.deepEqual(diffJson({ e: [{ id: 'a' }, { id: 'b' }] }, { e: [{ id: 'b' }, { id: 'a' }] }), ['~ e: order changed']);
 });
 
+test('eval result rows are matched by id and run, so a flip in one run shows', () => {
+  const rows = (pass1) => ({ cases: [{ run: 1, id: 'kafka', pass: pass1 }, { run: 2, id: 'kafka', pass: true }] });
+  assert.deepEqual(diffJson(rows(true), rows(false)), ['~ cases `kafka#1`: pass']);
+});
+
 test('scalars, string lists and long text', () => {
   assert.deepEqual(diffJson({ status: 'open' }, { status: 'busy' }), ['~ status: open → busy']);
   assert.deepEqual(diffJson({ skills: { cloud: ['AWS'] } }, { skills: { cloud: ['AWS', 'GCP'] } }), ['+ skills.cloud: `GCP`']);

@@ -54,7 +54,8 @@ const pt = lang === 'pt';
       <ul class="more__grid">
         {group.links.map((link) => (
           <li>
-            <a href={href(lang, link.path)} class="more__link" aria-current={isActive(page, link.path) ? 'page' : undefined}>
+            {/* The AI group lists /ai and pages under it, so match exactly there (as Header.astro's dropdown does). */}
+            <a href={href(lang, link.path)} class="more__link" aria-current={(group.key === 'sheet.ai' ? page === link.path : isActive(page, link.path)) ? 'page' : undefined}>
               <span class="more__name">{t(lang, link.key)}</span>
               <span class="more__path mono" aria-hidden="true">$ {link.path}</span>
             </a>

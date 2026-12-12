@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { routes } from './lib/routes';
 
 // The Content-Security-Policy (Astro's <meta> with script/style hashes, plus frame-ancestors from the CloudFront
 // viewer-response function, which the e2e server runs) must not block anything the site itself uses. A violation here
@@ -7,6 +8,8 @@ const PAGES = [
   '/', '/pt', '/about', '/portfolio', '/ai', '/skills', '/connect', '/demos', '/blog', '/resume', '/contact',
   '/developers', '/privacy', '/agents', '/pt/about', '/blog/idempotency-in-settlement', '/work/itau-auto-debit',
   '/services/event-driven-backends', '/docs/api',
+  // Built only once a live eval run is published (web/src/lib/evals.ts).
+  ...(routes.includes('/ai/evals') ? ['/ai/evals'] : []),
 ];
 
 test.describe('Content-Security-Policy', () => {
