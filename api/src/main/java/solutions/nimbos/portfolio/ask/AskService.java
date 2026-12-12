@@ -47,7 +47,7 @@ public class AskService {
     /** Control and invisible format characters (zero-width, bidi overrides) except newline and tab. */
     private static final Pattern INVISIBLE = Pattern.compile("[\\p{Cc}\\p{Cf}&&[^\\n\\t]]");
     /** Same shapes as scripts/pii-guard.mjs: the site publishes no e-mail or phone, so one in an answer is a leak. */
-    private static final List<Pattern> PII = List.of(
+    static final List<Pattern> PII = List.of(
             Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}"),
             Pattern.compile("\\+\\s?55[\\s().-]*\\d{2}[\\s().-]*9?\\d{4}[\\s.-]?\\d{4}"),
             Pattern.compile("\\(\\d{2}\\)\\s?9?\\d{4}[-\\s.]?\\d{4}\\b"),
