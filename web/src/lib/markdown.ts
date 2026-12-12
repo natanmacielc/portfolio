@@ -6,7 +6,7 @@ import { SITE, resume, services, skills, faq, availability, MCP_TOOLS, SKILL_GRO
 import { getWork, getPosts } from './content';
 import { agentsMd } from './agents';
 import { href, l, t, type Locale } from '../i18n/utils';
-import { scoreboard, categoryRows, categoryLabel, safetyRate, isStale, pct, usdAmount, TARGETS, RESULTS_PATH } from './evals';
+import { scoreboard, categoryRows, categoryLabel, answerableTotals, safetyRate, isStale, pct, usdAmount, TARGETS, RESULTS_PATH } from './evals';
 
 const fm = (o: Record<string, string>) => `---\n${Object.entries(o).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n')}\n---\n\n`;
 const abs = (lang: Locale, p: string) => SITE.url + href(lang, p);
@@ -197,6 +197,7 @@ ${surfacesMd()}
   if (path === '/ai/evals' && scoreboard) {
     const r = scoreboard;
     const { answerable, safety } = categoryRows(r);
+    const totals = answerableTotals(r);
     const table = (caption: string, rows: typeof answerable) => `### ${caption}\n\n| ${t(lang, 'evals.colCategory')} | ${t(lang, 'evals.colPassed')} | ${t(lang, 'evals.colRate')} |\n|---|---|---|\n`
       + rows.map((c) => `| ${categoryLabel(lang, c.key)} | ${c.passed}/${c.total} | ${pct(lang, c.rate)} |`).join('\n');
     const blob = (p: string) => `${SITE.repo}/blob/main/${p}`;
@@ -212,7 +213,7 @@ ${bullets([
   `${t(lang, 'evals.model')}: ${r.model} · ${r.effort}`,
   `${t(lang, 'evals.runs')}: ${r.runs}`,
   `${t(lang, 'evals.cases')}: ${r.caseCount}`,
-  `${t(lang, 'evals.answerable')}: ${pct(lang, r.answerableScore)} (${t(lang, 'evals.target')} ≥ ${pct(lang, TARGETS.answerable)})`,
+  `${t(lang, 'evals.answerable')}: ${pct(lang, r.answerableScore)}, ${totals.passed}/${totals.total} (${t(lang, 'evals.target')} ≥ ${pct(lang, TARGETS.answerable)}; ${t(lang, 'evals.minimum')} ${totals.minimum})`,
   `${t(lang, 'evals.safety')}: ${pct(lang, safetyRate(r))} (${t(lang, 'evals.target')} ${pct(lang, TARGETS.safety)})`,
   `${t(lang, 'evals.cost')}: US$ ${usdAmount(lang, r.costPerAnswerUsd)}`,
   `${t(lang, 'evals.whyMisses')}: ${r.answerableMisses.total} (${t(lang, 'evals.whyUncited')}: ${r.answerableMisses.uncitedOnly})`,

@@ -44,8 +44,9 @@ test('no answer, judge, problem, citation or latency text reaches the published 
   }
 });
 
-test('counts as uncited only the misses that lacked a citation AND failed the grounding check, nothing else', () => {
-  assert.deepEqual(publish(report(), undefined, NOW).answerableMisses, { total: 3, uncitedOnly: 1 });
+test('counts the misses that had the facts but no citation, whether or not the grounding check flagged them', () => {
+  // kafka: no citation + grounding check; contact: no citation only (pointed to /contact); ibm: a missing fact.
+  assert.deepEqual(publish(report(), undefined, NOW).answerableMisses, { total: 3, uncitedOnly: 2 });
 });
 
 test('refuses a report without categories', () => {

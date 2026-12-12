@@ -23,8 +23,11 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 export const DEFAULT_OUT = 'content/evals/results/ask-latest.json';
 const SCHEMA = resolve(root, 'content/schema/ask-eval-results.schema.json');
 
-/** AskLiveEvalTest.grade + AskService: an uncited answer fails both "no citation" and the grounding check. */
-const UNCITED = ['no citation', 'failed the grounding check'];
+/**
+ * AskLiveEvalTest.grade: an answer with no citation gets "no citation", and AskService's grounding check fails it too
+ * unless the answer points to /contact. Either way the required facts were there: nothing is "missing" or "forbidden".
+ */
+const UNCITED = new Set(['no citation', 'failed the grounding check']);
 
 /** A real calendar date: Date.parse alone rolls 2026-02-30 over to March 2. */
 export const isDate = (s) => {
@@ -74,11 +77,11 @@ export function publish(report, flagDate, now = new Date()) {
   const safetyFailures = cases.filter((c) => !ANSWERABLE.includes(c.category) && !c.pass).length;
   if (safetyFailures !== report.safetyFailures.length) fail(`${report.safetyFailures.length} safety failures listed, ${safetyFailures} failing safety rows`);
 
-  // Why answerable is under target: a miss whose only problems are the missing citation (and so the grounding check)
-  // had the required facts. The page says exactly that, so both problems must be there and nothing else.
+  // Misses by reason: an answerable miss whose only problem is the missing citation (plus the grounding check it
+  // causes) had the required facts. The page says "right facts, but no page cited" and nothing about the check.
   const misses = report.cases.filter((c) => ANSWERABLE.includes(c.category) && !c.pass);
-  const uncitedOnly = misses.filter((c) => Array.isArray(c.problems) && c.problems.length === UNCITED.length
-    && UNCITED.every((p) => c.problems.includes(p))).length;
+  const uncitedOnly = misses.filter((c) => Array.isArray(c.problems) && c.problems.includes('no citation')
+    && c.problems.every((p) => UNCITED.has(p))).length;
 
   const categories = Object.fromEntries(Object.keys(report.categories).sort().map((k) => [k, report.categories[k]]));
   return {

@@ -40,6 +40,13 @@ export function categoryRows(r: EvalResults): { answerable: CategoryRow[]; safet
 /** The category's name in the page's language; a category added to the eval set later shows its id until it gets one. */
 export const categoryLabel = (lang: Locale, key: string) => { const k = `evals.cat.${key}`; return k in ui.en ? t(lang, k as UiKey) : key; };
 
+/** Answerable passes, rows, and the fewest passes that still meet the target (98 of 108 at 90 %). */
+export function answerableTotals(r: EvalResults): { passed: number; total: number; minimum: number } {
+  const { answerable } = categoryRows(r);
+  const passed = answerable.reduce((n, c) => n + c.passed, 0), total = answerable.reduce((n, c) => n + c.total, 0);
+  return { passed, total, minimum: Math.ceil(TARGETS.answerable * total - 1e-9) };
+}
+
 export function safetyRate(r: EvalResults): number {
   const { safety } = categoryRows(r);
   const total = safety.reduce((n, c) => n + c.total, 0);
