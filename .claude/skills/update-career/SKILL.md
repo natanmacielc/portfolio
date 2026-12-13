@@ -27,8 +27,8 @@ O CI repete as checagens e o deploy espera a aprovação dele no environment `pr
 
 - Escrever **só em dados de conteúdo**: `content/` exceto `content/schema/`. Nada em `api/`, `web/`, `infra/`,
   `.github/`, `scripts/`, `CLAUDE.md` ou na própria skill. Se a mudança pedir código, pare e explique.
-- Proibido: deploy, `cdk`, `aws`, `npm run cv` (o CI imprime os PDFs), `ASK_EVAL`, `gh pr merge`, `gh api`, push
-  na `main`, push forçado, `reset --hard`, rebase.
+- Proibido: deploy, `cdk`, `aws`, `npm run cv` (o CI imprime os PDFs), `ASK_EVAL`, `MCP_AGENT_EVAL`, `gh pr merge`,
+  `gh api`, push na `main`, push forçado, `reset --hard`, rebase.
 - `git push` e `gh pr create` pedem confirmação do Natan (o hook força a pergunta). Nunca contorne o hook
   (`bash -c`, scripts temporários, `sed -i` fora de `content/`): se ele bloquear, pare e relate.
 

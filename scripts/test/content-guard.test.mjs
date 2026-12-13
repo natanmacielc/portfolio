@@ -23,7 +23,7 @@ test('the hook allows edits to content data only, relative or absolute', () => {
 
 test('shell commands: no deploys, cloud, CV or history rewrites; pushing asks', () => {
   for (const c of ['npm run deploy -w infra', 'npx cdk deploy', 'aws s3 ls', 'npm run cv -w web', 'ASK_EVAL=1 ./gradlew test',
-    'git push --force origin content/x', 'git push origin main', 'git reset --hard HEAD~1', 'gh pr merge 3', 'gh api -X PUT repos/x'])
+    'MCP_AGENT_EVAL=1 ./gradlew test --tests McpAgentLiveEval', 'git push --force origin content/x', 'git push origin main', 'git reset --hard HEAD~1', 'gh pr merge 3', 'gh api -X PUT repos/x'])
     assert.equal(bashVerdict(c).decision, 'deny', c);
   for (const c of ['git push -u origin content/cert-2026-12-08', 'gh pr create --fill']) assert.equal(bashVerdict(c).decision, 'ask', c);
   for (const c of ['npm run content:check', 'git diff --stat', 'git switch -c content/x', 'git commit -m "content: x"'])
