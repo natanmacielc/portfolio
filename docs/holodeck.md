@@ -32,10 +32,13 @@ endpoint, session budget, `/holodeck` and `/holodeck/control`, traces, infra) is
 
 ## Kill test (Natan runs it, once)
 
-It needs the Holodeck workspace key with its **hard limit already set**, Node, and Playwright's Chromium
-(`npx -w web playwright install chromium`, already there if the e2e tests run). From `api/`:
+It needs the Holodeck workspace key with its **hard limit already set**, Node with the repo's packages installed
+(`npm ci` at the root: the renderer uses `three`, `esbuild` and Playwright) and Playwright's Chromium
+(`npx -w web playwright install chromium`). From a separate worktree, so nothing else is touched:
 
 ```sh
+git fetch origin && git worktree add /tmp/holodeck origin/feat/holodeck && cd /tmp/holodeck
+npm ci && npx -w web playwright install chromium && cd api
 HOLODECK_EVAL=1 HOLODECK_API_KEY=… ./gradlew test -i --rerun --tests '*HolodeckKillTest' 2>&1 | grep -E "holodeck kill:|FAILED|BUILD"
 ```
 
