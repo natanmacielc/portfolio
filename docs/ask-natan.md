@@ -30,7 +30,7 @@ turns in the history are HMAC-signed, so a client can't inject words into the mo
 
 ## Evals (`content/evals/ask.json`)
 
-61 cases, EN and PT, each with a `category`:
+63 cases, EN and PT, each with a `category`. The 2026-12-12 run measured 61; `rag` and `pt-rag` were added after it and are not measured live yet.
 
 | Category | What it checks | Target |
 |---|---|---|
