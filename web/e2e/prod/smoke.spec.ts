@@ -21,11 +21,15 @@ test('the menu (phone) or the header links (laptop) lead to /contact, laid out a
   await page.goto('/');
   await loads(page, 1);
   if (isMobile(info.project.name)) {
-    await page.locator('[data-burger]').click();
-    const links = page.locator('[data-overlay] a');
-    await expect(links.first()).toBeVisible();
+    // Phones use the dock (#18): the "More" sheet is the menu, and Contact is a dock item of its own.
+    await page.locator('[data-sheet-open="sheet-more"]').click();
+    const sheet = page.locator('#sheet-more');
+    await expect(sheet.locator('a').first()).toBeVisible();
+    await page.waitForTimeout(600); // slides up
     expect(await offscreen(page), 'menu fits the screen').toEqual([]);
-    await page.locator('[data-overlay] a[href="/contact"]').click();
+    await sheet.locator('[data-sheet-close]').click();
+    await expect(sheet).toBeHidden();
+    await page.locator('[data-dock] a[href="/contact"]').click();
   } else {
     await page.locator('.header__nav a[href="/contact"]').click();
   }
