@@ -32,15 +32,17 @@ await writeFile(pub('apple-touch-icon.png'), png(bleed, 180));
 await writeFile(pub('icon-192.png'), png(bleed, 192));
 await writeFile(pub('icon-512.png'), png(bleed, 512));
 await writeFile(pub('site.webmanifest'), JSON.stringify({
-  name: 'Natan Cavalcanti — AI-Enabled Backend Engineer',
+  name: 'Natan Cavalcanti — AI Engineer',
   short_name: 'natan',
   start_url: '/',
   display: 'standalone',
   background_color: '#000000',
   theme_color: '#000000',
+  // Keep in step with the committed public/site.webmanifest (any and maskable listed separately).
   icons: [
-    { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-    { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+    { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' },
   ],
 }, null, 2) + '\n');
