@@ -47,6 +47,9 @@ dependencies {
     implementation("software.amazon.awssdk:url-connection-client")
     // Ask Natan (feature-flagged, off by default): the official Anthropic Java SDK.
     implementation("com.anthropic:anthropic-java:3.16.0")
+    // Holodeck (feature-flagged, off by default): validates every agent tool call against content/holodeck's schema.
+    // Already on the classpath through the MCP SDK; declared so the version can't move under SceneOps.
+    implementation("com.networknt:json-schema-validator:3.0.8")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -56,7 +59,7 @@ dependencies {
 // plus case studies, blog posts and evals for Ask Natan's retrieval.
 val copyContent by tasks.registering(Copy::class) {
     from(rootProject.layout.projectDirectory.dir("../content")) {
-        include("profile/**", "work/**", "blog/**", "evals/**")
+        include("profile/**", "work/**", "blog/**", "evals/**", "holodeck/**")
     }
     into(layout.buildDirectory.dir("generated-resources/content"))
 }
