@@ -127,3 +127,29 @@ export function frontmatterParity(kind, slug, enText, ptText) {
   return FRONTMATTER_INVARIANTS[kind].filter((k) => en[k] !== pt[k])
     .map((k) => `${kind}/${slug}: front matter "${k}" is "${en[k] ?? '(missing)'}" in EN but "${pt[k] ?? '(missing)'}" in PT`);
 }
+
+/** The kinds SceneOps and the renderer know; anything else would be placed or drawn wrongly. */
+export const HOLODECK_KINDS = ['structure', 'furniture', 'prop', 'creature', 'nature', 'effect', 'weather'];
+
+/**
+ * The Holodeck catalogue (content/holodeck/assets.json) and the scene schema's asset enum must list the same ids: the
+ * schema is what SceneOps validates tool calls against, the catalogue is what the agent is told it can use and what
+ * the renderer builds. Slice 1 caps the catalogue at 20 assets (ITEM-0009).
+ */
+export function holodeckCatalogue(schema, catalogue) {
+  const errors = [];
+  const assets = catalogue.assets ?? [];
+  const ids = assets.map((a) => a.id);
+  const enumIds = schema.$defs?.assetId?.enum ?? [];
+  if (assets.length > 20) errors.push(`holodeck: ${assets.length} assets; slice 1 allows 20`);
+  for (const id of new Set(ids.filter((id, i) => ids.indexOf(id) !== i))) errors.push(`holodeck: asset ${id} is listed twice`);
+  for (const id of ids) if (!enumIds.includes(id)) errors.push(`holodeck: asset ${id} is in assets.json but not in the scene schema's assetId enum`);
+  for (const id of enumIds) if (!ids.includes(id)) errors.push(`holodeck: asset ${id} is in the scene schema but not in assets.json`);
+  for (const a of assets) {
+    if (!/^[a-z_]{1,20}$/.test(a.id ?? '')) errors.push(`holodeck: asset id "${a.id}" must be 1-20 lowercase letters or _ (object ids are <asset>-<n>)`);
+    if (!HOLODECK_KINDS.includes(a.kind)) errors.push(`holodeck: asset ${a.id} has unknown kind "${a.kind}"`);
+    if (!Array.isArray(a.size) || a.size.length !== 3 || !a.size.every((n) => typeof n === 'number' && n > 0 && n <= 20)) errors.push(`holodeck: asset ${a.id} needs size [w, h, d] in metres, each > 0 and ≤ 20`);
+    if (typeof a.description !== 'string' || !a.description.trim() || a.description.length > 160) errors.push(`holodeck: asset ${a.id} needs a one-line description (≤ 160 characters)`);
+  }
+  return errors;
+}

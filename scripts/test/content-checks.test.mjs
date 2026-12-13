@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { availabilityDate, evalResults, frontmatterParity, resumeDates, resumeParity, slugParity } from '../../content/schema/checks.mjs';
+import { availabilityDate, evalResults, frontmatterParity, holodeckCatalogue, resumeDates, resumeParity, slugParity } from '../../content/schema/checks.mjs';
 
 /** SYNTHETIC published results (not a real run): 2 cases × 2 runs, one uncited factual miss in run 2. */
 const results = () => ({
@@ -85,4 +85,32 @@ test('slugs and front matter facts must match across languages', () => {
   assert.deepEqual(frontmatterParity('work', 'x', md(2025, 'Title'), md(2025, 'Título')), []);
   assert.match(frontmatterParity('work', 'x', md(2025, 'Title'), md(2024, 'Título'))[0], /"year" is "2025" in EN but "2024" in PT/);
   assert.match(frontmatterParity('blog', 'y', 'no front matter', '---\ndate: 2026-01-01\n---')[0], /missing front matter in en/);
+});
+
+const holodeck = (p) => JSON.parse(readFileSync(new URL(`../../content/holodeck/${p}`, import.meta.url), 'utf8'));
+
+test('the real Holodeck catalogue matches its scene schema', () =>
+  assert.deepEqual(holodeckCatalogue(holodeck('scene.schema.json'), holodeck('assets.json')), []));
+
+test('a Holodeck asset missing from either side, duplicated or malformed is reported', () => {
+  const schema = { $defs: { assetId: { enum: ['desk', 'ghost'] } } };
+  const catalogue = { assets: [
+    { id: 'desk', kind: 'furniture', size: [1.6, 0.75, 0.8], description: 'Desk.' },
+    { id: 'desk', kind: 'furniture', size: [1.6, 0.75, 0.8], description: 'Desk.' },
+    { id: 'Lamp!', kind: 'light', size: [0.4, 0], description: '' },
+  ] };
+  const errors = holodeckCatalogue(schema, catalogue).join('\n');
+  assert.match(errors, /asset desk is listed twice/);
+  assert.match(errors, /asset ghost is in the scene schema but not in assets.json/);
+  assert.match(errors, /asset Lamp! is in assets.json but not in the scene schema/);
+  assert.match(errors, /id "Lamp!" must be/);
+  assert.match(errors, /unknown kind "light"/);
+  assert.match(errors, /Lamp! needs size/);
+  assert.match(errors, /Lamp! needs a one-line description/);
+});
+
+test('a Holodeck catalogue over the slice-1 cap of 20 assets is reported', () => {
+  const assets = Array.from({ length: 21 }, (_, i) => ({ id: `a_${String.fromCharCode(97 + i)}`, kind: 'prop', size: [1, 1, 1], description: 'x' }));
+  const errors = holodeckCatalogue({ $defs: { assetId: { enum: assets.map((a) => a.id) } } }, { assets });
+  assert.deepEqual(errors, ['holodeck: 21 assets; slice 1 allows 20']);
 });
