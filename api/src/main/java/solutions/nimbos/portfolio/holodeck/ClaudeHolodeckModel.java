@@ -16,17 +16,28 @@ final class ClaudeHolodeckModel implements HolodeckModel, AutoCloseable {
     private static final Duration TIMEOUT = Duration.ofSeconds(25);
 
     private final HolodeckProperties props;
+    private final String baseUrl;
     private volatile AnthropicClient client;
 
     ClaudeHolodeckModel(HolodeckProperties props) {
+        this(props, null);
+    }
+
+    /** {@code baseUrl} is for tests only (a local stub); it is never read from the environment. */
+    ClaudeHolodeckModel(HolodeckProperties props, String baseUrl) {
         this.props = props;
+        this.baseUrl = baseUrl;
     }
 
     private AnthropicClient client() {
         if (!props.hasKey()) throw new IllegalStateException("HOLODECK_API_KEY is not set: the Holodeck only calls the model with its own workspace key");
         if (client == null) {
             synchronized (this) {
-                if (client == null) client = AnthropicOkHttpClient.builder().apiKey(props.apiKey()).timeout(TIMEOUT).maxRetries(1).build();
+                if (client == null) {
+                    var builder = AnthropicOkHttpClient.builder().apiKey(props.apiKey()).timeout(TIMEOUT).maxRetries(1);
+                    if (baseUrl != null) builder.baseUrl(baseUrl);
+                    client = builder.build();
+                }
             }
         }
         return client;

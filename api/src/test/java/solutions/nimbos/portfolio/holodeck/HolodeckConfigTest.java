@@ -4,6 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.anthropic.models.messages.MessageCreateParams;
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -37,7 +44,7 @@ class HolodeckConfigTest {
             assertThat(ctx).hasNotFailed().hasSingleBean(HolodeckAgent.class).hasSingleBean(SelfCheck.class).hasSingleBean(SceneOps.class);
             HolodeckModel model = ctx.getBean(HolodeckModel.class);
             assertThat(model).isInstanceOf(ClaudeHolodeckModel.class);
-            // Even with ANTHROPIC_API_KEY in the environment, a blank Holodeck key means no call.
+            // A blank Holodeck key means no call at all (the client is never built from the environment).
             assertThatThrownBy(() -> model.create(MessageCreateParams.builder().model("claude-haiku-5-5").maxTokens(1).addUserMessage("hi").build()))
                     .hasMessageContaining("HOLODECK_API_KEY is not set");
             HolodeckProperties p = ctx.getBean(HolodeckProperties.class);
@@ -46,5 +53,34 @@ class HolodeckConfigTest {
             assertThat(p.maxImageBytes()).isEqualTo(100_000);
             assertThat(p.pricing()).isEqualTo(new HolodeckProperties.Pricing(0.10, 0.50, 0.01, 0.125));
         });
+    }
+
+    @Test
+    void theHolodeckKeyIsTheOnlyCredentialSent() throws Exception {
+        List<Map<String, List<String>>> seen = new CopyOnWriteArrayList<>();
+        HttpServer stub = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        stub.createContext("/", exchange -> {
+            seen.add(Map.copyOf(exchange.getRequestHeaders()));
+            byte[] body = ("{\"id\":\"msg_1\",\"type\":\"message\",\"role\":\"assistant\",\"model\":\"claude-haiku-5-5\","
+                    + "\"content\":[{\"type\":\"text\",\"text\":\"ok\"}],\"stop_reason\":\"end_turn\",\"stop_sequence\":null,"
+                    + "\"usage\":{\"input_tokens\":1,\"output_tokens\":1}}").getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
+        stub.start();
+        var props = new HolodeckProperties(true, "test-holodeck-key", null, null, 0, 0, 0, 0, 0, null);
+        try (var model = new ClaudeHolodeckModel(props, "http://127.0.0.1:" + stub.getAddress().getPort())) {
+            model.create(MessageCreateParams.builder().model("claude-haiku-5-5").maxTokens(1).addUserMessage("hi").build());
+        } finally {
+            stub.stop(0);
+        }
+        assertThat(seen).hasSize(1);
+        Map<String, List<String>> headers = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        headers.putAll(seen.getFirst());
+        // SDK 3.x sends an API key as a bearer token; the only credential must be the configured Holodeck key.
+        assertThat(headers.get("authorization")).containsExactly("Bearer test-holodeck-key");
+        assertThat(headers).doesNotContainKeys("x-api-key", "anthropic-beta");
     }
 }

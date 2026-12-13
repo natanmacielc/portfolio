@@ -63,12 +63,12 @@ app:
     model: ${HOLODECK_MODEL:claude-haiku-5-5}
     effort: ${HOLODECK_EFFORT:low}
     # All of a stage's tool calls come in one reply; ~15 calls fit well under this.
-    build-max-tokens: 2048
-    check-max-tokens: 512
+    build-max-tokens: ${HOLODECK_BUILD_MAX_TOKENS:2048}
+    check-max-tokens: ${HOLODECK_CHECK_MAX_TOKENS:512}
     # A second model call per stage happens only to correct refused calls.
-    max-rounds: 2
-    pass-score: 7
-    max-image-bytes: 100000
+    max-rounds: ${HOLODECK_MAX_ROUNDS:2}
+    pass-score: ${HOLODECK_PASS_SCORE:7}
+    max-image-bytes: ${HOLODECK_MAX_IMAGE_BYTES:100000}
     pricing: { input: 0.10, output: 0.50, cache-read: 0.01, cache-write: 0.125 }
 
 springdoc:
