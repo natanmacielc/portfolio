@@ -39,7 +39,7 @@ const DENY = [
   [/\b(npm|npx)\b[^;&|]*\b(deploy|publish-site|cdk)\b/, 'deploys happen in CI after the owner approves them'],
   [/(^|[\s;&|(])(cdk|aws|terraform)\s/, 'no cloud access from a content update'],
   [/\bnpm\s+run\s+cv\b/, 'CI prints the CV PDFs from the merged content'],
-  [/\bASK_EVAL\b/, 'the live Ask eval costs money and needs an explicit request'],
+  [/\b(ASK_EVAL|MCP_AGENT_EVAL)\b/, 'the live evals (Ask, MCP agent) cost money and need an explicit request'],
   [/\bgit\s+(push\b[^;&|]*(\s-f\b|--force|\s\+)|reset\s+--hard|filter-branch|filter-repo|rebase)\b/, 'no history rewrites'],
   [/\bgit\s+push\b[^;&|]*\b(main|HEAD:main)\b/, 'content reaches main through a pull request only'],
   [/\bgh\s+(pr\s+merge|api|secret|variable|repo\s+(edit|delete)|release)\b/, 'merging and repository settings are the owner\'s'],
