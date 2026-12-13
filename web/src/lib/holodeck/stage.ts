@@ -19,7 +19,7 @@ const SKIES: Record<TimeOfDay, Sky> = {
 
 const MAX_POINT_LIGHTS = 8;
 
-interface Entry { key: string; obj: SceneObject; built: Built; holder: Group; emissive: MeshStandardMaterial[]; base: Map<MeshStandardMaterial, number> }
+interface Entry { key: string; obj: SceneObject; built: Built; holder: Group; emissive: MeshStandardMaterial[]; base: Map<MeshStandardMaterial, number>; flickering: boolean }
 
 export interface StageOptions { reducedMotion?: boolean; preserveDrawingBuffer?: boolean; pixelRatio?: number }
 
@@ -77,7 +77,7 @@ export class Stage {
         holder.name = obj.id;
         const emissive: MeshStandardMaterial[] = [];
         built.root.traverse((c) => { if (c instanceof Mesh && c.material instanceof MeshStandardMaterial && c.material.emissiveIntensity > 0 && !emissive.includes(c.material)) emissive.push(c.material); });
-        e = { key, obj, built, holder, emissive, base: new Map(emissive.map((m) => [m, m.emissiveIntensity])) };
+        e = { key, obj, built, holder, emissive, base: new Map(emissive.map((m) => [m, m.emissiveIntensity])), flickering: false };
         this.entries.set(obj.id, e);
         this.three.add(holder);
       }
@@ -126,8 +126,16 @@ export class Stage {
     holder.position.set(obj.position.x, obj.position.y + (a === 'bob' ? 0.08 * Math.sin(t * 2.2) : 0), obj.position.z);
     holder.rotation.set(0, (obj.rotation * Math.PI) / 180 + (a === 'spin' ? t * 0.9 : 0), a === 'sway' ? 0.08 * Math.sin(t * 1.5) : 0);
     holder.scale.setScalar(obj.scale * (a === 'pulse' ? 1 + 0.06 * Math.sin(t * 3) : 1));
-    const flicker = a === 'flicker' && this.motion ? 0.55 + 0.45 * Math.abs(Math.sin(t * 11) * Math.sin(t * 3.7 + 1)) : 1;
-    for (const m of e.emissive) m.emissiveIntensity = (e.base.get(m) ?? 1) * flicker;
+    // Glow is touched only while 'flicker' runs, and restored once when it stops,
+    // so an asset's own glow animation (the rack LEDs) keeps working otherwise.
+    if (a === 'flicker' && this.motion) {
+      const k = 0.55 + 0.45 * Math.abs(Math.sin(t * 11) * Math.sin(t * 3.7 + 1));
+      for (const m of e.emissive) m.emissiveIntensity = (e.base.get(m) ?? 1) * k;
+      e.flickering = true;
+    } else if (e.flickering) {
+      for (const m of e.emissive) m.emissiveIntensity = e.base.get(m) ?? 1;
+      e.flickering = false;
+    }
   }
 
   private drop(e: Entry): void {
