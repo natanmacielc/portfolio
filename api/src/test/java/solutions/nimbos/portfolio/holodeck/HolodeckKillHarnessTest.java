@@ -1,8 +1,10 @@
 package solutions.nimbos.portfolio.holodeck;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static solutions.nimbos.portfolio.holodeck.Scripted.JSON;
 import static solutions.nimbos.portfolio.holodeck.Scripted.PROPS;
+import static solutions.nimbos.portfolio.holodeck.Scripted.done;
 import static solutions.nimbos.portfolio.holodeck.Scripted.reply;
 import static solutions.nimbos.portfolio.holodeck.Scripted.text;
 import static solutions.nimbos.portfolio.holodeck.Scripted.tools;
@@ -48,8 +50,10 @@ class HolodeckKillHarnessTest {
         return new Case(id, "scene", true, prompt, JSON.readTree(must), null);
     }
 
-    private Map<String, Object> run(Scripted model, Case... cases) {
-        return new KillRun(new Metered(model), OPS, CATALOGUE, PROPS, JSON, fake, dir, new Random(7)).run(List.of(cases), "2026-12-13");
+    private Map<String, Object> run(Scripted model, Case... cases) { return run(model, false, fake, cases); }
+
+    private Map<String, Object> run(Scripted model, boolean forceFix, KillRun.Renderer renderer, Case... cases) {
+        return new KillRun(new Metered(model), OPS, CATALOGUE, PROPS, JSON, renderer, dir, new Random(7), forceFix).run(List.of(cases), "2026-12-13");
     }
 
     @SuppressWarnings("unchecked")
@@ -63,6 +67,7 @@ class HolodeckKillHarnessTest {
                 tools(text("Racks first; the fire brings itself."), use("spawn", "{\"asset\":\"server_rack\",\"count\":2}"),
                         use("spawn", "{\"asset\":\"fire\",\"relation\":{\"type\":\"on\",\"target\":\"server_rack-1\"}}"), use("light", "{\"time\":\"night\"}")),
                 verdict(4, List.of("rain on the window"), List.of()),
+                verdict(5, List.of("rain on the window"), List.of()),
                 tools(use("spawn", "{\"asset\":\"rain\"}")),
                 verdict(8, List.of(), List.of()),
                 tools(use("spawn", "{\"asset\":\"desk\"}")),
@@ -73,16 +78,19 @@ class HolodeckKillHarnessTest {
 
         assertThat(model.left()).isZero();
         assertThat(rendered).hasSize(3);
-        assertThat(report).containsEntry("prompts", 2).containsEntry("errors", 0).containsEntry("fixRounds", 1)
-                .containsEntry("firstTryPasses", 1L).containsEntry("meanUplift", 4.0).containsEntry("upliftRule", "met (≥ 1 point)")
-                .containsEntry("modelCalls", 6L).containsEntry("blockedCalls", 0L).containsEntry("mustMissesBefore", 1).containsEntry("mustMissesFinal", 0);
+        assertThat(report).containsEntry("prompts", 2).containsEntry("errors", 0).containsEntry("neededFix", 1)
+                .containsEntry("firstTryPasses", 1L).containsEntry("meanUplift", 4.0).containsEntry("meanUpliftVsControl", 3.0)
+                .containsEntry("meanControlDrift", 1.0).containsEntry("upliftRule", "met on 1 prompt(s) that needed a fix: net uplift 3.0 (raw 4.0; ≥ 1 needed)")
+                .containsEntry("fixesThatChangedNothing", 0L).containsEntry("notRun", List.of())
+                .containsEntry("modelCalls", 7L).containsEntry("blockedCalls", 0L).containsEntry("mustMissesBefore", 1).containsEntry("mustMissesFinal", 0);
         Map<String, Object> fire = row(report, 0);
-        assertThat(fire).containsEntry("scoreBefore", 4).containsEntry("scoreAfter", 8).containsEntry("uplift", 4).containsEntry("fixed", true)
+        assertThat(fire).containsEntry("scoreBefore", 4).containsEntry("scoreControl", 5).containsEntry("scoreAfter", 8).containsEntry("uplift", 4)
+                .containsEntry("upliftVsControl", 3).containsEntry("fixed", true).containsEntry("neededFix", true).containsEntry("fixChangedNothing", false)
                 .containsEntry("mustMissesBefore", List.of("rain (found 0)")).containsEntry("mustMissesAfter", List.of());
         List<Object> stages = List.copyOf(((Map<?, ?>) fire.get("latencyMs")).keySet());
-        assertThat(stages).containsExactly("build", "render", "check", "fix", "renderAfter", "checkAfter");
-        // 2 build-type replies (1000 in, 100 out) + 2 verdicts (900 in, 60 out), priced at US$ 0.10 / 0.50 per million
-        assertThat((Double) fire.get("costUsd")).isCloseTo((2 * (1000 * 0.10 + 100 * 0.50) + 2 * (900 * 0.10 + 60 * 0.50)) / 1e6, org.assertj.core.data.Offset.offset(1e-12));
+        assertThat(stages).containsExactly("build", "render", "check", "checkControl", "fix", "renderAfter", "checkAfter");
+        // 2 build-type replies (1000 in, 100 out) + 3 verdicts (900 in, 60 out), priced at US$ 0.10 / 0.50 per million
+        assertThat((Double) fire.get("costUsd")).isCloseTo((2 * (1000 * 0.10 + 100 * 0.50) + 3 * (900 * 0.10 + 60 * 0.50)) / 1e6, org.assertj.core.data.Offset.offset(1e-12));
         assertThat(row(report, 1)).containsEntry("fixed", false).containsEntry("scoreBefore", 9).doesNotContainKey("scoreAfter");
 
         JsonNode saved = JSON.readTree(Files.readString(dir.resolve("report.json")));
@@ -93,6 +101,7 @@ class HolodeckKillHarnessTest {
         assertThat(Files.readAllBytes(dir.resolve("blind/fire-A.jpg"))).isNotEmpty();
         JsonNode key = JSON.readTree(Files.readString(dir.resolve("blind-key.json")));
         assertThat(List.of(key.at("/fire/A").asString(), key.at("/fire/B").asString())).containsExactlyInAnyOrder("before", "after");
+        assertThat(key.at("/fire/neededFix").asString()).isEqualTo("true");
         assertThat(Files.readString(dir.resolve("review.html"))).contains("fire-after.jpg", "desk-before.jpg");
     }
 
@@ -108,6 +117,40 @@ class HolodeckKillHarnessTest {
         assertThat(row(report, 0)).containsEntry("modelCalls", 2).containsEntry("inputTokens", 1900L);
         assertThat((String) row(report, 0).get("error")).startsWith("BadVerdict: ");
         assertThat(row(report, 1)).containsEntry("fixed", false).doesNotContainKey("error");
+    }
+
+    @Test
+    void forcedFixesMeasureTheSelfCheckEvenWhenEveryFirstScorePasses() throws IOException {
+        Scripted model = new Scripted(
+                tools(use("spawn", "{\"asset\":\"desk\"}")), verdict(8, List.of(), List.of()), verdict(8, List.of(), List.of()),
+                done("Nothing to fix."), verdict(7, List.of(), List.of()));
+        Map<String, Object> report = run(model, true, fake, kase("desk", "A desk.", "[{\"asset\":\"desk\"}]"));
+        assertThat(model.left()).isZero();
+        assertThat(report).containsEntry("neededFix", 0).containsEntry("meanUplift", null).containsEntry("meanUpliftAllFixed", -1.0)
+                .containsEntry("fixesThatChangedNothing", 1L).containsEntry("forceFix", true);
+        assertThat((String) report.get("upliftRule")).startsWith("no prompt scored under 7; forced fixes on all: mean uplift -1.0, net -1.0");
+        assertThat(row(report, 0)).containsEntry("neededFix", false).containsEntry("fixed", true).containsEntry("fixChangedNothing", true);
+        assertThat(JSON.readTree(Files.readString(dir.resolve("blind-key.json"))).at("/desk/neededFix").asString()).isEqualTo("false");
+    }
+
+    @Test
+    void anErrorThatWouldRecurStopsTheRunBeforeItSpendsMore() {
+        Scripted model = new Scripted(tools(use("spawn", "{\"asset\":\"cat\"}")));
+        KillRun.Renderer broken = (scene, d, name) -> { throw new IllegalStateException("renderer failed: no Chromium"); };
+        Map<String, Object> report = run(model, false, broken, kase("a", "A cat.", "[{\"asset\":\"cat\"}]"),
+                kase("b", "A tree.", "[{\"asset\":\"tree\"}]"), kase("c", "A rock.", "[{\"asset\":\"rock\"}]"));
+        assertThat(model.requests).hasSize(1);
+        assertThat(report).containsEntry("prompts", 1).containsEntry("errors", 1).containsEntry("notRun", List.of("b", "c"));
+        assertThat(row(report, 0)).containsEntry("fatal", true);
+        assertThat(KillRun.fatal(new SelfCheck.BadVerdict("x", HolodeckModel.Usage.NONE))).isFalse();
+    }
+
+    @Test
+    void aRerunCanBeLimitedToTheKillPromptsThatFailed() {
+        List<Case> kill = HolodeckEvals.kill(JSON);
+        assertThat(HolodeckKillTest.only(kill, null)).hasSize(5);
+        assertThat(HolodeckKillTest.only(kill, " park-dawn, friday-deploy ")).extracting(Case::id).containsExactly("friday-deploy", "park-dawn");
+        assertThatThrownBy(() -> HolodeckKillTest.only(kill, "home-office")).isInstanceOf(AssertionError.class);
     }
 
     @Test

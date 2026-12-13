@@ -49,10 +49,14 @@ final class KillRun {
             Path json = dir.resolve(name + ".json").toAbsolutePath(), jpg = dir.resolve(name + ".jpg").toAbsolutePath();
             try {
                 Files.writeString(json, mapper.writeValueAsString(scene));
+                Path log = dir.resolve(name + ".render.log").toAbsolutePath();
                 Process p = new ProcessBuilder("node", "web/scripts/holodeck-shot.mjs", json.toString(), jpg.toString())
-                        .directory(repo.toFile()).redirectErrorStream(true).start();
-                String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
-                if (!p.waitFor(90, TimeUnit.SECONDS) || p.exitValue() != 0) throw new IllegalStateException("renderer failed: " + SceneOps.clip(out));
+                        .directory(repo.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
+                if (!p.waitFor(90, TimeUnit.SECONDS)) {
+                    p.destroyForcibly();
+                    throw new IllegalStateException("renderer timed out after 90 s (" + log.getFileName() + ")");
+                }
+                if (p.exitValue() != 0) throw new IllegalStateException("renderer failed: " + SceneOps.clip(Files.readString(log, StandardCharsets.UTF_8)));
                 return Files.readAllBytes(jpg);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
@@ -64,8 +68,9 @@ final class KillRun {
     }
 
     static final String RULE = "Pass needs both: a recognisable scene for at least 3 of 5 prompts (Natan judges review.html), and a mean "
-            + "self-check uplift of at least 1 point on the prompts that needed a fix, with Natan preferring the after picture for most "
-            + "of them in blind.html (blind-key.json says which is which).";
+            + "self-check uplift of at least 1 point on the prompts that needed a fix (first score under the pass score), with Natan "
+            + "preferring the after picture for most of them in blind.html (blind-key.json says which is which and which needed a fix). "
+            + "Uplift is judged net of re-scoring noise: the unchanged before picture is scored a second time as a control.";
 
     private final Metered model;
     private final HolodeckAgent agent;
@@ -75,8 +80,15 @@ final class KillRun {
     private final Renderer renderer;
     private final Path dir;
     private final Random random;
+    private final boolean forceFix;
 
-    KillRun(Metered model, SceneOps ops, Catalogue catalogue, HolodeckProperties props, ObjectMapper mapper, Renderer renderer, Path dir, Random random) {
+    /**
+     * @param forceFix run the fix round and the second look on every prompt, not only those under the pass score, so
+     *                 one paid run measures the self-check even when every first score passes
+     */
+    KillRun(Metered model, SceneOps ops, Catalogue catalogue, HolodeckProperties props, ObjectMapper mapper, Renderer renderer, Path dir,
+            Random random, boolean forceFix) {
+        this.forceFix = forceFix;
         this.model = model;
         this.agent = new HolodeckAgent(model, ops, catalogue, props, mapper);
         this.check = new SelfCheck(model, catalogue, props, mapper);
@@ -95,9 +107,11 @@ final class KillRun {
         List<Map<String, Object>> rows = new ArrayList<>();
         Map<String, Object> report = Map.of();
         for (Case c : cases) {
-            rows.add(turn(c));
-            report = report(rows, runDate);
+            Map<String, Object> row = turn(c);
+            rows.add(row);
+            report = report(rows, runDate, cases);
             write("report.json", mapper.writeValueAsString(report));
+            if (Boolean.TRUE.equals(row.get("fatal"))) break; // it would recur on every prompt: stop paying
         }
         pages(rows);
         return report;
@@ -124,26 +138,35 @@ final class KillRun {
             row.put("scoreBefore", first.verdict().score());
             row.put("missingBefore", first.verdict().missing());
             row.put("wrongBefore", first.verdict().wrong());
-            boolean fix = first.verdict().score() < props.passScore();
+            boolean needed = first.verdict().score() < props.passScore();
+            boolean fix = needed || forceFix;
+            row.put("neededFix", needed);
             row.put("fixed", fix);
             if (fix) {
+                // Control: the same before picture scored again, so the uplift can be told apart from re-scoring noise.
+                SelfCheck.Result control = check.check(c.prompt(), shot);
+                ms.put("checkControl", control.latencyMs());
+                row.put("scoreControl", control.verdict().score());
                 HolodeckAgent.Result fixed = agent.fix(c.prompt(), built.scene(), first.verdict(), HolodeckAgent.Listener.NONE);
                 ms.put("fix", fixed.latencyMs());
                 row.put("toolCalls", built.calls() + fixed.calls());
                 row.put("blocked", built.blocked() + fixed.blocked());
                 row.put("objects", fixed.scene().objects().size());
                 row.put("fixNarration", fixed.narration());
+                row.put("fixChangedNothing", fixed.scene().equals(built.scene()));
                 row.put("mustMissesAfter", HolodeckEvals.misses(fixed.scene(), c.must()));
                 byte[] after = timed(ms, "renderAfter", () -> renderer.shot(fixed.scene(), dir, c.id() + "-after"));
                 SelfCheck.Result second = check.check(c.prompt(), after);
                 ms.put("checkAfter", second.latencyMs());
                 row.put("scoreAfter", second.verdict().score());
                 row.put("uplift", second.verdict().score() - first.verdict().score());
+                row.put("upliftVsControl", second.verdict().score() - control.verdict().score());
                 row.put("missingAfter", second.verdict().missing());
                 row.put("wrongAfter", second.verdict().wrong());
             }
         } catch (RuntimeException e) {
             row.put("error", e.getClass().getSimpleName() + ": " + SceneOps.clip(e.getMessage()));
+            row.put("fatal", fatal(e));
         }
         Usage used = minus(model.usage(), before);
         row.put("modelCalls", model.calls() - callsBefore);
@@ -156,22 +179,40 @@ final class KillRun {
         return row;
     }
 
-    private Map<String, Object> report(List<Map<String, Object>> rows, String runDate) {
+    /** Errors that would come back on every prompt (bad request, auth, a broken renderer): the run stops at the first. */
+    static boolean fatal(RuntimeException e) {
+        return e instanceof com.anthropic.errors.BadRequestException || e instanceof com.anthropic.errors.UnauthorizedException
+                || e instanceof com.anthropic.errors.PermissionDeniedException || e instanceof com.anthropic.errors.NotFoundException
+                || e instanceof com.anthropic.errors.UnprocessableEntityException || e instanceof IllegalStateException
+                || e instanceof SelfCheck.BadImage;
+    }
+
+    private Map<String, Object> report(List<Map<String, Object>> rows, String runDate, List<Case> cases) {
         List<Map<String, Object>> ok = rows.stream().filter(r -> !r.containsKey("error")).toList();
-        List<Map<String, Object>> fixed = ok.stream().filter(r -> Boolean.TRUE.equals(r.get("fixed")) && r.containsKey("uplift")).toList();
-        Double meanUplift = fixed.isEmpty() ? null : fixed.stream().mapToInt(r -> (Integer) r.get("uplift")).average().orElseThrow();
+        List<Map<String, Object>> fixed = ok.stream().filter(r -> r.containsKey("uplift")).toList();
+        List<Map<String, Object>> needed = fixed.stream().filter(r -> Boolean.TRUE.equals(r.get("neededFix"))).toList();
+        Double raw = mean(needed, "uplift"), net = mean(needed, "upliftVsControl");
         Map<String, Object> report = new LinkedHashMap<>();
         report.put("runDate", runDate);
         report.put("model", props.model());
         report.put("effort", props.effort());
         report.put("passScore", props.passScore());
+        report.put("forceFix", forceFix);
         report.put("rule", RULE);
         report.put("prompts", rows.size());
         report.put("errors", rows.size() - ok.size());
-        report.put("firstTryPasses", ok.stream().filter(r -> Boolean.FALSE.equals(r.get("fixed"))).count());
-        report.put("fixRounds", fixed.size());
-        report.put("meanUplift", meanUplift);
-        report.put("upliftRule", meanUplift == null ? "no prompt needed a fix" : meanUplift >= 1 ? "met (≥ 1 point)" : "not met (< 1 point)");
+        report.put("notRun", cases.subList(rows.size(), cases.size()).stream().map(Case::id).toList());
+        report.put("firstTryPasses", ok.stream().filter(r -> Boolean.FALSE.equals(r.get("neededFix"))).count());
+        report.put("neededFix", needed.size());
+        report.put("meanUplift", raw);
+        report.put("meanUpliftVsControl", net);
+        report.put("meanControlDrift", mean(fixed.stream().map(r -> Map.<String, Object>of("d", (Integer) r.get("scoreControl") - (Integer) r.get("scoreBefore"))).toList(), "d"));
+        report.put("upliftRule", net == null
+                ? "no prompt scored under " + props.passScore() + (fixed.isEmpty() ? "" : "; forced fixes on all: mean uplift " + mean(fixed, "uplift") + ", net " + mean(fixed, "upliftVsControl") + " (Natan decides)")
+                : (net >= 1 ? "met" : "not met") + " on " + needed.size() + " prompt(s) that needed a fix: net uplift " + net + " (raw " + raw + "; ≥ 1 needed)");
+        report.put("meanUpliftAllFixed", mean(fixed, "uplift"));
+        report.put("meanUpliftVsControlAllFixed", mean(fixed, "upliftVsControl"));
+        report.put("fixesThatChangedNothing", fixed.stream().filter(r -> Boolean.TRUE.equals(r.get("fixChangedNothing"))).count());
         report.put("mustMissesBefore", ok.stream().mapToInt(r -> ((List<?>) r.get("mustMissesBefore")).size()).sum());
         report.put("mustMissesFinal", ok.stream().mapToInt(r -> ((List<?>) r.getOrDefault("mustMissesAfter", r.get("mustMissesBefore"))).size()).sum());
         report.put("toolCalls", sum(rows, "toolCalls"));
@@ -188,6 +229,10 @@ final class KillRun {
         return report;
     }
 
+    private static Double mean(List<Map<String, Object>> rows, String field) {
+        return rows.isEmpty() ? null : rows.stream().mapToInt(r -> (Integer) r.get(field)).average().orElseThrow();
+    }
+
     /** blind.html: each fixed prompt's two pictures as A and B in random order; review.html: each prompt's final picture. */
     private void pages(List<Map<String, Object>> rows) {
         StringBuilder blind = new StringBuilder(page("Holodeck kill test: blind comparison",
@@ -202,7 +247,7 @@ final class KillRun {
                 boolean swap = random.nextBoolean();
                 copy(swap ? after : before, dir.resolve("blind/" + id + "-A.jpg"));
                 copy(swap ? before : after, dir.resolve("blind/" + id + "-B.jpg"));
-                key.put(id, Map.of("A", swap ? "after" : "before", "B", swap ? "before" : "after"));
+                key.put(id, Map.of("A", swap ? "after" : "before", "B", swap ? "before" : "after", "neededFix", String.valueOf(r.get("neededFix"))));
                 blind.append("<section><h2>").append(prompt).append("</h2><figure><img src=\"blind/").append(id)
                         .append("-A.jpg\" alt=\"A\"><figcaption>A</figcaption></figure><figure><img src=\"blind/").append(id)
                         .append("-B.jpg\" alt=\"B\"><figcaption>B</figcaption></figure></section>\n");
@@ -215,7 +260,7 @@ final class KillRun {
                 review.append("<section><h2>").append(prompt).append("</h2><p>No picture: ").append(html(String.valueOf(r.get("error")))).append("</p></section>\n");
             }
         }
-        if (key.isEmpty()) blind.append("<p>No prompt needed a fix round, so there is nothing to compare.</p>\n");
+        if (key.isEmpty()) blind.append("<p>No prompt reached the fix stage, so there is nothing to compare.</p>\n");
         write("blind.html", blind.append("</body></html>\n").toString());
         write("review.html", review.append("</body></html>\n").toString());
         write("blind-key.json", mapper.writeValueAsString(key));
