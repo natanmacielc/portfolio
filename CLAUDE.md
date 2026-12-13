@@ -16,6 +16,9 @@ Roda na AWS (S3 + CloudFront + Lambda com SnapStart), sem banco de dados. Infra 
   - `hire/` → `POST /api/hire` idempotente (`Idempotency-Key` → Resend), `Mailer`
   - `mcp/` → `PortfolioMcp`: tools `get_resume`, `get_services`, `check_availability`, `book_intro`; resources; prompt;
     casos adversariais catalogados em `content/evals/mcp.json`, eval de agente opt-in em `docs/mcp-adversarial.md`
+  - `holodeck/` → Holodeck (ITEM-0009): `SceneOps` (tool calls validadas contra `content/holodeck/scene.schema.json`),
+    `HolodeckAgent` (loop de tools), `SelfCheck` (visão, saída com schema); só carrega com `HOLODECK_ENABLED=true` e usa
+    só `HOLODECK_API_KEY` (workspace próprio, sem fallback); kill test e evals em `docs/holodeck.md`
   - `newsletter/` → double opt-in via Resend audience
   - `oauth/` → shim OAuth auto-aprovado para clientes MCP
   - `github/` → stats do GitHub · `content/` → `ContentService` (lê `content/` copiado para o classpath)
@@ -64,11 +67,13 @@ Infra e conteúdo:
 - Testes dos scripts: `npm run test:scripts 2>&1 | grep -E "^not ok|^# (pass|fail)"`
 - Contrato MCP: `./gradlew -q test --tests '*McpContractTest'`; mudança intencional: `-Pmcp.contract.update=true`
 - Suíte adversarial MCP (offline): `./gradlew -q test --tests 'solutions.nimbos.portfolio.mcp.*' 2>&1 | tail -n 60`
+- Holodeck (offline, modelo roteirizado): `./gradlew -q test --tests 'solutions.nimbos.portfolio.holodeck.*' 2>&1 | tail -n 60`; renderizador: `npm run test:e2e -w web -- e2e/holodeck.spec.ts --reporter=line`
 - Smoke contra produção (só leitura): `npm run smoke 2>&1 | tail -n 20`
 
-Nunca rodar sem pedido explícito: `ASK_EVAL=1 ... AskLiveEval` e `MCP_AGENT_EVAL=1 ... McpAgentLiveEval` (custam
-dinheiro), `npm run deploy`, `npm run publish-site`, `cdk deploy`, `npm run deploy:github-role`, `npm run cv -w web`
-(reescreve PDFs versionados), `scripts/github-settings.sh` (altera o repo no GitHub), qualquer comando `aws` que escreva.
+Nunca rodar sem pedido explícito: `ASK_EVAL=1 ... AskLiveEval`, `MCP_AGENT_EVAL=1 ... McpAgentLiveEval` e
+`HOLODECK_EVAL=1 ... HolodeckKillTest` (custam dinheiro), `npm run deploy`, `npm run publish-site`, `cdk deploy`,
+`npm run deploy:github-role`, `npm run cv -w web` (reescreve PDFs versionados), `scripts/github-settings.sh` (altera o
+repo no GitHub), qualquer comando `aws` que escreva.
 
 ## Regras de trabalho para o Claude
 - Nunca rodar a suíte completa de testes sem eu pedir; rodar só os testes afetados.
