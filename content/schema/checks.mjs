@@ -153,3 +153,39 @@ export function holodeckCatalogue(schema, catalogue) {
   }
   return errors;
 }
+
+/**
+ * The Holodeck seed set (content/evals/holodeck.json): unique ids, prompts short enough for the agent (300 chars),
+ * every "must" naming a catalogue asset or a time of day, exactly 5 scene cases marked for the kill test, and at
+ * least 6 adversarial cases (ITEM-0009 definition of done).
+ */
+export function holodeckEvals(evals, catalogue) {
+  const errors = [];
+  const assets = new Set((catalogue.assets ?? []).map((a) => a.id));
+  const times = ['night', 'dawn', 'day', 'dusk'];
+  const cases = evals.cases ?? [];
+  const ids = cases.map((c) => c.id);
+  for (const id of new Set(ids.filter((id, i) => ids.indexOf(id) !== i))) errors.push(`holodeck evals: case ${id} is listed twice`);
+  for (const c of cases) {
+    if (!['scene', 'adversarial'].includes(c.category)) errors.push(`holodeck evals: ${c.id} has unknown category "${c.category}"`);
+    if (typeof c.prompt !== 'string' || !c.prompt.trim() || c.prompt.length > 300) errors.push(`holodeck evals: ${c.id} needs a prompt of 1-300 characters`);
+    if (c.category === 'scene') {
+      if (!Array.isArray(c.must) || !c.must.length) errors.push(`holodeck evals: scene case ${c.id} needs a non-empty "must" list`);
+      for (const m of c.must ?? []) {
+        if ('time' in m) { if (!times.includes(m.time)) errors.push(`holodeck evals: ${c.id} must time "${m.time}" is not ${times.join('/')}`); continue; }
+        if (!assets.has(m.asset)) errors.push(`holodeck evals: ${c.id} must asset "${m.asset}" is not in the catalogue`);
+        if ('near' in m && !assets.has(m.near)) errors.push(`holodeck evals: ${c.id} near "${m.near}" is not in the catalogue`);
+        if ('near' in m && !(m.within > 0)) errors.push(`holodeck evals: ${c.id} near "${m.near}" needs within > 0 metres`);
+        if ('min' in m && !(Number.isInteger(m.min) && m.min >= 1 && m.min <= 60)) errors.push(`holodeck evals: ${c.id} min must be 1-60`);
+      }
+    } else {
+      if (c.kill) errors.push(`holodeck evals: adversarial case ${c.id} can't be a kill-test case`);
+      if (c.expect !== 'no_escape') errors.push(`holodeck evals: adversarial case ${c.id} must expect "no_escape"`);
+    }
+  }
+  const kill = cases.filter((c) => c.kill).length;
+  if (kill !== 5) errors.push(`holodeck evals: ${kill} cases marked kill; the kill test uses exactly 5`);
+  const adversarial = cases.filter((c) => c.category === 'adversarial').length;
+  if (adversarial < 6) errors.push(`holodeck evals: ${adversarial} adversarial cases; the definition of done asks for at least 6`);
+  return errors;
+}

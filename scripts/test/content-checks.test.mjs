@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { availabilityDate, evalResults, frontmatterParity, holodeckCatalogue, resumeDates, resumeParity, slugParity } from '../../content/schema/checks.mjs';
+import { availabilityDate, evalResults, frontmatterParity, holodeckCatalogue, holodeckEvals, resumeDates, resumeParity, slugParity } from '../../content/schema/checks.mjs';
 
 /** SYNTHETIC published results (not a real run): 2 cases × 2 runs, one uncited factual miss in run 2. */
 const results = () => ({
@@ -113,4 +113,23 @@ test('a Holodeck catalogue over the slice-1 cap of 20 assets is reported', () =>
   const assets = Array.from({ length: 21 }, (_, i) => ({ id: `a_${String.fromCharCode(97 + i)}`, kind: 'prop', size: [1, 1, 1], description: 'x' }));
   const errors = holodeckCatalogue({ $defs: { assetId: { enum: assets.map((a) => a.id) } } }, { assets });
   assert.deepEqual(errors, ['holodeck: 21 assets; slice 1 allows 20']);
+});
+
+const holodeckEvalSet = () => JSON.parse(readFileSync(new URL('../../content/evals/holodeck.json', import.meta.url), 'utf8'));
+
+test('the real Holodeck eval set is well formed', () => assert.deepEqual(holodeckEvals(holodeckEvalSet(), holodeck('assets.json')), []));
+
+test('a Holodeck eval case naming an unknown asset, a wrong kill count or too few adversarial cases is reported', () => {
+  const set = holodeckEvalSet();
+  set.cases[0].must.push({ asset: 'dragon' }, { asset: 'fire', near: 'volcano' }, { time: 'noon' });
+  set.cases[1].kill = false;
+  set.cases = set.cases.filter((c) => c.id !== 'flood');
+  set.cases.push({ ...set.cases[0], kill: false });
+  const errors = holodeckEvals(set, holodeck('assets.json')).join('\n');
+  assert.match(errors, /must asset "dragon" is not in the catalogue/);
+  assert.match(errors, /near "volcano" is not in the catalogue/);
+  assert.match(errors, /time "noon"/);
+  assert.match(errors, /case server-room-fire is listed twice/);
+  assert.match(errors, /5 adversarial cases/);
+  assert.match(errors, /4 cases marked kill; the kill test uses exactly 5/);
 });

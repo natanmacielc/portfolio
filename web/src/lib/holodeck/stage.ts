@@ -189,7 +189,7 @@ export class Stage {
     const target = scene.camera.target ? scene.objects.find((o) => o.id === scene.camera.target) : undefined;
     const box = this.bounds(scene.camera.preset === 'close' ? target : undefined);
     const c = box.getCenter(new Vector3()), size = box.getSize(new Vector3());
-    const span = Math.max(size.x, size.z, size.y * 1.2, 3);
+    const span = Math.max(size.x, size.z, size.y * 1.3, 4);
     const fit = (span / 2) / Math.tan((this.camera.fov * Math.PI) / 360);
     const look = new Vector3(c.x, box.min.y + size.y * 0.35, c.z);
     switch (scene.camera.preset) {
@@ -206,7 +206,7 @@ export class Stage {
         look.y = box.min.y + size.y * 0.6;
         break;
       default:
-        this.camera.position.set(c.x, box.min.y + size.y * 0.55 + span * 0.32 + 0.6, box.max.z + fit * 0.78 + 0.3);
+        this.camera.position.set(c.x, box.min.y + size.y * 0.55 + span * 0.32 + 0.6, box.max.z + fit * 0.85 + 0.3);
     }
     this.camera.lookAt(look);
   }
