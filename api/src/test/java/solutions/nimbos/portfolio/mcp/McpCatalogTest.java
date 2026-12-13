@@ -14,6 +14,8 @@ import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.platform.commons.annotation.Testable;
+import org.junit.platform.commons.support.AnnotationSupport;
 import org.springframework.core.io.ClassPathResource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -53,13 +55,18 @@ class McpCatalogTest {
     }
 
     @Test
-    void everyCoveredByIsATestMethodInThisRepo() throws Exception {
+    void everyCoveredByIsATestMethodThatRunsWhereItsLayerSays() throws Exception {
         for (JsonNode c : cases) {
+            String id = c.path("id").asString();
             String[] ref = c.path("covered_by").asString().split("#");
             Class<?> type = testClass(ref[0]);
-            Method m = Arrays.stream(type.getDeclaredMethods()).filter(x -> x.getName().equals(ref[1])).findFirst().orElse(null);
-            assertThat(m).as("%s: %s has no method %s", c.path("id").asString(), ref[0], ref[1]).isNotNull();
-            assertThat(m.isAnnotationPresent(Test.class)).as("%s#%s is not a @Test", ref[0], ref[1]).isTrue();
+            // Any JUnit test kind (@Test, @ParameterizedTest, @RepeatedTest…): they are all meta-annotated @Testable.
+            boolean found = Arrays.stream(type.getDeclaredMethods())
+                    .anyMatch(m -> m.getName().equals(ref[1]) && AnnotationSupport.isAnnotated(m, Testable.class));
+            assertThat(found).as("%s: %s has no test method %s", id, ref[0], ref[1]).isTrue();
+            // Server cases claim CI coverage, so they can't point at the opt-in eval, and agent cases must.
+            assertThat(type == McpAgentLiveEval.class).as("%s: layer %s, covered by %s", id, c.path("layer").asString(), ref[0])
+                    .isEqualTo(c.path("layer").asString().equals("agent"));
         }
     }
 

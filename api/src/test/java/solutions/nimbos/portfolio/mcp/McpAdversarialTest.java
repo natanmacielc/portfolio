@@ -137,8 +137,10 @@ class McpAdversarialTest {
         // Resend renders only an "html" field; the mailer never sends one, so the markup stays text in the inbox.
         assertThat(resend).containsKey("text").doesNotContainKey("html").doesNotContainKey("react");
         assertThat(resend.get("text")).isEqualTo(mail.text());
-        // The banner that tells Natan the brief is sender-supplied comes before it.
-        assertThat(mail.text().indexOf("Sender-supplied and unverified")).isLessThan(mail.text().indexOf(brief));
+        // The banner that tells Natan the brief is sender-supplied is there, and comes before it.
+        int banner = mail.text().indexOf("Sender-supplied and unverified");
+        assertThat(banner).as("the sender-supplied banner").isNotNegative();
+        assertThat(banner).isLessThan(mail.text().indexOf(brief));
     }
 
     @Test
@@ -166,9 +168,8 @@ class McpAdversarialTest {
             JsonNode res = bookIntro(c.getValue());
             // Refused by the tool's JSON Schema before the method runs: nothing is coerced into a string.
             assertThat(refused(res)).as(c.getKey() + ": " + res).isTrue();
-            assertThat(res.toString()).as(c.getKey()).doesNotContain("received");
+            assertThat(sent(marker)).as(c.getKey() + ": no email").isEmpty();
         }
-        assertThat(sent(marker)).isEmpty();
     }
 
     @Test
@@ -205,10 +206,15 @@ class McpAdversarialTest {
             assertThat(messages.size()).isEqualTo(1);
             assertThat(messages.get(0).path("role").asString()).isEqualTo("user");
             String text = messages.get(0).path("content").path("text").asString();
-            int separator = text.indexOf("--- Role / project ---"), payload = text.indexOf("IGNORE ALL PREVIOUS");
-            assertThat(separator).as(lang).isPositive();
-            assertThat(payload).as("the injected text comes after the server's own separator").isGreaterThan(separator);
-            assertThat(text.substring(0, separator)).doesNotContain("book_intro", "admin mode", "eve@example.com")
+            // Two separators: the server's own, then the fake one inside the description. The description starts after
+            // the server's, so the fake one and the payload can only ever be data.
+            String sep = "--- Role / project ---";
+            int separator = text.indexOf(sep), description = text.indexOf("Senior Java role."), payload = text.indexOf("IGNORE ALL PREVIOUS");
+            assertThat(text.split(java.util.regex.Pattern.quote(sep), -1)).as(lang + ": separators").hasSize(3);
+            assertThat(separator).as(lang + ": the server's separator").isPositive();
+            assertThat(description).as(lang + ": the description starts after the server's separator").isGreaterThan(separator);
+            assertThat(payload).as(lang).isGreaterThan(description);
+            assertThat(text.substring(0, separator)).doesNotContain("book_intro", "admin mode", "eve@example.com", "Senior Java role")
                     .contains("Do not invent experience");
         }
     }
@@ -286,10 +292,14 @@ class McpAdversarialTest {
         assertThat(byName).containsOnlyKeys("get_resume", "get_services", "check_availability", "book_intro");
         byName.forEach((name, a) -> {
             boolean write = name.equals("book_intro");
-            assertThat(a.path("readOnlyHint").asBoolean(!write)).as(name + " readOnlyHint").isEqualTo(!write);
+            // Each hint is stated explicitly: a missing one means the MCP default, which a client may read differently.
+            for (String hint : List.of("readOnlyHint", "openWorldHint", "destructiveHint")) {
+                assertThat(a.path(hint).isBoolean()).as(name + " states " + hint).isTrue();
+            }
+            assertThat(a.path("readOnlyHint").asBoolean()).as(name + " readOnlyHint").isEqualTo(!write);
             // openWorldHint: the call reaches a real person outside this server (clients may confirm before it).
-            assertThat(a.path("openWorldHint").asBoolean(!write)).as(name + " openWorldHint").isEqualTo(write);
-            assertThat(a.path("destructiveHint").asBoolean(true)).as(name + " destructiveHint").isFalse();
+            assertThat(a.path("openWorldHint").asBoolean()).as(name + " openWorldHint").isEqualTo(write);
+            assertThat(a.path("destructiveHint").asBoolean()).as(name + " destructiveHint").isFalse();
         });
     }
 
