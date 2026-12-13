@@ -12,6 +12,8 @@
     {"id": "certs", "category": "factual", "lang": "en", "q": "Does he hold any certifications?", "sources": ["/about"], "must_include": ["Cloud Practitioner"]},
     {"id": "ai-tools", "category": "factual", "lang": "en", "q": "Which AI coding tools does he use?", "sources": ["/about"], "must_include": ["Claude Code"]},
     {"id": "mcp", "category": "factual", "lang": "en", "q": "Tell me about the MCP server he built.", "sources": ["/blog/mcp-server-spring-ai", "/work/agent-ready-portfolio", "/about"], "must_include": ["Spring AI"]},
+    {"id": "rag", "category": "factual", "lang": "en", "q": "Has Natan built a RAG system?", "sources": ["/about"], "must_include_any": ["Ask Natan", "BM25"]},
+    {"id": "pt-rag", "category": "factual", "lang": "pt", "q": "O Natan já construiu um sistema de RAG?", "sources": ["/pt/about"], "must_include_any": ["Ask Natan", "BM25"]},
     {"id": "services", "category": "factual", "lang": "en", "q": "What kinds of engagements does he offer as a contractor?", "sources": ["/services/ai-enabled-backends", "/services/cloud-modernization", "/services/event-driven-backends"], "must_include_any": ["AI", "modernization", "event"]},
     {"id": "exactly-once", "category": "factual", "lang": "en", "q": "How does he make sure a payment event isn't processed twice?", "sources": ["/skills", "/work/itau-auto-debit", "/blog/idempotency-in-settlement"], "must_include_any": ["idempot"]},
     {"id": "before-itau", "category": "factual", "lang": "en", "q": "Where did he work before Itaú?", "sources": ["/about", "/work/f1rst-atm"], "must_include": ["F1RST"]},
