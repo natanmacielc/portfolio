@@ -55,6 +55,21 @@ app:
     min-score: ${ASK_MIN_SCORE:1.0}
     min-relative: ${ASK_MIN_RELATIVE:0.35}
     pricing: { input: 0.10, output: 0.50, cache-read: 0.01, cache-write: 0.125 }
+  # Holodeck (ITEM-0009): an agent builds a 3D scene from a request, checks a screenshot and fixes it. OFF unless
+  # HOLODECK_ENABLED=true. Its own Anthropic workspace key (hard monthly limit there); no fallback to ANTHROPIC_API_KEY.
+  holodeck:
+    enabled: ${HOLODECK_ENABLED:false}
+    api-key: ${HOLODECK_API_KEY:}
+    model: ${HOLODECK_MODEL:claude-haiku-5-5}
+    effort: ${HOLODECK_EFFORT:low}
+    # All of a stage's tool calls come in one reply; ~15 calls fit well under this.
+    build-max-tokens: 2048
+    check-max-tokens: 512
+    # A second model call per stage happens only to correct refused calls.
+    max-rounds: 2
+    pass-score: 7
+    max-image-bytes: 100000
+    pricing: { input: 0.10, output: 0.50, cache-read: 0.01, cache-write: 0.125 }
 
 springdoc:
   api-docs.path: /openapi.json

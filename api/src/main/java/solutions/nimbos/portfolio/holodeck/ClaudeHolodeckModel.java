@@ -1,0 +1,44 @@
+package solutions.nimbos.portfolio.holodeck;
+
+import com.anthropic.client.AnthropicClient;
+import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.anthropic.models.messages.Message;
+import com.anthropic.models.messages.MessageCreateParams;
+import java.time.Duration;
+
+/**
+ * {@link HolodeckModel} on the Claude Messages API. The client is built only from {@code app.holodeck.api-key}, never
+ * from the environment ({@code ANTHROPIC_API_KEY}, {@code ANTHROPIC_BASE_URL}), so every call is billed to the
+ * Holodeck workspace and its hard limit, and a missing key fails here instead of spending Ask Natan's budget.
+ */
+final class ClaudeHolodeckModel implements HolodeckModel, AutoCloseable {
+
+    private static final Duration TIMEOUT = Duration.ofSeconds(25);
+
+    private final HolodeckProperties props;
+    private volatile AnthropicClient client;
+
+    ClaudeHolodeckModel(HolodeckProperties props) {
+        this.props = props;
+    }
+
+    private AnthropicClient client() {
+        if (!props.hasKey()) throw new IllegalStateException("HOLODECK_API_KEY is not set: the Holodeck only calls the model with its own workspace key");
+        if (client == null) {
+            synchronized (this) {
+                if (client == null) client = AnthropicOkHttpClient.builder().apiKey(props.apiKey()).timeout(TIMEOUT).maxRetries(1).build();
+            }
+        }
+        return client;
+    }
+
+    @Override
+    public Message create(MessageCreateParams params) {
+        return client().messages().create(params);
+    }
+
+    @Override
+    public void close() {
+        if (client != null) client.close();
+    }
+}
