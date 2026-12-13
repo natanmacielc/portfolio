@@ -97,6 +97,25 @@ class SceneOpsTest {
     }
 
     @Test
+    void thingsInFrontOfAWallBackOntoItWhileAChairInFrontOfADeskFacesIt() {
+        Scene s = ok(Scene.empty(), "spawn", "{\"asset\":\"wall\",\"at\":{\"x\":0,\"z\":-4}}");
+        s = ok(s, "spawn", "{\"asset\":\"server_rack\",\"relation\":{\"type\":\"in_front_of\",\"target\":\"wall-1\"}}");
+        assertThat(obj(s, "server_rack-1").rotation()).isZero();
+        s = ok(s, "spawn", "{\"asset\":\"desk\",\"at\":{\"x\":4,\"z\":0}}");
+        s = ok(s, "spawn", "{\"asset\":\"chair\",\"relation\":{\"type\":\"in_front_of\",\"target\":\"desk-1\"}}");
+        assertThat(obj(s, "chair-1").rotation()).isEqualTo(180);
+    }
+
+    @Test
+    void movingByRelationKeepsTheObjectsOwnRotation() {
+        Scene s = ok(Scene.empty(), "spawn", "{\"asset\":\"bench\",\"at\":{\"x\":0,\"z\":0}}");
+        s = ok(s, "spawn", "{\"asset\":\"person\",\"at\":{\"x\":3,\"z\":3},\"rotation\":135}");
+        s = ok(s, "transform", "{\"id\":\"person-1\",\"relation\":{\"type\":\"next_to\",\"target\":\"bench-1\"}}");
+        assertThat(obj(s, "person-1").rotation()).isEqualTo(135);
+        assertThat(obj(s, "person-1").position().z()).isZero();
+    }
+
+    @Test
     void aWindowOnAWallIsMountedOnItsFrontFaceAndTurnsWithIt() {
         Scene s = ok(Scene.empty(), "spawn", "{\"asset\":\"wall\",\"at\":{\"x\":-4,\"z\":0},\"rotation\":90}");
         s = ok(s, "spawn", "{\"asset\":\"window\",\"relation\":{\"type\":\"on\",\"target\":\"wall-1\"},\"rotation\":0}");
@@ -164,6 +183,7 @@ class SceneOpsTest {
         Scene s = ok(Scene.empty(), "spawn", "{\"asset\":\"rain\",\"at\":{\"x\":5,\"z\":5}}");
         assertThat(obj(s, "rain-1").position()).isEqualTo(new Vec(0, 0, 0));
         assertRefused(s, "spawn", "{\"asset\":\"rain\"}", "already in the scene");
+        assertRefused(s, "spawn", "{\"asset\":\"snow\"}", "rain is already in the scene; one weather at most");
         assertRefused(Scene.empty(), "spawn", "{\"asset\":\"snow\",\"count\":2}", "spawn it once");
         assertRefused(s, "transform", "{\"id\":\"rain-1\",\"at\":{\"x\":1,\"z\":1}}", "can't be moved");
         assertRefused(s, "spawn", "{\"asset\":\"cat\",\"relation\":{\"type\":\"on\",\"target\":\"rain-1\"}}", "fills the whole scene");
@@ -235,6 +255,14 @@ class SceneOpsTest {
             assertThat(OPS.toolDescription(tool)).as(tool).isNotBlank();
         }
         assertThat(OPS.toolSchema("spawn").at("/properties/asset/enum")).hasSize(20);
+    }
+
+    @Test
+    void cuttingTextNeverSplitsAnEmojiInHalf() {
+        String s = "x".repeat(156) + "\uD83D\uDE00" + "tail";
+        assertThat(SceneOps.cut(s, 157)).isEqualTo("x".repeat(156));
+        assertThat(SceneOps.cut(s, 158)).endsWith("\uD83D\uDE00");
+        assertThat(SceneOps.clip(s + "y".repeat(200))).isEqualTo("x".repeat(156) + "...");
     }
 
     @Test

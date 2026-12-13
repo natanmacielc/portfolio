@@ -115,7 +115,8 @@ public final class SceneOps {
         int count = in.path("count").asInt(1);
         if (a.weather()) {
             if (count > 1) throw new Refusal(a.id() + " covers the whole scene: spawn it once");
-            if (s.objects().stream().anyMatch(o -> o.asset().equals(a.id()))) throw new Refusal(a.id() + " is already in the scene");
+            s.objects().stream().filter(o -> asset(o.asset()).weather()).findFirst()
+                    .ifPresent(o -> { throw new Refusal(o.asset() + " is already in the scene; one weather at most"); });
         }
         int room = MAX_OBJECTS - s.objects().size();
         if (count > room) throw new Refusal("the scene holds at most %d objects and has room for %d more".formatted(MAX_OBJECTS, room));
@@ -135,12 +136,16 @@ public final class SceneOps {
 
     private Applied transform(Scene s, JsonNode in) {
         Obj o = existing(s, in.path("id").asString());
-        Placement p = placement(s, in, o.id());
+        Placement asked = placement(s, in, o.id());
+        // "Only the fields you give change": moving by relation keeps the object's own rotation (a wall mount still
+        // turns with the wall).
+        Placement p = asked.rotation() == null && asked.facing() == null
+                ? new Placement(asked.type(), asked.target(), asked.at(), null, o.rotation()) : asked;
         if (asset(o.asset()).weather() && (!"free".equals(p.type()) || p.facing() != null))
             throw new Refusal(o.asset() + " fills the whole scene and can't be moved");
         if (in.has("scale")) o = o.scaled(in.get("scale").asDouble());
         if (in.has("color")) o = o.coloured(text(in, "color"));
-        if (p.rotation() != null) o = o.turned(p.rotation());
+        if (asked.rotation() != null) o = o.turned(asked.rotation());
         String id = o.id();
         List<Obj> others = s.objects().stream().filter(x -> !x.id().equals(id)).toList();
         if (!"free".equals(p.type())) o = place(o, 0, 1, p, List.of(), others);
@@ -203,7 +208,8 @@ public final class SceneOps {
                 case "on" -> on(o, t, i, n, p.rotation());
                 case "inside" -> inside(o.turned(or(p.rotation(), t.rotation())), t);
                 case "next_to" -> beside(o.turned(or(p.rotation(), t.rotation())), t, all);
-                case "in_front_of" -> ahead(o.turned(or(p.rotation(), t.rotation() + 180)), t, 1);
+                // In front of a desk means facing it (a chair); in front of a wall means backing onto it (a rack, a shelf).
+                case "in_front_of" -> ahead(o.turned(or(p.rotation(), t.rotation() + (structure(t) ? 0 : 180))), t, 1);
                 case "behind" -> ahead(o.turned(or(p.rotation(), t.rotation())), t, -1);
                 case "at" -> o.at(p.at());
                 default -> free(o, all);
@@ -311,6 +317,8 @@ public final class SceneOps {
         return new double[] {p.x() - hx, p.x() + hx, p.y(), p.y() + height(o), p.z() - hz, p.z() + hz};
     }
 
+    private boolean structure(Obj o) { return "structure".equals(asset(o.asset()).kind()); }
+
     private double width(Obj o) { return asset(o.asset()).w() * o.scale(); }
     private double height(Obj o) { return asset(o.asset()).h() * o.scale(); }
     private double depth(Obj o) { return asset(o.asset()).d() * o.scale(); }
@@ -369,7 +377,14 @@ public final class SceneOps {
     static String clip(String s) {
         if (s == null) return "(none)";
         String one = s.replaceAll("[\\p{Cntrl}\\p{Zl}\\p{Zp}]+", " ").strip();
-        return one.length() > 160 ? one.substring(0, 157) + "..." : one;
+        return one.length() > 160 ? cut(one, 157) + "..." : one;
+    }
+
+    /** The first {@code max} UTF-16 units, without splitting a surrogate pair (a lone half is invalid Unicode to the API). */
+    static String cut(String s, int max) {
+        if (s.length() <= max) return s;
+        int end = Character.isHighSurrogate(s.charAt(max - 1)) ? max - 1 : max;
+        return s.substring(0, end);
     }
 
     /** Resolves {@code #/$defs/...} references by copying them in, so a tool schema stands alone. */

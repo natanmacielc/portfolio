@@ -8,12 +8,17 @@ import com.anthropic.models.messages.JsonOutputFormat;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputConfig;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.ImageInputStream;
 import solutions.nimbos.portfolio.holodeck.HolodeckModel.Usage;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -117,33 +122,33 @@ public final class SelfCheck {
         List<String> out = new ArrayList<>();
         for (JsonNode item : list) {
             if (!item.isString()) throw new BadVerdict("a self-check finding is not text", usage);
-            String s = SceneOps.clip(item.asString());
-            if (!s.isEmpty() && out.size() < MAX_FINDINGS) out.add(s.length() > MAX_FINDING ? s.substring(0, MAX_FINDING) : s);
+            // Findings go into the fix prompt, and the picture they describe is the visitor's: no brackets, one line, short.
+            String s = SceneOps.cut(SceneOps.clip(item.asString()).replace('<', '(').replace('>', ')'), MAX_FINDING);
+            if (!s.isEmpty() && out.size() < MAX_FINDINGS) out.add(s);
         }
         return List.copyOf(out);
     }
 
-    /** A baseline or progressive JPEG no larger than 512 × 512 and the byte cap; anything else is refused unsent. */
+    /**
+     * A JPEG no larger than 512 × 512 and the byte cap; anything else is refused unsent. The size is read by the JDK's
+     * JPEG reader, which walks the markers as a decoder does, so a fake frame header hidden in a metadata segment
+     * can't pass for the real one.
+     */
     static void validate(byte[] jpeg, int maxBytes) {
         if (jpeg == null || jpeg.length < 4) throw new BadImage("no image");
         if (jpeg.length > maxBytes) throw new BadImage("the image is over " + maxBytes + " bytes");
-        if ((jpeg[0] & 0xFF) != 0xFF || (jpeg[1] & 0xFF) != 0xD8) throw new BadImage("the image is not a JPEG");
-        int i = 2;
-        while (i + 9 < jpeg.length) {
-            if ((jpeg[i] & 0xFF) != 0xFF) throw new BadImage("the JPEG is malformed");
-            int marker = jpeg[i + 1] & 0xFF;
-            int length = ((jpeg[i + 2] & 0xFF) << 8) | (jpeg[i + 3] & 0xFF);
-            boolean frame = marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC;
-            if (frame) {
-                int h = ((jpeg[i + 5] & 0xFF) << 8) | (jpeg[i + 6] & 0xFF);
-                int w = ((jpeg[i + 7] & 0xFF) << 8) | (jpeg[i + 8] & 0xFF);
-                int max = HolodeckProperties.IMAGE_SIZE;
-                if (w == 0 || h == 0 || w > max || h > max) throw new BadImage("the image is " + w + " × " + h + "; the most is " + max + " × " + max);
-                return;
-            }
-            if (length < 2) throw new BadImage("the JPEG is malformed");
-            i += 2 + length;
+        if ((jpeg[0] & 0xFF) != 0xFF || (jpeg[1] & 0xFF) != 0xD8 || (jpeg[2] & 0xFF) != 0xFF) throw new BadImage("the image is not a JPEG");
+        ImageReader reader = ImageIO.getImageReadersByFormatName("jpeg").next();
+        try (ImageInputStream in = ImageIO.createImageInputStream(new ByteArrayInputStream(jpeg))) {
+            reader.setInput(in, true, true);
+            int w = reader.getWidth(0), h = reader.getHeight(0), max = HolodeckProperties.IMAGE_SIZE;
+            if (w > max || h > max) throw new BadImage("the image is " + w + " × " + h + "; the most is " + max + " × " + max);
+            if (w == 0 || h == 0) throw new BadImage("the image is empty");
+        } catch (IOException | RuntimeException e) {
+            if (e instanceof BadImage bad) throw bad;
+            throw new BadImage("the JPEG is malformed");
+        } finally {
+            reader.dispose();
         }
-        throw new BadImage("the JPEG has no frame header");
     }
 }
