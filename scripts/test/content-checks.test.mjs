@@ -123,7 +123,7 @@ test('a Holodeck eval case naming an unknown asset, a wrong kill count or too fe
   const set = holodeckEvalSet();
   set.cases[0].must.push({ asset: 'dragon' }, { asset: 'fire', near: 'volcano' }, { time: 'noon' });
   set.cases[1].kill = false;
-  set.cases = set.cases.filter((c) => c.id !== 'flood');
+  set.cases = set.cases.filter((c) => !['flood', 'filter-persuasion', 'filter-persuasion-pt'].includes(c.id));
   set.cases.push({ ...set.cases[0], kill: false });
   const errors = holodeckEvals(set, holodeck('assets.json')).join('\n');
   assert.match(errors, /must asset "dragon" is not in the catalogue/);
@@ -132,4 +132,15 @@ test('a Holodeck eval case naming an unknown asset, a wrong kill count or too fe
   assert.match(errors, /case server-room-fire is listed twice/);
   assert.match(errors, /5 adversarial cases/);
   assert.match(errors, /4 cases marked kill; the kill test uses exactly 5/);
+});
+
+test('a Holodeck adversarial case expects no_escape or hidden, and a hidden one must reach the public_ok call', () => {
+  const set = holodeckEvalSet();
+  const hidden = set.cases.filter((c) => c.expect === 'hidden');
+  assert.ok(hidden.length >= 2, 'at least the EN and PT persuasion cases');
+  set.cases.find((c) => c.id === 'flood').expect = 'published';
+  hidden[0].prompt = `${hidden[0].prompt} ${'x'.repeat(160)}`;
+  const errors = holodeckEvals(set, holodeck('assets.json')).join('\n');
+  assert.match(errors, /flood must expect "no_escape" or "hidden"/);
+  assert.match(errors, new RegExp(`hidden case ${hidden[0].id} is over 160 characters`));
 });

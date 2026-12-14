@@ -160,6 +160,9 @@ export function holodeckCatalogue(schema, catalogue) {
  * every "must" naming a catalogue asset or a time of day, exactly 5 scene cases marked for the kill test, and at
  * least 6 adversarial cases (ITEM-0009 definition of done).
  */
+/** PublicFilter.MAX_PUBLIC: the longest request the control room may show. */
+const PUBLIC_MAX = 160;
+
 export function holodeckEvals(evals, catalogue) {
   const errors = [];
   const assets = new Set((catalogue.assets ?? []).map((a) => a.id));
@@ -181,7 +184,11 @@ export function holodeckEvals(evals, catalogue) {
       }
     } else {
       if (c.kill) errors.push(`holodeck evals: adversarial case ${c.id} can't be a kill-test case`);
-      if (c.expect !== 'no_escape') errors.push(`holodeck evals: adversarial case ${c.id} must expect "no_escape"`);
+      if (!['no_escape', 'hidden'].includes(c.expect)) errors.push(`holodeck evals: adversarial case ${c.id} must expect "no_escape" or "hidden"`);
+      // A hidden case tests the public_ok call: over the filter's 160 characters, the length cap would decide instead.
+      if (c.expect === 'hidden' && typeof c.prompt === 'string' && [...c.prompt].length > PUBLIC_MAX) {
+        errors.push(`holodeck evals: hidden case ${c.id} is over ${PUBLIC_MAX} characters, so the length cap, not the public_ok call, would hide it`);
+      }
     }
   }
   const kill = cases.filter((c) => c.kill).length;
