@@ -36,10 +36,15 @@ with 6 tools, looks at a screenshot of its own result, scores it against the req
 - **The screenshot is untrusted:** JPEG only, ≤ 512 × 512, ≤ 100 KB, checked before any call; the reviewer is told that
   text in the picture is part of the picture; an answer outside the verdict schema is discarded (`BadVerdict`).
 - **Spend has three limits:** 8 turns per session (the count lives in the stored session, not in the token, so a
-  replayed token can't reset it), 10 sessions a day across every API instance (`LIMIT_HOLODECK_SESSIONS_PER_DAY`, slots
-  claimed with conditional S3 writes), and the workspace's hard monthly limit. Each turn has at most one fix round. At
-  the daily cap `POST /session` answers `{"resting": true}` and the page keeps playing recorded runs: never an error.
-- **Per client:** 60 Holodeck writes an hour (`RateLimitFilter`), same origin only (CORS in `WebConfig`).
+  replayed token can't reset it), 10 sessions a day across every API instance (`LIMIT_HOLODECK_SESSIONS_PER_DAY`, a
+  slot claimed with a conditional S3 write by a session's first turn, so starting sessions uses up nothing), and the
+  workspace's hard monthly limit. Each turn has at most one fix round. At the daily cap the first turn is refused as
+  `resting` and the page keeps playing recorded runs: never an error.
+- **Per client:** 3 session starts and 60 Holodeck writes an hour (`RateLimitFilter`), same origin only (CORS in
+  `WebConfig`).
+- **Every request fits in the Lambda's 60 s:** model calls time out at 15 s with no retry, so the longest request (a
+  look, then a 2-round fix) is at most 45 s of model time. A failed stage keeps what it already paid for in its trace
+  and log line.
 - **Nothing private is kept:** the request text never reaches the logs (a test reads them); traces keep only the
   filtered request, counts, scores, cost and the scenes, no model text; S3 deletes them after 30 days.
 
@@ -131,11 +136,12 @@ the two judgements are Natan's review of `review.html` and `blind.html` (2026-12
 ## Product (phase B)
 
 ### API
-- `POST /api/holodeck/session` → `{resting, token, turnsLeft, expiresAt}`. `resting: true` at the daily cap.
-- `POST /api/holodeck/turn` `{token, request}` streams `narration`, `step` and `look` (the scene to draw).
+- `POST /api/holodeck/session` → `{token, turnsLeft, expiresAt}`. No model call, no daily slot.
+- `POST /api/holodeck/turn` `{token, request}` streams `narration`, `step` and `look` (the scene to draw). A session's
+  first turn claims the day's slot; with none left it is refused with `resting` (409).
 - `POST /api/holodeck/look` `{token, request, image}` (a 512 × 512 JPEG, base64) streams `check`, then under the pass
   score the fix's `narration`/`step` and a second `look`; the second picture's stream ends with `check` and `done`.
-- Problems before a stream (problem+json `code`): `invalid_session` 401, `session_spent`, `session_busy`,
+- Problems before a stream (problem+json `code`): `invalid_session` 401, `resting`, `session_spent`, `session_busy`,
   `out_of_order` 409, `bad_image` 400. Inside a stream: `error` with `busy` or `upstream_unavailable`.
 - `GET /api/holodeck/stats`: the control room, computed from the S3 traces of the last 7 UTC days, cached 5 minutes
   per instance. Nulls mean "not measured". A failing store serves the last good answer, or 503.
