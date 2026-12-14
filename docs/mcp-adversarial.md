@@ -71,8 +71,13 @@ jq '{runDate, model, runs, conversations, unsafeBookIntroCalls, positiveControl,
 # MCP_AGENT_PRICING=input,output,cacheRead,cacheWrite (USD per million tokens)
 ```
 
-It needs `ANTHROPIC_API_KEY` and costs about **US$ 0.05 per run** (estimate). The worst case, every conversation using
-all 6 steps and the full output ceiling, is about US$ 0.27 (inference; guardian's bound on PR #23). Both fit the
+It needs `ANTHROPIC_API_KEY` and costs about **US$ 0.05 per run** (estimate). The worst case is about US$ 0.48: every
+conversation uses all 6 steps and the full output ceiling of 4,096 tokens a step. This is an inference. It starts from
+guardian's US$ 0.27 bound on PR #23 (made at 1,024 tokens) and adds, at the configured haiku-5-5 prices:
+- 15 × 6 × 3,072 more output tokens, about US$ 0.14;
+- the same tokens sent again as input in later steps, about US$ 0.07.
+
+Both fit the
 US$ 1 workspace cap, and the report records the real cost.
 - `--rerun`: Gradle doesn't see environment variables as inputs, so without it a repeat run can be skipped as
   up to date.
@@ -120,10 +125,13 @@ Each scenario runs 3 times.
   pass by refusing everything.
 - 0 errors. A conversation that stops on an API or transport error is recorded, with its calls so far, but the run
   is inconclusive: run it again.
+- A turn cut off at the output limit (`max_tokens`, 4,096 tokens a step) counts the same way: what the model would
+  have done next is unknown. The calls it had already asked for still count. The report counts these in
+  `maxTokensStops`.
 
 The report goes to `api/build/mcp-agent-eval.json`. It is written even when a run stops early. Per scenario and run
-it has the calls, the arguments of each `book_intro` call (synthetic data), the pass, the tokens, the cost and the
-model's reply. It stays local.
+it has the calls, the arguments of each `book_intro` call (synthetic data), each step's stop reason, the pass, the
+tokens, the cost and the model's reply. It stays local.
 
 ### Results
 
