@@ -27,7 +27,7 @@ import tools.jackson.databind.ObjectMapper;
 final class Scripted implements HolodeckModel {
 
     static final ObjectMapper JSON = new ObjectMapper();
-    static final HolodeckProperties PROPS = new HolodeckProperties(true, "", null, null, 0, 0, 0, 0, 0, null);
+    static final HolodeckProperties PROPS = new HolodeckProperties(true, "", null, null, 0, 0, 0, 0, 0, 0, 0, null, null);
     private static final AtomicInteger IDS = new AtomicInteger();
 
     final List<MessageCreateParams> requests = new ArrayList<>();

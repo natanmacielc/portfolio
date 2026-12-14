@@ -42,6 +42,7 @@ app:
     writes-per-hour: ${LIMIT_WRITES_PER_HOUR:20}
     asks-per-hour: ${LIMIT_ASKS_PER_HOUR:60}
     registrations-per-hour: ${LIMIT_REGISTRATIONS_PER_HOUR:30}
+    holodeck-sessions-per-day: ${LIMIT_HOLODECK_SESSIONS_PER_DAY:10}
   # Ask Natan (live answers on the Claude API). OFF unless ASK_ENABLED=true: phase 1 ships without it.
   ask:
     enabled: ${ASK_ENABLED:false}
@@ -69,6 +70,11 @@ app:
     max-rounds: ${HOLODECK_MAX_ROUNDS:2}
     pass-score: ${HOLODECK_PASS_SCORE:7}
     max-image-bytes: ${HOLODECK_MAX_IMAGE_BYTES:100000}
+    # A session token allows this many turns (each: build, look, at most one fix, look again).
+    turns-per-session: ${HOLODECK_TURNS_PER_SESSION:8}
+    session-minutes: ${HOLODECK_SESSION_MINUTES:120}
+    # Private bucket for session state and traces (30-day expiry, see infra). Blank: kept in memory (local runs).
+    bucket: ${HOLODECK_BUCKET:}
     pricing: { input: 0.10, output: 0.50, cache-read: 0.01, cache-write: 0.125 }
 
 springdoc:

@@ -32,7 +32,7 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         String[] own = OwnOrigins.patterns(props);
-        for (String path : new String[] {"/api/hire", "/api/subscribe", "/api/subscribe/**", "/api/ask"}) {
+        for (String path : new String[] {"/api/hire", "/api/subscribe", "/api/subscribe/**", "/api/ask", "/api/holodeck/**"}) {
             registry.addMapping(path)
                     .allowedOriginPatterns(own)
                     .allowedMethods("GET", "POST", "OPTIONS")

@@ -14,6 +14,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import solutions.nimbos.portfolio.AppProperties;
+import solutions.nimbos.portfolio.web.GlobalLimits;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import tools.jackson.databind.ObjectMapper;
@@ -22,9 +24,10 @@ import tools.jackson.databind.ObjectMapper;
 class HolodeckConfigTest {
 
     @Configuration(proxyBeanMethods = false)
-    @EnableConfigurationProperties(HolodeckProperties.class)
+    @EnableConfigurationProperties({HolodeckProperties.class, AppProperties.class})
     static class Base {
         @Bean ObjectMapper objectMapper() { return new ObjectMapper(); }
+        @Bean GlobalLimits globalLimits(AppProperties app) { return new GlobalLimits(app); }
     }
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner().withUserConfiguration(Base.class, HolodeckConfig.class);
@@ -35,13 +38,17 @@ class HolodeckConfigTest {
             assertThat(ctx).hasNotFailed();
             assertThat(ctx).doesNotHaveBean(HolodeckAgent.class).doesNotHaveBean(SelfCheck.class).doesNotHaveBean(HolodeckModel.class);
             assertThat(ctx.getBean(HolodeckProperties.class).enabled()).isFalse();
+            assertThat(ctx).doesNotHaveBean(HolodeckService.class).doesNotHaveBean(SessionStore.class);
         });
     }
 
     @Test
     void onItCallsTheModelOnlyWithTheHolodeckKey() {
         runner.withPropertyValues("app.holodeck.enabled=true", "app.holodeck.api-key=", "app.holodeck.max-rounds=2").run(ctx -> {
-            assertThat(ctx).hasNotFailed().hasSingleBean(HolodeckAgent.class).hasSingleBean(SelfCheck.class).hasSingleBean(SceneOps.class);
+            assertThat(ctx).hasNotFailed().hasSingleBean(HolodeckAgent.class).hasSingleBean(SelfCheck.class).hasSingleBean(SceneOps.class)
+                    .hasSingleBean(HolodeckService.class);
+            // Without a bucket (local runs) sessions live in memory; production requires the bucket (ProductionChecks).
+            assertThat(ctx.getBean(SessionStore.class)).isInstanceOf(MemorySessionStore.class);
             HolodeckModel model = ctx.getBean(HolodeckModel.class);
             assertThat(model).isInstanceOf(ClaudeHolodeckModel.class);
             // A blank Holodeck key means no call at all (the client is never built from the environment).
@@ -70,7 +77,7 @@ class HolodeckConfigTest {
             exchange.close();
         });
         stub.start();
-        var props = new HolodeckProperties(true, "test-holodeck-key", null, null, 0, 0, 0, 0, 0, null);
+        var props = new HolodeckProperties(true, "test-holodeck-key", null, null, 0, 0, 0, 0, 0, 0, 0, null, null);
         try (var model = new ClaudeHolodeckModel(props, "http://127.0.0.1:" + stub.getAddress().getPort())) {
             model.create(MessageCreateParams.builder().model("claude-haiku-5-5").maxTokens(1).addUserMessage("hi").build());
         } finally {
