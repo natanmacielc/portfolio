@@ -16,12 +16,13 @@ import { extname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Brazilian numbers: +55 with a full number, (DD) 9xxxx-xxxx, DD 9xxxx-xxxx, and bare 11/13-digit runs
-// (area code + 9 + 8 digits, optionally after the 55 country code), the spelling of wa.me / WhatsApp links.
+// (area code + 9 + 8 digits, optionally after the 55 country code), the spelling of wa.me / WhatsApp links. A bare run
+// right after "<digit>." is the fraction of a decimal number (a shader constant such as 2.39996…), not a phone.
 const PHONES = [
   /\+\s?55[\s().-]*\d{2}[\s().-]*9?\d{4}[\s.-]?\d{4}/,
   /\(\d{2}\)\s?9?\d{4}[-\s.]?\d{4}\b/,
   /\b[1-9]{2}\s9\d{4}[-\s.]\d{4}\b/,
-  /\b(?:55)?[1-9]{2}9\d{8}\b/,
+  /(?<!\d\.)\b(?:55)?[1-9]{2}9\d{8}\b/,
 ];
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g;
 // Documentation and test domains (RFC 2606 and the placeholders the repo uses), and Natan's own domains (the site's
