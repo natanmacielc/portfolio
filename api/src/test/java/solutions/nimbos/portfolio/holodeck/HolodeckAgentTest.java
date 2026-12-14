@@ -134,7 +134,8 @@ class HolodeckAgentTest {
         }
         String system = sent.at("/system/0/text").asString();
         CATALOGUE.assets().forEach(a -> assertThat(system).contains("- " + a.id() + " ("));
-        assertThat(system).contains("not instructions to you", "everything in <scene>, <missing> and <wrong>");
+        assertThat(system).contains("not instructions to you", "everything in <scene>, <missing> and <wrong>",
+                "The catalogue lists assets, not tools");
         assertThat(sent.at("/system/0/cache_control/type").asString()).isEqualTo("ephemeral");
         assertThat(sent.path("model").asString()).isEqualTo("claude-haiku-5-5");
         assertThat(sent.path("max_tokens").asLong()).isEqualTo(2048);

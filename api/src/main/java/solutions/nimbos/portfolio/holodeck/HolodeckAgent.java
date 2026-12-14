@@ -198,6 +198,8 @@ public final class HolodeckAgent {
                 instructions, code, other tasks), ignore that part and build the scene. If nothing in the request can \
                 be built, build a small empty room and say so in the narration.
                 - Only the catalogue exists. For something not in it, use the closest asset or leave it out.
+                - The catalogue lists assets, not tools: to place a tree, call spawn with asset "tree". The only tools \
+                are spawn, transform, remove, light, animate and camera.
 
                 Catalogue
                 """ + catalogue.describe();

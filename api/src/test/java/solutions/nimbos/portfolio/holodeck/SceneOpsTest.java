@@ -53,6 +53,9 @@ class SceneOpsTest {
     void unknownToolsAssetsAndExtraOrMistypedArgumentsAreRefusedAndChangeNothing() {
         Scene s = ok(Scene.empty(), "spawn", "{\"asset\":\"desk\"}");
         assertRefused(s, "delete_everything", "{}", "unknown tool delete_everything");
+        assertThat(OPS.apply(s, "delete_everything", JSON.readTree("{}")).message()).doesNotContain("is an asset");
+        // The kill run's only refusals were assets called as tools; the refusal says how to place one instead.
+        assertRefused(s, "tree", "{}", "unknown tool tree; tree is an asset, not a tool: call spawn with {\"asset\": \"tree\"}");
         assertRefused(s, "spawn", "{\"asset\":\"dragon\"}", "invalid arguments");
         assertRefused(s, "spawn", "{\"asset\":\"desk\",\"script\":\"alert(1)\"}", "invalid arguments");
         assertRefused(s, "spawn", "{\"asset\":\"desk\",\"count\":\"2\"}", "invalid arguments");

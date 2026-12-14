@@ -78,7 +78,12 @@ public final class SceneOps {
     /** Applies {@code tool} with {@code input} to {@code scene}. Never throws for bad input: it refuses instead. */
     public Applied apply(Scene scene, String tool, JsonNode input) {
         Schema validator = toolValidators.get(tool);
-        if (validator == null) return refused(scene, "unknown tool " + clip(tool) + "; the tools are " + String.join(", ", TOOLS));
+        if (validator == null) {
+            // The kill run's only refusals: the model called assets as tools ("tree", "fire") and recovered a round later.
+            String hint = catalogue.asset(tool).isPresent()
+                    ? "; " + tool + " is an asset, not a tool: call spawn with {\"asset\": \"" + tool + "\"}" : "";
+            return refused(scene, "unknown tool " + clip(tool) + hint + "; the tools are " + String.join(", ", TOOLS));
+        }
         JsonNode args = input == null ? mapper.nullNode() : input;
         List<Error> errors = validator.validate(args);
         if (!errors.isEmpty()) return refused(scene, "invalid arguments: " + summary(errors));
