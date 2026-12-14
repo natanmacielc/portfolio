@@ -189,3 +189,48 @@ export function holodeckEvals(evals, catalogue) {
   if (adversarial < 6) errors.push(`holodeck evals: ${adversarial} adversarial cases; the definition of done asks for at least 6`);
   return errors;
 }
+
+/**
+ * The recorded Holodeck replays (content/holodeck/replays.json, written by scripts/holodeck-replay.mjs from a real
+ * kill-test run): unique ids, scenes that pass the scene schema, integer scores 0-10, a fix only where the first
+ * score was under the pass score (the product never fixes a passing scene), and the pictures the page shows as
+ * posters present in web/public/holodeck/kill/. `validScene` is the compiled scene schema; `imageExists(name)`
+ * answers for a file name such as "park-dawn-before.jpg".
+ */
+export function holodeckReplays(data, validScene, imageExists) {
+  const errors = [];
+  const pass = data?.source?.passScore;
+  if (data?.source?.kind !== 'kill-test' || !data.source.run) errors.push('holodeck replays: source must name the kill-test run they come from');
+  if (!Number.isInteger(pass) || pass < 1 || pass > 10) errors.push('holodeck replays: source.passScore must be 1-10');
+  const list = Array.isArray(data?.replays) ? data.replays : [];
+  if (!list.length) errors.push('holodeck replays: no replays');
+  const ids = list.map((r) => r.id);
+  for (const id of new Set(ids.filter((id, i) => ids.indexOf(id) !== i))) errors.push(`holodeck replays: ${id} is listed twice`);
+  const score = (n) => Number.isInteger(n) && n >= 0 && n <= 10;
+  const texts = (l) => Array.isArray(l) && l.every((s) => typeof s === 'string' && s.length <= 300);
+  const check = (id, c, stage) => {
+    if (!c || !score(c.score)) errors.push(`holodeck replays: ${id} ${stage} score must be an integer 0-10`);
+    if (!texts(c?.missing) || !texts(c?.wrong) || c.missing.length > 3 || c.wrong.length > 3) errors.push(`holodeck replays: ${id} ${stage} findings must be at most 3 short texts each`);
+  };
+  const scene = (id, s, stage) => {
+    if (!validScene(s)) errors.push(`holodeck replays: ${id} ${stage} scene fails scene.schema.json`);
+    if (!imageExists(`${id}-${stage}.jpg`)) errors.push(`holodeck replays: ${id}-${stage}.jpg is missing from web/public/holodeck/kill/`);
+  };
+  for (const r of list) {
+    const id = r.id;
+    if (!/^[a-z0-9-]{1,40}$/.test(id ?? '')) { errors.push(`holodeck replays: id "${id}" must be lowercase letters, digits or -`); continue; }
+    if (typeof r.prompt !== 'string' || !r.prompt.trim() || r.prompt.length > 300) errors.push(`holodeck replays: ${id} needs a prompt of 1-300 characters`);
+    if (!texts(r.narration) || r.narration.length > 3) errors.push(`holodeck replays: ${id} narration must be at most 3 short texts`);
+    scene(id, r.before, 'before');
+    check(id, r.check, 'first');
+    if (r.fix == null) {
+      if (score(r.check?.score) && r.check.score < pass) errors.push(`holodeck replays: ${id} scored ${r.check.score} < ${pass} but has no fix`);
+      continue;
+    }
+    if (score(r.check?.score) && r.check.score >= pass) errors.push(`holodeck replays: ${id} scored ${r.check.score} ≥ ${pass}, so the product would not fix it`);
+    if (!texts(r.fix.narration) || r.fix.narration.length > 3) errors.push(`holodeck replays: ${id} fix narration must be at most 3 short texts`);
+    scene(id, r.fix.after, 'after');
+    check(id, r.fix.check, 'second');
+  }
+  return errors;
+}

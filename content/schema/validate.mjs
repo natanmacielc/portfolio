@@ -2,7 +2,7 @@
 // profile file, case study and post, and dates. The checks themselves live in checks.mjs (tested in scripts/test).
 import Ajv2020 from 'ajv/dist/2020.js';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { availabilityDate, evalResults, frontmatterParity, holodeckCatalogue, holodeckEvals, resumeDates, resumeParity, slugParity } from './checks.mjs';
+import { availabilityDate, evalResults, frontmatterParity, holodeckCatalogue, holodeckEvals, holodeckReplays, resumeDates, resumeParity, slugParity } from './checks.mjs';
 
 const url = (p) => new URL(p, import.meta.url);
 const read = (p) => JSON.parse(readFileSync(url(p), 'utf8'));
@@ -50,6 +50,11 @@ const sceneSchema = read('../holodeck/scene.schema.json');
 try { ajv.compile(sceneSchema); console.log('✓ holodeck scene schema compiles'); } catch (e) { failed = true; console.error(`✗ holodeck scene schema: ${e.message}`); }
 report('holodeck catalogue matches the scene schema', holodeckCatalogue(sceneSchema, read('../holodeck/assets.json')));
 report('holodeck eval set', holodeckEvals(read('../evals/holodeck.json'), read('../holodeck/assets.json')));
+if (existsSync(url('../holodeck/replays.json'))) {
+  const validScene = ajv.compile(sceneSchema);
+  const imageExists = (name) => existsSync(url(`../../web/public/holodeck/kill/${name}`));
+  report('holodeck replays', holodeckReplays(read('../holodeck/replays.json'), validScene, imageExists));
+}
 // Published live-eval results (optional until the first run is published): schema, then the numbers add up.
 if (existsSync(url('../evals/results/ask-latest.json'))) {
   const results = read('../evals/results/ask-latest.json');
