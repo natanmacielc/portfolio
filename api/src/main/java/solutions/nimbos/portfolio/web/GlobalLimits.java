@@ -22,6 +22,7 @@ public class GlobalLimits {
     public static final String WRITE = "write";
     public static final String ASK = "ask";
     public static final String REGISTER = "register";
+    public static final String HOLODECK = "holodeck";
 
     private record Ceiling(Policy policy, Bucket bucket) {}
     private final Map<String, Ceiling> ceilings;
@@ -31,11 +32,17 @@ public class GlobalLimits {
         this.ceilings = Map.of(
                 WRITE, ceiling(new Policy("write-global", l.writesPerHour(), Duration.ofHours(1))),
                 ASK, ceiling(new Policy("ask-global", l.asksPerHour(), Duration.ofHours(1))),
-                REGISTER, ceiling(new Policy("register-global", l.registrationsPerHour(), Duration.ofHours(1))));
+                REGISTER, ceiling(new Policy("register-global", l.registrationsPerHour(), Duration.ofHours(1))),
+                HOLODECK, ceiling(new Policy("holodeck-global", l.holodeckSessionsPerDay(), Duration.ofDays(1))));
     }
 
     private static Ceiling ceiling(Policy p) {
         return new Ceiling(p, Bucket.builder().addLimit(limit -> limit.capacity(p.quota()).refillGreedy(p.quota(), p.window())).build());
+    }
+
+    /** Takes one unit of the shared ceiling if there is one left; for callers that degrade instead of refusing. */
+    public boolean tryAcquire(String name) {
+        return ceilings.get(name).bucket().tryConsume(1);
     }
 
     /** Takes one unit of the shared ceiling, or throws a 429 problem (with Retry-After) when it is used up. */

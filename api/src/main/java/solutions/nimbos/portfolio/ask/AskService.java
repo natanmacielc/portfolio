@@ -11,6 +11,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import solutions.nimbos.portfolio.PersonalData;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import solutions.nimbos.portfolio.Keys;
@@ -47,13 +48,7 @@ public class AskService {
     /** Control and invisible format characters (zero-width, bidi overrides) except newline and tab. */
     private static final Pattern INVISIBLE = Pattern.compile("[\\p{Cc}\\p{Cf}&&[^\\n\\t]]");
     /** Same shapes as scripts/pii-guard.mjs: the site publishes no e-mail or phone, so one in an answer is a leak. */
-    static final List<Pattern> PII = List.of(
-            Pattern.compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}"),
-            Pattern.compile("\\+\\s?55[\\s().-]*\\d{2}[\\s().-]*9?\\d{4}[\\s.-]?\\d{4}"),
-            Pattern.compile("\\(\\d{2}\\)\\s?9?\\d{4}[-\\s.]?\\d{4}\\b"),
-            Pattern.compile("\\b[1-9]{2}\\s9\\d{4}[-\\s.]\\d{4}\\b"),
-            Pattern.compile("\\b(?:55)?[1-9]{2}9\\d{8}\\b"),
-            Pattern.compile("\\+\\d{1,3}[\\s.-]?\\(?\\d{1,4}\\)?[\\s.-]?\\d{3,5}[\\s.-]?\\d{3,5}"));
+    static final List<Pattern> PII = PersonalData.PATTERNS;
 
     private final Corpus corpus;
     private final AnswerModel model;

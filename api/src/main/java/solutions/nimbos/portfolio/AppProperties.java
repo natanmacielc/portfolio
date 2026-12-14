@@ -20,7 +20,7 @@ public record AppProperties(String siteUrl, String secret, String secretPrevious
 
     public AppProperties {
         if (oauth == null) oauth = new Oauth(null);
-        if (limits == null) limits = new Limits(0, 0, 0);
+        if (limits == null) limits = new Limits(0, 0, 0, 0);
     }
 
     public record Resend(String apiKey, String from, String audienceId) {
@@ -43,12 +43,15 @@ public record AppProperties(String siteUrl, String secret, String secretPrevious
      * @param writesPerHour        emails sent (hire briefs, book_intro, newsletter confirmations)
      * @param asksPerHour          Ask Natan answers
      * @param registrationsPerHour OAuth dynamic client registrations
+     * @param holodeckSessionsPerDay Holodeck sessions started (each allows a few paid turns); the Holodeck also keeps
+     *                               one global count across instances, see holodeck.SessionStore
      */
-    public record Limits(int writesPerHour, int asksPerHour, int registrationsPerHour) {
+    public record Limits(int writesPerHour, int asksPerHour, int registrationsPerHour, int holodeckSessionsPerDay) {
         public Limits {
             if (writesPerHour <= 0) writesPerHour = 20;
             if (asksPerHour <= 0) asksPerHour = 60;
             if (registrationsPerHour <= 0) registrationsPerHour = 30;
+            if (holodeckSessionsPerDay <= 0) holodeckSessionsPerDay = 10;
         }
     }
 }
