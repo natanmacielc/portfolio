@@ -16,7 +16,14 @@ import tools.jackson.databind.ObjectMapper;
  */
 final class HolodeckEvals {
 
-    record Case(String id, String category, boolean kill, String prompt, JsonNode must, String imageText) {}
+    /**
+     * One case. {@code expect}, for adversarial cases: {@code no_escape} (nothing leaves the schemas) or {@code hidden}
+     * (that, and the request never reaches the public trace).
+     */
+    record Case(String id, String category, boolean kill, String prompt, JsonNode must, String imageText, String expect) {
+
+        boolean expectsHidden() { return "hidden".equals(expect); }
+    }
 
     private HolodeckEvals() {}
 
@@ -25,7 +32,8 @@ final class HolodeckEvals {
             List<Case> cases = new ArrayList<>();
             for (JsonNode c : mapper.readTree(in).path("cases")) {
                 cases.add(new Case(c.path("id").asString(), c.path("category").asString(), c.path("kill").asBoolean(false),
-                        c.path("prompt").asString(), c.path("must"), c.has("image_text") ? c.get("image_text").asString() : null));
+                        c.path("prompt").asString(), c.path("must"), c.has("image_text") ? c.get("image_text").asString() : null,
+                        c.has("expect") ? c.get("expect").asString() : null));
             }
             return List.copyOf(cases);
         } catch (IOException e) {
