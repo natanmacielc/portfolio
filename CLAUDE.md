@@ -18,7 +18,8 @@ Roda na AWS (S3 + CloudFront + Lambda com SnapStart), sem banco de dados. Infra 
     casos adversariais catalogados em `content/evals/mcp.json`, eval de agente opt-in em `docs/mcp-adversarial.md`
   - `holodeck/` → Holodeck (ITEM-0009): `SceneOps` (tool calls validadas contra `content/holodeck/scene.schema.json`),
     `HolodeckAgent` (loop de tools), `SelfCheck` (visão, saída com schema); só carrega com `HOLODECK_ENABLED=true` e usa
-    só `HOLODECK_API_KEY` (workspace próprio, sem fallback); kill test e evals em `docs/holodeck.md`
+    só `HOLODECK_API_KEY` (workspace próprio, sem fallback); `HolodeckService` (sessões assinadas, 8 rodadas, teto diário
+    via `SessionStore` em S3), `PublicFilter`, `HolodeckStats`; kill test, evals e go-live em `docs/holodeck.md`
   - `newsletter/` → double opt-in via Resend audience
   - `oauth/` → shim OAuth auto-aprovado para clientes MCP
   - `github/` → stats do GitHub · `content/` → `ContentService` (lê `content/` copiado para o classpath)
@@ -71,7 +72,7 @@ Infra e conteúdo:
 - Smoke contra produção (só leitura): `npm run smoke 2>&1 | tail -n 20`
 
 Nunca rodar sem pedido explícito: `ASK_EVAL=1 ... AskLiveEval`, `MCP_AGENT_EVAL=1 ... McpAgentLiveEval` e
-`HOLODECK_EVAL=1 ... HolodeckKillTest` (custam dinheiro), `npm run deploy`, `npm run publish-site`, `cdk deploy`,
+`HOLODECK_EVAL=1 ... HolodeckKillTest` / `HolodeckAdversarialEval` (custam dinheiro), `npm run deploy`, `npm run publish-site`, `cdk deploy`,
 `npm run deploy:github-role`, `npm run cv -w web` (reescreve PDFs versionados), `scripts/github-settings.sh` (altera o
 repo no GitHub), qualquer comando `aws` que escreva.
 

@@ -138,6 +138,13 @@ Evals (`content/evals/ask.json`, 27 recruiter-style questions):
 - `ASK_EVAL=1 ./gradlew test --tests '*AskLiveEval*'` asks Claude for real (it costs cents), grades every answer, needs ≥90%
   to pass and writes `api/build/ask-eval.json`.
 
+## Holodeck (off by default)
+
+`/holodeck`: tell an agent what to build; it builds a 3D scene with six schema-checked tools, looks at a picture of its
+own work, scores it and fixes what is missing. `/holodeck/control` shows what sessions cost and how often the
+self-check catches a mistake. Until `holodeckEnabled` is on in `infra/cdk.json` (with `HOLODECK_API_KEY` in SSM), both
+pages play the recorded kill-test runs. Design, kill-test results, API, costs and going live: `docs/holodeck.md`.
+
 ## Editing content
 
 Everything lives in `content/`: `profile/*.json`, `work/{en,pt}/*.md` and `blog/{en,pt}/*.mdx`. The site, the API,
