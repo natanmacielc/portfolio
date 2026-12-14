@@ -3,15 +3,18 @@
    * The Holodeck stage (ITEM-0009). It opens on a recorded run (content/holodeck/replays.json, from a real kill-test
    * run): the kill test's picture of the final scene is the first paint, then three.js loads and the build replays
    * object by object with its self-check cards. Under reduced motion nothing autoplays and the cards show at once.
-   * `live` (PUBLIC_HOLODECK_ENABLED) adds the request box: session → /turn → picture → /look, streamed. A #s= link
-   * shows a shared scene after a schema check, with no API call.
+   * `live` (PUBLIC_HOLODECK_ENABLED) adds the request box: session → /turn → picture → /look, streamed. A #r= link
+   * opens a recorded run; a #s= link shows a scene the API signed, once its signature and the scene schema check out
+   * (lib/holodeck/share.ts), with no API call.
    */
   import { onMount } from 'svelte';
   import data from '@content/holodeck/replays.json';
   import { ui, type UiKey } from '../../i18n/ui';
   import { finalScene, grow, poster, timeline, type Beat, type Card, type ReplayFile } from '../../lib/holodeck/replay';
   import { applyStep, look, Refused, startSession, turn, type LiveEvent } from '../../lib/holodeck/live';
-  import { shareHash } from '../../lib/holodeck/share';
+  import {
+    SHARE_KEY_URL, importShareKey, isShareHash, replayHash, replayIdFromHash, sceneFromHash, signedHash,
+  } from '../../lib/holodeck/share';
   import { emptyScene, type Scene } from '../../lib/holodeck/scene';
 
   let { lang, live = false, turnsPerSession = 8 }: { lang: 'en' | 'pt'; live?: boolean; turnsPerSession?: number } = $props();
@@ -36,6 +39,8 @@
   let scene = $state.raw<Scene>(finalScene(file.replays[0]));
   let playing = $state(false);
   let badLink = $state(false);
+  let sharedHash = $state(''); // the verified #s= link on screen
+  let liveShare = $state<string | null>(null); // the signed link to the last live turn's scene; null without a key
   let drawn = $state(false); // the canvas has a frame, so the poster can go
   let noGl = $state(false);
   let notice = $state('');
@@ -58,6 +63,7 @@
   let run = 0;
 
   const replay = $derived(file.replays[current]);
+  const shareable = $derived(mode === 'replay' ? replayHash(replay.id) : mode === 'shared' ? (badLink ? null : sharedHash) : liveShare);
   const time = $derived(T(`holodeck.time.${scene.light.time}` as UiKey));
 
   /** Every card of a replay at once: what reduced motion shows instead of playing it. */
@@ -118,36 +124,79 @@
     if (width > 0 && height > 0) { stage.resize(width, height); if (scene) stage.set(scene); }
   }
 
-  async function pick(i: number) {
+  async function pick(i: number, keepHash = false) {
     if (busy && !resting) return; // a live turn owns the stage until it ends
     current = i;
     mode = 'replay';
     notice = resting ? L['holodeck.resting'] : '';
-    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    if (location.hash && !keepHash) history.replaceState(null, '', location.pathname + location.search);
     if (await boot()) play(timeline(file.replays[i], PASS));
     else { stop(); cards = allCards(i); }
   }
 
-  async function openShared(hash: string) {
-    const [{ sceneValidator }, { sceneFromHash }, schema] = await Promise.all([
-      import('../../lib/holodeck/validate'),
-      import('../../lib/holodeck/share'),
-      import('@content/holodeck/scene.schema.json'),
-    ]);
+  /** A #r= link: that recorded run, played unless motion is reduced; an unknown id falls back to the first run. */
+  async function openReplay(hash: string) {
+    const id = replayIdFromHash(hash);
+    const i = file.replays.findIndex((r) => r.id === id);
+    if (i < 0) {
+      history.replaceState(null, '', location.pathname + location.search);
+      if (!reduced) await pick(0);
+      notice = L['holodeck.unknownRun'];
+      return;
+    }
+    if (!reduced) return pick(i, true);
     stop();
+    mode = 'replay';
+    current = i;
+    cards = allCards(i);
+    show(finalScene(file.replays[i]));
+  }
+
+  let shareKey: Promise<CryptoKey> | null = null;
+  /** The public key, fetched once and only when a #s= link is opened. */
+  const loadShareKey = () => (shareKey ??= fetch(SHARE_KEY_URL)
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`share key: HTTP ${r.status}`))))
+    .then((json) => importShareKey(json))
+    .catch((e: unknown) => { shareKey = null; throw e; }));
+
+  async function openShared(hash: string) {
+    stop();
+    const id = run;
     mode = 'shared';
     cards = [];
-    const s = sceneFromHash(hash, sceneValidator(schema.default as Record<string, unknown>));
-    badLink = !s;
-    if (!s) { notice = L['holodeck.badLink']; scene = emptyScene(); stage?.set(scene); return; }
+    const refuse = (text: string) => {
+      badLink = true;
+      notice = text;
+      scene = emptyScene();
+      stage?.set(scene);
+    };
+    let key: CryptoKey;
+    try {
+      key = await loadShareKey();
+    } catch {
+      if (id === run) refuse(L['holodeck.unverifiable']);
+      return;
+    }
+    const [{ sceneValidator }, schema] = await Promise.all([
+      import('../../lib/holodeck/validate'),
+      import('@content/holodeck/scene.schema.json'),
+    ]);
+    const s = await sceneFromHash(hash, key, sceneValidator(schema.default as Record<string, unknown>));
+    if (id !== run) return; // the visitor picked something else meanwhile
+    if (!s) return refuse(L['holodeck.badLink']);
+    badLink = false;
+    sharedHash = hash;
     notice = L['holodeck.shared'];
     if (!(await boot())) { scene = s; return; }
     if (reduced) show(s);
     else play(grow(s));
   }
 
+  const openHash = (hash: string) => (hash.startsWith('#r=') ? openReplay(hash) : openShared(hash));
+
   async function share() {
-    const hash = shareHash(mode === 'replay' ? finalScene(replay) : scene);
+    const hash = shareable;
+    if (!hash) return;
     history.replaceState(null, '', hash);
     try {
       await navigator.clipboard.writeText(location.href);
@@ -190,6 +239,7 @@
       } else if (ev.event === 'done') {
         const d = ev.data;
         show((sessionScene = d.scene));
+        liveShare = signedHash(d.share);
         // After a fix, only the second look's score describes the scene on screen.
         const final = d.fixed ? d.checkScoreAfter : d.checkScore;
         if (final == null) cards = [...cards, { kind: 'meta', text: L['holodeck.noScore'] }];
@@ -217,6 +267,7 @@
     notice = '';
     stop();
     mode = 'live';
+    liveShare = null;
     try {
       if (!(await boot())) { notice = L['holodeck.noWebgl']; return; }
       if (!token) {
@@ -245,7 +296,7 @@
 
   onMount(() => {
     reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const onHash = () => { if (!busy && location.hash.startsWith('#s=')) openShared(location.hash); };
+    const onHash = () => { if (!busy && isShareHash(location.hash)) void openHash(location.hash); };
     window.addEventListener('hashchange', onHash);
     const ro = new ResizeObserver(fit);
     if (canvas) ro.observe(canvas);
@@ -253,7 +304,7 @@
     const io = new IntersectionObserver(([e]) => { if (stage) (e.isIntersecting ? stage.start() : stage.stop()); });
     if (canvas) io.observe(canvas);
     const begin = async () => {
-      if (location.hash.startsWith('#s=')) return openShared(location.hash);
+      if (isShareHash(location.hash)) return openHash(location.hash);
       if (reduced) return; // the poster and every card stay; Play starts it
       if (await boot()) play(timeline(file.replays[0], PASS));
     };
@@ -291,7 +342,7 @@
           {playing ? L['holodeck.pause'] : drawn ? L['holodeck.replay'] : L['holodeck.play']}
         </button>
       {/if}
-      <button class="btn btn-secondary" type="button" onclick={share} disabled={busy || (badLink && mode === 'shared')}>
+      <button class="btn btn-secondary" type="button" onclick={share} disabled={busy || !shareable}>
         {copied ? L['holodeck.copied'] : L['holodeck.share']}
       </button>
     </div>

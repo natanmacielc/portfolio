@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
+import { generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -57,7 +58,18 @@ import replays from '../../content/holodeck/replays.json' with { type: 'json' };
 const live = process.env.PUBLIC_HOLODECK_ENABLED === 'true';
 const first = replays.replays[0];
 const firstFinal = first.fix?.after ?? first.before;
-const hashOf = (scene: unknown) => '#s=' + Buffer.from(JSON.stringify(scene), 'utf8').toString('base64url');
+// A throwaway share-signing pair for this run, standing in for HOLODECK_SHARE_KEY: the page fetches the public half
+// from /holodeck/share-key.json, routed here; links are signed the way api/.../ShareLinks.java signs them.
+const SHARE = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+const SHARE_KEY = { alg: 'ES256', spki: SHARE.publicKey.export({ type: 'spki', format: 'der' }).toString('base64') };
+const signedJson = (json: string) => {
+  const bytes = Buffer.from(json, 'utf8');
+  return `s=${bytes.toString('base64url')}.${sign('sha256', bytes, { key: SHARE.privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`;
+};
+/** What the API sends as `share`: "s=<scene>.<signature>". */
+const signed = (scene: unknown) => signedJson(JSON.stringify(scene));
+const hashOf = (scene: unknown) => '#' + signed(scene);
+const withShareKey = (p: import('@playwright/test').Page) => p.route('**/holodeck/share-key.json', (r) => r.fulfill({ json: SHARE_KEY }));
 const revealed = '.holo__card:not(.is-pending)';
 
 page.describe('Holodeck page', () => {
@@ -105,9 +117,10 @@ page.describe('Holodeck page', () => {
     await pageExpect(p.locator(`${revealed}.holo__card--done`)).toContainText('Passed at the first look', { timeout: 30_000 });
   });
 
-  page('a share link draws its scene with no API call', async ({ page: p }) => {
+  page('a signed share link draws its scene with no API call', async ({ page: p }) => {
     const api: string[] = [];
     p.on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/api/')) api.push(r.url()); });
+    await withShareKey(p);
     const scene = replays.replays[3].before;
     await p.goto('/holodeck' + hashOf(scene));
     await pageExpect(p.locator('.holo__notice')).toContainText('no model call');
@@ -117,22 +130,50 @@ page.describe('Holodeck page', () => {
     pageExpect(api).toEqual([]);
   });
 
-  page('a share link that is not a valid scene draws nothing', async ({ page: p }) => {
-    await p.goto('/holodeck' + hashOf({ ...firstFinal, objects: [{ ...firstFinal.objects[0], asset: 'dragon' }] }));
-    await pageExpect(p.locator('.holo__notice')).toContainText('not hold a valid scene');
+  page('a link the Holodeck did not sign, or that was changed, draws nothing', async ({ page: p }) => {
+    await withShareKey(p);
+    const [body, sig] = signed(firstFinal).slice(2).split('.');
+    const other = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const json = Buffer.from(JSON.stringify(firstFinal), 'utf8');
+    for (const hash of [
+      '#s=' + json.toString('base64url'), // the unsigned format
+      `#s=${Buffer.from(JSON.stringify({ ...firstFinal, objects: [] })).toString('base64url')}.${sig}`, // scene changed
+      `#s=${body}.${sign('sha256', json, { key: other.privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`, // another key
+      hashOf({ ...firstFinal, objects: [{ ...firstFinal.objects[0], asset: 'dragon' }] }), // signed, but not a valid scene
+    ]) {
+      await p.goto('about:blank');
+      await p.goto('/holodeck' + hash);
+      await pageExpect(p.locator('.holo__notice')).toContainText('wasn’t signed by the Holodeck');
+      await pageExpect(p.locator('canvas.holo__canvas')).toHaveAttribute('aria-label', /0 objects/);
+      await pageExpect(p.getByRole('button', { name: 'Copy share link' })).toBeDisabled();
+    }
+  });
+
+  page('without the public key a signed link is not shown', async ({ page: p }) => {
+    await p.route('**/holodeck/share-key.json', (r) => r.abort());
+    await p.goto('/holodeck' + hashOf(firstFinal));
+    await pageExpect(p.locator('.holo__notice')).toContainText('can’t be checked');
     await pageExpect(p.locator('canvas.holo__canvas')).toHaveAttribute('aria-label', /0 objects/);
   });
 
-  page('“Copy share link” puts the scene in the address, and the link opens it', async ({ page: p, context }) => {
+  page('“Copy share link” on a recorded run links to it by name, and the link plays it', async ({ page: p, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const other = replays.replays.find((r) => !r.fix)!;
     await p.goto('/holodeck');
+    await p.getByRole('button', { name: new RegExp(other.prompt.slice(0, 20)) }).click();
     await p.getByRole('button', { name: 'Copy share link' }).click();
     await pageExpect(p.getByRole('button', { name: 'Link copied' })).toBeVisible();
     const url = p.url();
-    pageExpect(new URL(url).hash).toBe(hashOf(firstFinal));
+    pageExpect(new URL(url).hash).toBe(`#r=${other.id}`);
+    pageExpect(await p.evaluate(() => navigator.clipboard.readText())).toBe(url);
     await p.goto('about:blank');
     await p.goto(url);
-    await pageExpect(p.locator('.holo__notice')).toContainText('Shared scene');
+    await pageExpect(p.locator(revealed).first()).toContainText(other.prompt);
+    await pageExpect(p.getByRole('button', { name: new RegExp(other.prompt.slice(0, 20)) })).toHaveAttribute('aria-pressed', 'true');
+    await p.goto('about:blank');
+    await p.goto('/holodeck#r=no-such-run');
+    await pageExpect(p.locator('.holo__notice')).toContainText('isn’t here');
+    await pageExpect(p.locator(revealed).first()).toContainText(first.prompt);
   });
 
   page('the control room shows the kill test’s measured totals while live building is off', async ({ page: p }) => {
@@ -154,12 +195,16 @@ const obj = (id: string, asset: string, x: number) => ({ id, asset, position: { 
 const BUILT = { version: 1, objects: [obj('wall-1', 'wall', 0), obj('server_rack-1', 'server_rack', -0.5), obj('server_rack-2', 'server_rack', 0.5)], light: { time: 'night' }, camera: { preset: 'wide' } };
 const FIRE = { ...obj('fire-1', 'fire', 0.5), position: { x: 0.5, y: 2, z: -2 } };
 const FIXED = { ...BUILT, objects: [...BUILT.objects, FIRE] };
+// ECDSA signatures are randomised: sign once, so the mock and the assertions hold the same link.
+const FIXED_SHARE = signed(FIXED);
 
 page.describe('Holodeck live (mocked API)', () => {
   page.describe.configure({ timeout: 90_000 });
 
-  page('a request builds, looks, fixes and looks again, with the picture sent from the stage', async ({ page: p }) => {
+  page('a request builds, looks, fixes and looks again, with the picture sent from the stage', async ({ page: p, context }) => {
     page.skip(!live, 'built without live building');
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await withShareKey(p);
     const looks: { token: string; request: string; image: string }[] = [];
     await p.route('**/api/holodeck/session', (r) => r.fulfill({ json: { token: 'h1.test', turnsLeft: 8, expiresAt: Date.now() + 3_600_000 } }));
     await p.route('**/api/holodeck/turn', (r) => r.fulfill({
@@ -182,7 +227,7 @@ page.describe('Holodeck live (mocked API)', () => {
         ])
         : sse([
           ['check', { stage: 'after', score: 8, missing: [], wrong: [] }],
-          ['done', { turn: 1, turnsLeft: 7, status: 'done', checkScore: 4, checkScoreAfter: 8, fixed: true, latencyMs: 9400, costUsd: 0.0016, scene: FIXED }],
+          ['done', { turn: 1, turnsLeft: 7, status: 'done', checkScore: 4, checkScoreAfter: 8, fixed: true, latencyMs: 9400, costUsd: 0.0016, scene: FIXED, share: FIXED_SHARE }],
         ]);
       return r.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body });
     });
@@ -204,6 +249,13 @@ page.describe('Holodeck live (mocked API)', () => {
       pageExpect(l.image).toMatch(/^data:image\/jpeg;base64,/);
       pageExpect(Math.floor((l.image.length - 23) * 0.75), 'the self-check cap').toBeLessThanOrEqual(100_000);
     }
+    // The share button copies the API's signed link, which opens the same scene without the API.
+    await p.getByRole('button', { name: 'Copy share link' }).click();
+    pageExpect(new URL(p.url()).hash).toBe('#' + FIXED_SHARE);
+    await p.goto('about:blank');
+    await p.goto('/holodeck#' + FIXED_SHARE);
+    await pageExpect(p.locator('.holo__notice')).toContainText('Shared scene');
+    await pageExpect(p.locator('canvas.holo__canvas')).toHaveAttribute('aria-label', /4 objects/, { timeout: 20_000 });
   });
 
   page('when the day’s sessions are used up, the page says it is resting and keeps playing recorded runs', async ({ page: p }) => {
@@ -226,14 +278,14 @@ page('the live control room shows the aggregates and traces, requests only as fi
     n, status: 'done', startedAt: Date.UTC(2026, 11, 14, 9), ...(request ? { request } : {}), hidden: !request, toolCalls: 6, blocked: 1,
     checkScore: 5, checkScoreAfter: 8, fixed: true, latencyMs: 11200, costUsd: 0.0017,
     steps: [{ stage: 'build', tool: 'spawn', ok: true }, { stage: 'build', tool: 'unknown', ok: false }, { stage: 'fix', tool: 'spawn', ok: true }],
-    result: FIXED, ...extra,
+    result: FIXED, share: FIXED_SHARE, ...extra,
   });
   await p.route('**/api/holodeck/stats', (r) => r.fulfill({ json: {
     generatedAt: Date.UTC(2026, 11, 14, 10), windowDays: 7, today: { sessions: 2, turns: 3 },
     week: { sessions: 5, turns: 9, costPerSessionUsd: 0.0031, latencyP50Ms: 9800, latencyP95Ms: 15400, firstTryPassRate: 0.25,
       meanFixUplift: 2.5, toolCalls: 60, blockedToolCalls: 4, hiddenRequests: 1, capHits: 0 },
     sessions: [
-      { id: 'abcdef0123456789abcdef', day: '2026-12-14', createdAt: Date.UTC(2026, 11, 14, 9), turnsUsed: 2, turns: [turn(1, 'a park at dawn'), turn(2, undefined)] },
+      { id: 'abcdef0123456789abcdef', day: '2026-12-14', createdAt: Date.UTC(2026, 11, 14, 9), turnsUsed: 2, turns: [turn(1, 'a park at dawn'), turn(2, undefined, { share: undefined })] },
     ],
   } }));
   await p.goto('/holodeck/control');
@@ -248,7 +300,8 @@ page('the live control room shows the aggregates and traces, requests only as fi
   await pageExpect(turns.nth(1)).toContainText('[request hidden]');
   await pageExpect(turns.first()).toContainText('Self-check 5/10 → 8/10');
   await pageExpect(turns.first().locator('.step--blocked')).toHaveCount(1);
-  await pageExpect(turns.first().getByRole('link', { name: 'Replay this scene' })).toHaveAttribute('href', '/holodeck' + hashOf(FIXED));
+  await pageExpect(turns.first().getByRole('link', { name: 'Replay this scene' })).toHaveAttribute('href', '/holodeck#' + FIXED_SHARE);
+  await pageExpect(turns.nth(1).getByRole('link', { name: 'Replay this scene' }), 'no signed link, no replay link').toHaveCount(0);
   await pageExpect(turns.first().getByRole('link', { name: 'Report this trace' })).toHaveAttribute('href', '/contact');
 });
 
@@ -273,7 +326,9 @@ page('a live turn whose stream stops without an ending says so, and the runs lis
   await p.getByLabel('Describe a scene').fill('a desk');
   await p.getByRole('button', { name: 'Build' }).click();
   await pageExpect(p.locator('.holo__run').first()).toBeDisabled();
+  await pageExpect(p.getByRole('button', { name: 'Copy share link' })).toBeDisabled();
   release();
   await pageExpect(p.locator('.holo__notice')).toContainText('could not be finished');
   await pageExpect(p.locator('.holo__run').first()).toBeEnabled();
+  await pageExpect(p.getByRole('button', { name: 'Copy share link' }), 'no signed result, nothing to share').toBeDisabled();
 });

@@ -2,11 +2,11 @@
   /**
    * The live part of /holodeck/control: GET /api/holodeck/stats (cached 5 minutes by the API) as aggregates plus the
    * last 20 sessions. Requests show only as the public filter left them; each turn's final scene opens on /holodeck
-   * as a share link, so a replay costs no model call. Rendered only with PUBLIC_HOLODECK_ENABLED.
+   * as the signed share link the API made for it, so a replay costs no model call. Rendered only with PUBLIC_HOLODECK_ENABLED.
    */
   import { onMount } from 'svelte';
   import { ui, type UiKey } from '../../i18n/ui';
-  import { shareHash } from '../../lib/holodeck/share';
+  import { signedHash } from '../../lib/holodeck/share';
   import type { Stats, TraceTurn } from '../../lib/holodeck/stats';
 
   let { lang, holodeckHref, contactHref }: { lang: 'en' | 'pt'; holodeckHref: string; contactHref: string } = $props();
@@ -83,7 +83,7 @@
                   </p>
                 {/if}
                 <p class="turn__links">
-                  {#if turn.result}<a class="link-inline" href={holodeckHref + shareHash(turn.result)}>{L['control.replay']}</a>{/if}
+                  {#if signedHash(turn.share)}<a class="link-inline" href={holodeckHref + signedHash(turn.share)}>{L['control.replay']}</a>{/if}
                   <a class="link-inline" href={contactHref}>{L['control.report']}</a>
                 </p>
               </li>

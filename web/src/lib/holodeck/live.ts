@@ -16,6 +16,8 @@ export interface StepView {
 export interface Done {
   turn: number; turnsLeft: number; status: string; checkScore: number | null; checkScoreAfter: number | null;
   fixed: boolean; latencyMs: number; costUsd: number; scene: Scene;
+  /** Signed link to `scene` ("s=…"), null when the API has no share key. */
+  share: string | null;
 }
 export interface Start { token: string; turnsLeft: number; expiresAt: number }
 

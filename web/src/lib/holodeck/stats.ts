@@ -18,6 +18,8 @@ export interface TraceTurn {
   costUsd: number;
   steps: { stage: string; tool: string; ok: boolean }[];
   result?: Scene;
+  /** Signed link to `result` ("s=…"); absent when the API has no share key. */
+  share?: string;
 }
 
 export interface TraceSession { id: string; day: string; createdAt: number; turnsUsed: number; turns: TraceTurn[] }
