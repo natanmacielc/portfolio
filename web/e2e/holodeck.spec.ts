@@ -112,7 +112,29 @@ page.describe('Holodeck page', () => {
   page('another recorded run plays from the list', async ({ page: p }) => {
     const other = replays.replays.find((r) => !r.fix)!;
     await p.goto('/holodeck');
+    // Click once run 1 is playing, so the island has hydrated. The poster goes with the auto-play's first frame; the
+    // cards alone don't show it, as run 1's are in the HTML before JavaScript.
+    await pageExpect(p.locator('.holo__poster')).toHaveCount(0, { timeout: 20_000 });
+    await pageExpect(p.locator(revealed).first()).toContainText(first.prompt);
     await p.getByRole('button', { name: new RegExp(other.prompt.slice(0, 20)) }).click();
+    await pageExpect(p.locator(revealed).first()).toContainText(other.prompt);
+    await pageExpect(p.locator(`${revealed}.holo__card--done`)).toContainText('Passed at the first look', { timeout: 30_000 });
+  });
+
+  page('a run picked before the auto-play starts keeps the stage', async ({ page: p }) => {
+    const other = replays.replays.find((r) => !r.fix)!;
+    // The auto-play waits for an idle moment. Make that moment 1.5 s late, so the click lands after hydration but
+    // before the auto-play: the window where run 1 used to overwrite the visitor's choice.
+    await p.addInitScript(() => {
+      window.requestIdleCallback = ((cb: IdleRequestCallback) =>
+        window.setTimeout(() => cb({ didTimeout: false, timeRemaining: () => 0 }), 1500)) as typeof window.requestIdleCallback;
+      window.cancelIdleCallback = (id: number) => window.clearTimeout(id);
+    });
+    await p.goto('/holodeck');
+    await p.waitForFunction(() => !!document.querySelector('astro-island:not([ssr]) .holo'), null, { timeout: 30_000 });
+    await p.getByRole('button', { name: new RegExp(other.prompt.slice(0, 20)) }).click();
+    await pageExpect(p.locator(revealed).first()).toContainText(other.prompt, { timeout: 20_000 });
+    await p.waitForTimeout(2500); // past the delayed auto-play
     await pageExpect(p.locator(revealed).first()).toContainText(other.prompt);
     await pageExpect(p.locator(`${revealed}.holo__card--done`)).toContainText('Passed at the first look', { timeout: 30_000 });
   });
