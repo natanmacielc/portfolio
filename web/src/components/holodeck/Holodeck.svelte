@@ -118,7 +118,7 @@
   async function pick(i: number) {
     current = i;
     mode = 'replay';
-    notice = '';
+    notice = resting ? L['holodeck.resting'] : '';
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     if (await boot()) play(timeline(file.replays[i], PASS));
     else { stop(); cards = allCards(i); }
@@ -216,7 +216,6 @@
         const s = await startSession();
         if (s.resting || !s.token) {
           resting = true;
-          notice = L['holodeck.resting'];
           await pick(current);
           return;
         }
@@ -382,11 +381,11 @@
   .holo__canvas.is-hidden { visibility: hidden; }
   .holo__source { min-height: 1.2em; margin: 0.5rem 0 0; font-size: 0.75rem; color: var(--fg-2); }
   .holo__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
-  .holo__side { min-width: 0; display: grid; gap: 1rem; }
+  .holo__side { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .holo__label { display: block; margin: 0 0 0.4rem; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
-  .holo__row { display: flex; gap: 0.5rem; }
+  .holo__row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .holo__input {
-    flex: 1; min-width: 0; padding: 0.6rem 0.75rem; border-radius: 8px; font: inherit; color: inherit;
+    flex: 1 1 12rem; min-width: 0; padding: 0.6rem 0.75rem; border-radius: 8px; font: inherit; color: inherit;
     border: 1px solid var(--line-2); background: var(--bg-tint);
   }
   .holo__note { margin: 0.4rem 0 0; font-size: 0.8rem; }

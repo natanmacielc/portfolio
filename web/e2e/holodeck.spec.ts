@@ -48,3 +48,211 @@ test('a scene graph renders to a 512 × 512 JPEG under the self-check cap, the s
   expect(readFileSync(b).equals(shot), 'same scene, same time → same picture').toBe(true);
   expect(readFileSync(c).equals(shot), 'an unknown asset is skipped, not drawn and not fatal').toBe(true);
 });
+
+// ---- /holodeck (ITEM-0009): recorded replays, share links and the live flow against a mocked API ----------------------
+
+import { test as page, expect as pageExpect } from './lib/fixtures';
+import replays from '../../content/holodeck/replays.json' with { type: 'json' };
+
+const live = process.env.PUBLIC_HOLODECK_ENABLED === 'true';
+const first = replays.replays[0];
+const firstFinal = first.fix?.after ?? first.before;
+const hashOf = (scene: unknown) => '#s=' + Buffer.from(JSON.stringify(scene), 'utf8').toString('base64url');
+const revealed = '.holo__card:not(.is-pending)';
+
+page.describe('Holodeck page', () => {
+  page.describe.configure({ timeout: 90_000 });
+
+  page('the first paint is the recorded run’s picture, in the HTML', async ({ request }) => {
+    const html = await (await request.get('/holodeck')).text();
+    pageExpect(html).toContain(`src="/holodeck/kill/${first.id}-${first.fix ? 'after' : 'before'}.jpg"`);
+    pageExpect(html).toContain('fetchpriority="high"');
+    pageExpect(html, 'every card of the first run is laid out before JavaScript').toContain(first.prompt);
+  });
+
+  page('opens on a recorded run already playing: build, self-check, fix, second look', async ({ page: p }) => {
+    await p.goto('/holodeck');
+    const canvas = p.locator('canvas.holo__canvas');
+    await pageExpect(canvas).toBeVisible({ timeout: 20_000 });
+    await pageExpect(p.locator('.holo__poster')).toHaveCount(0);
+    const cards = p.locator(revealed);
+    await pageExpect(cards.first()).toContainText(first.prompt);
+    await pageExpect(p.locator(`${revealed}.holo__card--check`).first()).toContainText(`${first.check.score}/10`, { timeout: 20_000 });
+    if (first.fix) {
+      await pageExpect(p.locator(`${revealed}.holo__card--fixing`)).toHaveCount(1, { timeout: 20_000 });
+      await pageExpect(p.locator(`${revealed}.holo__card--check`).nth(1)).toContainText(`${first.fix.check.score}/10`, { timeout: 30_000 });
+    }
+    await pageExpect(p.locator(`${revealed}.holo__card--done`)).toContainText(`${first.fix?.check.score ?? first.check.score}/10`, { timeout: 30_000 });
+    await pageExpect(canvas).toHaveAttribute('aria-label', new RegExp(`${firstFinal.objects.length} objects`));
+  });
+
+  page('under reduced motion nothing autoplays: the picture and every card stay until Play', async ({ page: p }) => {
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    await p.goto('/holodeck');
+    await p.waitForTimeout(2500);
+    await pageExpect(p.locator('.holo__poster')).toBeVisible();
+    await pageExpect(p.locator('.holo__card.is-pending')).toHaveCount(0);
+    await pageExpect(p.locator('.holo__card--done')).toHaveCount(1);
+    await p.getByRole('button', { name: 'Play', exact: true }).click();
+    await pageExpect(p.locator('canvas.holo__canvas')).toBeVisible({ timeout: 20_000 });
+  });
+
+  page('another recorded run plays from the list', async ({ page: p }) => {
+    const other = replays.replays.find((r) => !r.fix)!;
+    await p.goto('/holodeck');
+    await p.getByRole('button', { name: new RegExp(other.prompt.slice(0, 20)) }).click();
+    await pageExpect(p.locator(revealed).first()).toContainText(other.prompt);
+    await pageExpect(p.locator(`${revealed}.holo__card--done`)).toContainText('Passed at the first look', { timeout: 30_000 });
+  });
+
+  page('a share link draws its scene with no API call', async ({ page: p }) => {
+    const api: string[] = [];
+    p.on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/api/')) api.push(r.url()); });
+    const scene = replays.replays[3].before;
+    await p.goto('/holodeck' + hashOf(scene));
+    await pageExpect(p.locator('.holo__notice')).toContainText('no model call');
+    await pageExpect(p.locator('canvas.holo__canvas')).toHaveAttribute('aria-label', new RegExp(`${scene.objects.length} objects`), { timeout: 20_000 });
+    await pageExpect(p.locator('.holo__card')).toHaveCount(0);
+    await p.waitForTimeout(1500);
+    pageExpect(api).toEqual([]);
+  });
+
+  page('a share link that is not a valid scene draws nothing', async ({ page: p }) => {
+    await p.goto('/holodeck' + hashOf({ ...firstFinal, objects: [{ ...firstFinal.objects[0], asset: 'dragon' }] }));
+    await pageExpect(p.locator('.holo__notice')).toContainText('not hold a valid scene');
+    await pageExpect(p.locator('canvas.holo__canvas')).toHaveAttribute('aria-label', /0 objects/);
+  });
+
+  page('“Copy share link” puts the scene in the address, and the link opens it', async ({ page: p, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await p.goto('/holodeck');
+    await p.getByRole('button', { name: 'Copy share link' }).click();
+    await pageExpect(p.getByRole('button', { name: 'Link copied' })).toBeVisible();
+    const url = p.url();
+    pageExpect(new URL(url).hash).toBe(hashOf(firstFinal));
+    await p.goto('about:blank');
+    await p.goto(url);
+    await pageExpect(p.locator('.holo__notice')).toContainText('Shared scene');
+  });
+
+  page('the control room shows the kill test’s measured totals while live building is off', async ({ page: p }) => {
+    page.skip(live, 'built with live building on');
+    await p.goto('/holodeck/control');
+    const s = replays.summary;
+    await pageExpect(p.locator('.kill')).toContainText(`${s.firstTryPasses}/${s.prompts}`);
+    await pageExpect(p.locator('.kill')).toContainText(`US$ ${s.costUsd.toFixed(4)}`);
+    await pageExpect(p.locator('.kill')).toContainText(`${s.blockedCalls}`);
+    await p.goto('/pt/holodeck/control');
+    await pageExpect(p.locator('.kill')).toContainText('Aprovadas na primeira olhada');
+  });
+});
+
+// ---- live flow, mocked API (needs a build with PUBLIC_HOLODECK_ENABLED=true) -------------------------------------------
+
+const sse = (events: [string, unknown][]) => events.map(([e, d]) => `event:${e}\ndata:${JSON.stringify(d)}\n\n`).join('');
+const obj = (id: string, asset: string, x: number) => ({ id, asset, position: { x, y: 0, z: -2 }, rotation: 0, scale: 1 });
+const BUILT = { version: 1, objects: [obj('wall-1', 'wall', 0), obj('server_rack-1', 'server_rack', -0.5), obj('server_rack-2', 'server_rack', 0.5)], light: { time: 'night' }, camera: { preset: 'wide' } };
+const FIRE = { ...obj('fire-1', 'fire', 0.5), position: { x: 0.5, y: 2, z: -2 } };
+const FIXED = { ...BUILT, objects: [...BUILT.objects, FIRE] };
+
+page.describe('Holodeck live (mocked API)', () => {
+  page.describe.configure({ timeout: 90_000 });
+
+  page('a request builds, looks, fixes and looks again, with the picture sent from the stage', async ({ page: p }) => {
+    page.skip(!live, 'built without live building');
+    const looks: { token: string; request: string; image: string }[] = [];
+    await p.route('**/api/holodeck/session', (r) => r.fulfill({ json: { resting: false, token: 'h1.test', turnsLeft: 8, expiresAt: Date.now() + 3_600_000 } }));
+    await p.route('**/api/holodeck/turn', (r) => r.fulfill({
+      status: 200, headers: { 'content-type': 'text/event-stream' },
+      body: sse([
+        ['narration', { stage: 'build', line: 'Two racks, lights down.' }],
+        ['step', { stage: 'build', step: { tool: 'spawn', ok: true, message: 'added', objects: BUILT.objects, removed: [], light: null, camera: null } }],
+        ['step', { stage: 'build', step: { tool: 'dragon', ok: false, message: 'unknown tool', objects: [], removed: [], light: null, camera: null } }],
+        ['look', { stage: 'build', scene: BUILT }],
+      ]),
+    }));
+    await p.route('**/api/holodeck/look', (r) => {
+      looks.push(r.request().postDataJSON());
+      const body = looks.length === 1
+        ? sse([
+          ['check', { stage: 'first', score: 4, missing: ['fire'], wrong: [] }],
+          ['narration', { stage: 'fix', line: 'Setting one rack on fire, as asked.' }],
+          ['step', { stage: 'fix', step: { tool: 'spawn', ok: true, message: 'added', objects: [FIRE], removed: [], light: null, camera: null } }],
+          ['look', { stage: 'fix', scene: FIXED }],
+        ])
+        : sse([
+          ['check', { stage: 'after', score: 8, missing: [], wrong: [] }],
+          ['done', { turn: 1, turnsLeft: 7, status: 'done', checkScore: 4, checkScoreAfter: 8, fixed: true, latencyMs: 9400, costUsd: 0.0016, scene: FIXED }],
+        ]);
+      return r.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body });
+    });
+    await p.goto('/holodeck');
+    await p.getByLabel('Describe a scene').fill('a server room, one rack on fire');
+    await p.getByRole('button', { name: 'Build' }).click();
+    const cards = p.locator('.holo__card');
+    await pageExpect(cards.first()).toContainText('a server room, one rack on fire');
+    await pageExpect(p.locator('.holo__card--done')).toContainText('Final score 8/10', { timeout: 30_000 });
+    await pageExpect(p.locator('.holo__card--check').first()).toContainText('4/10');
+    await pageExpect(p.locator('.holo__card--check').nth(1)).toContainText('(+4)');
+    await pageExpect(p.locator('.holo__card--fixing')).toHaveCount(1);
+    await pageExpect(p.locator('.holo__card--meta')).toContainText('7 turns left');
+    await pageExpect(p.locator('canvas.holo__canvas')).toHaveAttribute('aria-label', /4 objects/);
+    pageExpect(looks).toHaveLength(2);
+    for (const l of looks) {
+      pageExpect(l.token).toBe('h1.test');
+      pageExpect(l.request).toBe('a server room, one rack on fire');
+      pageExpect(l.image).toMatch(/^data:image\/jpeg;base64,/);
+      pageExpect(Math.floor((l.image.length - 23) * 0.75), 'the self-check cap').toBeLessThanOrEqual(100_000);
+    }
+  });
+
+  page('when the day’s sessions are used up, the page says it is resting and keeps playing recorded runs', async ({ page: p }) => {
+    page.skip(!live, 'built without live building');
+    await p.route('**/api/holodeck/session', (r) => r.fulfill({ json: { resting: true, token: null, turnsLeft: null, expiresAt: null } }));
+    await p.goto('/holodeck');
+    await p.getByLabel('Describe a scene').fill('a park at dawn');
+    await p.getByRole('button', { name: 'Build' }).click();
+    await pageExpect(p.locator('.holo__notice')).toContainText('resting');
+    await pageExpect(p.getByLabel('Describe a scene')).toBeDisabled();
+    await pageExpect(p.locator('.holo__card').first()).toContainText(first.prompt);
+  });
+});
+
+page('the live control room shows the aggregates and traces, requests only as filtered (mocked API)', async ({ page: p }) => {
+  page.skip(!live, 'built without live building');
+  const turn = (n: number, request: string | undefined, extra: object = {}) => ({
+    n, status: 'done', startedAt: Date.UTC(2026, 11, 14, 9), ...(request ? { request } : {}), hidden: !request, toolCalls: 6, blocked: 1,
+    checkScore: 5, checkScoreAfter: 8, fixed: true, latencyMs: 11200, costUsd: 0.0017,
+    steps: [{ stage: 'build', tool: 'spawn', ok: true }, { stage: 'build', tool: 'unknown', ok: false }, { stage: 'fix', tool: 'spawn', ok: true }],
+    result: FIXED, ...extra,
+  });
+  await p.route('**/api/holodeck/stats', (r) => r.fulfill({ json: {
+    generatedAt: Date.UTC(2026, 11, 14, 10), windowDays: 7, today: { sessions: 2, turns: 3 },
+    week: { sessions: 5, turns: 9, costPerSessionUsd: 0.0031, latencyP50Ms: 9800, latencyP95Ms: 15400, firstTryPassRate: 0.25,
+      meanFixUplift: 2.5, toolCalls: 60, blockedToolCalls: 4, hiddenRequests: 1, capHits: 0 },
+    sessions: [
+      { id: 'abcdef0123456789abcdef', day: '2026-12-14', createdAt: Date.UTC(2026, 11, 14, 9), turnsUsed: 2, turns: [turn(1, 'a park at dawn'), turn(2, undefined)] },
+    ],
+  } }));
+  await p.goto('/holodeck/control');
+  const tiles = p.locator('.tiles');
+  await pageExpect(tiles).toContainText('US$ 0.0031');
+  await pageExpect(tiles).toContainText('9.8 s / 15.4 s');
+  await pageExpect(tiles).toContainText('25%');
+  await pageExpect(tiles).toContainText('+2.5');
+  const turns = p.locator('.turn');
+  await pageExpect(turns).toHaveCount(2);
+  await pageExpect(turns.first()).toContainText('a park at dawn');
+  await pageExpect(turns.nth(1)).toContainText('[request hidden]');
+  await pageExpect(turns.first()).toContainText('Self-check 5/10 → 8/10');
+  await pageExpect(turns.first().locator('.step--blocked')).toHaveCount(1);
+  await pageExpect(turns.first().getByRole('link', { name: 'Replay this scene' })).toHaveAttribute('href', '/holodeck' + hashOf(FIXED));
+  await pageExpect(turns.first().getByRole('link', { name: 'Report this trace' })).toHaveAttribute('href', '/contact');
+});
+
+page('the live control room says so when the stats cannot load', async ({ page: p }) => {
+  page.skip(!live, 'built without live building');
+  await p.route('**/api/holodeck/stats', (r) => r.fulfill({ status: 503, json: { code: 'unavailable' } }));
+  await p.goto('/pt/holodeck/control');
+  await pageExpect(p.locator('.control .notice')).toContainText('Não foi possível carregar');
+});

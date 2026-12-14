@@ -7,7 +7,7 @@ import { routes } from './lib/routes';
 const PAGES = [
   '/', '/pt', '/about', '/portfolio', '/ai', '/skills', '/connect', '/demos', '/blog', '/resume', '/contact',
   '/developers', '/privacy', '/agents', '/pt/about', '/blog/idempotency-in-settlement', '/work/itau-auto-debit',
-  '/services/event-driven-backends', '/docs/api',
+  '/services/event-driven-backends', '/docs/api', '/holodeck', '/pt/holodeck', '/holodeck/control',
   // Built only once a live eval run is published (web/src/lib/evals.ts).
   ...(routes.includes('/ai/evals') ? ['/ai/evals'] : []),
 ];
