@@ -66,4 +66,9 @@ class HolodeckConfig {
         return new HolodeckService(agent, selfCheck, filter, sessions, new SessionToken(Keys.derive(app, "holodeck-session")),
                 Keys.derive(app, "holodeck-request"), limits, app.limits().holodeckSessionsPerDay(), props, Clock.systemUTC());
     }
+
+    @Bean
+    HolodeckStats holodeckStats(SessionStore sessions, HolodeckProperties props) {
+        return new HolodeckStats(sessions, props.passScore(), Clock.systemUTC());
+    }
 }

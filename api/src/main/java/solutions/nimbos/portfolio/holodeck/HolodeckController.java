@@ -6,12 +6,16 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,6 +24,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
  * The Holodeck over HTTP. {@code POST /api/holodeck/session} starts a session (or answers {@code resting: true});
+ * {@code GET /api/holodeck/stats} answers the control room (from the session traces, cached 5 minutes);
  * {@code POST /api/holodeck/turn} and {@code POST /api/holodeck/look} stream Server-Sent Events:
  * {@code narration} {"stage", "line"}, {@code step} {"stage", "step": {"tool", "ok", "message", "objects", "removed",
  * "light", "camera"}}, {@code look} {"stage", "scene"} (render it and send the picture to /look), {@code check} {"stage",
@@ -42,9 +47,19 @@ public class HolodeckController {
                               @NotBlank @Size(max = 140_000) String image) {}
 
     private final HolodeckService holodeck;
+    private final HolodeckStats stats;
     private final ExecutorService workers = Executors.newVirtualThreadPerTaskExecutor();
 
-    public HolodeckController(HolodeckService holodeck) { this.holodeck = holodeck; }
+    public HolodeckController(HolodeckService holodeck, HolodeckStats stats) {
+        this.holodeck = holodeck;
+        this.stats = stats;
+    }
+
+    @Operation(summary = "The control room: sessions, cost, latency, self-check quality and the last 20 traces (7 days)")
+    @GetMapping("/stats")
+    public ResponseEntity<HolodeckStats.Stats> stats() {
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofMinutes(5)).cachePublic()).body(stats.get());
+    }
 
     @Operation(summary = "Start a Holodeck session (8 turns), or learn that the day's sessions are used up")
     @PostMapping("/session")

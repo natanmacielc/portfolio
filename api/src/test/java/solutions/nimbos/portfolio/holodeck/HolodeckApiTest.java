@@ -116,6 +116,14 @@ class HolodeckApiTest {
         assertThat(done.path("fixed").asBoolean()).isTrue();
         assertThat(done.at("/scene/objects")).hasSize(2);
         assertThat(out.getOut()).contains("holodeck_turn session=").doesNotContain(request);
+
+        HttpResponse<String> stats = http.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/holodeck/stats"))
+                .header("X-Viewer-Address", "198.51.100.77").GET().build(), HttpResponse.BodyHandlers.ofString());
+        assertThat(stats.statusCode()).isEqualTo(200);
+        assertThat(stats.headers().firstValue("Cache-Control")).hasValueSatisfying(h -> assertThat(h).contains("max-age=300"));
+        JsonNode body = json.readTree(stats.body());
+        assertThat(body.at("/week/sessions").asInt()).isPositive();
+        assertThat(stats.body()).contains(request).doesNotContain(token.split("\\.")[1]).doesNotContain("requestMac");
     }
 
     @Test
