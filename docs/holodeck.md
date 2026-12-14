@@ -140,11 +140,13 @@ the two judgements are Natan's review of `review.html` and `blind.html` (2026-12
 - `POST /api/holodeck/turn` `{token, request}` streams `narration`, `step` and `look` (the scene to draw). A session's
   first turn claims the day's slot; with none left it is refused with `resting` (409).
 - `POST /api/holodeck/look` `{token, request, image}` (a 512 × 512 JPEG, base64) streams `check`, then under the pass
-  score the fix's `narration`/`step` and a second `look`; the second picture's stream ends with `check` and `done`.
+  score the fix's `narration`/`step` and a second `look`; the second picture's stream ends with `check` and `done`
+  (with `share`, the signed link to the final scene; null without a share key).
 - Problems before a stream (problem+json `code`): `invalid_session` 401, `resting`, `session_spent`, `session_busy`,
   `out_of_order` 409, `bad_image` 400. Inside a stream: `error` with `busy` or `upstream_unavailable`.
 - `GET /api/holodeck/stats`: the control room, computed from the S3 traces of the last 7 UTC days, cached 5 minutes
-  per instance. Nulls mean "not measured". A failing store serves the last good answer, or 503.
+  per instance. Nulls mean "not measured". A failing store serves the last good answer, or 503. Each turn carries the
+  signed `share` link to its result.
 - One log line per turn, never the request: `holodeck_turn session= turn= tools= blocked= check_score=
   check_score_after= fixed= latency_ms= input_tokens= output_tokens= cost_usd= status= hidden=`.
 
@@ -155,10 +157,17 @@ the two judgements are Natan's review of `review.html` and `blind.html` (2026-12
   cards shown, a Play button.
 - Live building (`PUBLIC_HOLODECK_ENABLED`, set by CI from `holodeckEnabled`): the stage draws each streamed step, and
   its picture of the scene goes to `/look`.
-- Share links: `#s=<base64url scene JSON>`. Only the scene travels, never the request; opening one makes no API call.
-  The browser checks it against `scene.schema.json` with `web/src/lib/holodeck/validate.ts` (Ajv needs `unsafe-eval`,
-  which the CSP doesn't allow; `scripts/test/holodeck-share.test.mjs` checks the two agree on thousands of broken
-  scenes).
+- Share links live in the URL fragment, so no server sees them and opening one makes no API call. Two kinds:
+  - `#r=<id>`: a recorded run, played from the bundle.
+  - `#s=<base64url scene JSON>.<base64url signature>`: a scene the API built, signed by `ShareLinks.java` with
+    `HOLODECK_SHARE_KEY` (ECDSA P-256 / SHA-256, the 64-byte IEEE P1363 form WebCrypto verifies). The page fetches the
+    public half, `/holodeck/share-key.json`, only when such a link is opened, and draws the scene only if the
+    signature verifies and the scene passes `scene.schema.json`. So nobody can put objects on the page with a crafted
+    link, and the unsigned format is refused. Only the scene travels, never the request or the narration.
+  The schema check is `web/src/lib/holodeck/validate.ts` (Ajv needs `unsafe-eval`, which the CSP doesn't allow;
+  `scripts/test/holodeck-share.test.mjs` checks the two agree on thousands of broken scenes). A Java-signed fixture
+  (`api/src/test/resources/holodeck/share-link.json`) is verified by both `ShareLinksTest` and the browser code's
+  script test, so the page accepts what the API signs.
 - `/holodeck/control`: with the flag, the stats above and the last 20 sessions (short ids, filtered requests, tool
   steps, scores, cost, a replay link and a report link to `/contact`); without it, the kill test's measured totals.
 - Lighthouse (local, lhci 0.15.1): mobile performance 0.86–0.92 over 3 runs, total blocking time 60–80 ms, layout
@@ -171,16 +180,21 @@ the two judgements are Natan's review of `review.html` and `blind.html` (2026-12
   session, about US$ 3.80 a month if all 10 daily sessions use all 8 turns every day. The workspace's hard limit
   (US$ 3.50 recommended) would bind only in such a month.
 - AWS (sa-east-1 prices fetched 2026-12-14): S3 requests and storage for sessions and traces about US$ 0.10 a month at
-  the cap. No CloudWatch custom metrics: the stats come from the traces (pending Natan's confirmation in
-  `NEEDS-NATAN.md`; CloudWatch metrics would be about US$ 2.70 a month).
+  the cap. No CloudWatch custom metrics: the stats come from the traces (Natan's decision, 2026-12-14; CloudWatch
+  metrics would be about US$ 2.70 a month). Signing a link costs no service call: one ECDSA signature in the Lambda.
 
 ### Going live
 Natan's steps, in order (nothing here is run by an agent):
 1. In the Holodeck's own Anthropic workspace, set the hard monthly limit, then put its key in SSM as
-   `/nimbos/api/HOLODECK_API_KEY` (SecureString). `ProductionChecks` refuses to start with the flag on and no key.
-2. Set `"holodeckEnabled": true` in `infra/cdk.json` and merge: CI builds the site with live building, and the deploy
-   creates the traces bucket and sets `HOLODECK_ENABLED` and `HOLODECK_BUCKET` on the API.
-3. Optional before or after: the adversarial eval above.
+   `/nimbos/api/HOLODECK_API_KEY` (SecureString).
+2. Make the share-link key pair: `node scripts/holodeck-share-key.mjs`. It writes the public half to
+   `web/public/holodeck/share-key.json` (commit it) and the private half to `~/.nimbos/holodeck-share-key`, readable
+   only by you, and prints the command that stores it in SSM as `/nimbos/api/HOLODECK_SHARE_KEY` (SecureString);
+   then delete the file. A new pair breaks every link shared before it (`--force` to rotate).
+   `ProductionChecks` refuses to start with the flag on and either key missing.
+3. Set `"holodeckEnabled": true` in `infra/cdk.json` and merge, with the public key: CI builds the site with live
+   building, and the deploy creates the traces bucket and sets `HOLODECK_ENABLED` and `HOLODECK_BUCKET` on the API.
+4. Optional before or after: the adversarial eval above.
 
 Turning it off: `"holodeckEnabled": false` and deploy. The page goes back to recorded runs; the bucket is kept and its
 lifecycle empties it within 30 days.
@@ -201,7 +215,8 @@ Phase B adds `HolodeckServiceTest` (a full turn with a fix, 8 turns then `sessio
 expired token, the daily cap per instance and across instances, the log line without the request, hidden requests,
 stage order, bad pictures, a busy or abandoned session), `SessionTokenTest`, `S3SessionStoreTest` (conditional writes
 and slots against an in-process S3 stand-in), `HolodeckApiTest` (the SSE flow over HTTP, another origin refused, the
-stats endpoint), `HolodeckStatsTest`, `HolodeckAdversarialTest`, the script tests (`npm run test:scripts`) and the
+stats endpoint), `HolodeckStatsTest`, `ShareLinksTest` (format, tampering, another key, the cross-language fixture),
+`HolodeckAdversarialTest`, the script tests (`npm run test:scripts`) and the
 page specs in `e2e/holodeck.spec.ts` (the live ones need a `PUBLIC_HOLODECK_ENABLED=true` build, like Ask's).
 
 ## Limits

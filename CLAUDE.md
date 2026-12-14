@@ -19,7 +19,8 @@ Roda na AWS (S3 + CloudFront + Lambda com SnapStart), sem banco de dados. Infra 
   - `holodeck/` → Holodeck (ITEM-0009): `SceneOps` (tool calls validadas contra `content/holodeck/scene.schema.json`),
     `HolodeckAgent` (loop de tools), `SelfCheck` (visão, saída com schema); só carrega com `HOLODECK_ENABLED=true` e usa
     só `HOLODECK_API_KEY` (workspace próprio, sem fallback); `HolodeckService` (sessões assinadas, 8 rodadas, teto diário
-    via `SessionStore` em S3), `PublicFilter`, `HolodeckStats`; kill test, evals e go-live em `docs/holodeck.md`
+    via `SessionStore` em S3), `PublicFilter`, `HolodeckStats`, `ShareLinks` (links de compartilhamento assinados com
+    `HOLODECK_SHARE_KEY`, ES256, verificados no navegador); kill test, evals e go-live em `docs/holodeck.md`
   - `newsletter/` → double opt-in via Resend audience
   - `oauth/` → shim OAuth auto-aprovado para clientes MCP
   - `github/` → stats do GitHub · `content/` → `ContentService` (lê `content/` copiado para o classpath)

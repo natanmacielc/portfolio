@@ -142,8 +142,9 @@ Evals (`content/evals/ask.json`, 27 recruiter-style questions):
 
 `/holodeck`: tell an agent what to build; it builds a 3D scene with six schema-checked tools, looks at a picture of its
 own work, scores it and fixes what is missing. `/holodeck/control` shows what sessions cost and how often the
-self-check catches a mistake. Until `holodeckEnabled` is on in `infra/cdk.json` (with `HOLODECK_API_KEY` in SSM), both
-pages play the recorded kill-test runs. Design, kill-test results, API, costs and going live: `docs/holodeck.md`.
+self-check catches a mistake. Until `holodeckEnabled` is on in `infra/cdk.json` (with `HOLODECK_API_KEY` and
+`HOLODECK_SHARE_KEY` in SSM), both pages play the recorded kill-test runs. Share links to built scenes are signed by the
+API and verified in the browser. Design, kill-test results, API, costs and going live: `docs/holodeck.md`.
 
 ## Editing content
 
