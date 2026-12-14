@@ -102,10 +102,11 @@ test('the bootstrap execution policy can\'t touch the CI role, the OIDC provider
   assert.equal(dns.Resource, `arn:aws:route53:::hostedzone/${cdk.context.hostedZoneId}`);
 });
 
-test('the Holodeck is off by default: no traces bucket, no bucket access, the API switch says false', () => {
-  assert.equal(cdk.context.holodeckEnabled, false);
-  assert.equal(resources(t.site, 'AWS::S3::Bucket').length, 1, 'only the site bucket');
-  const [fn] = resources(t.site, 'AWS::Lambda::Function').filter((f) => f.Properties.Environment?.Variables?.APP_SSM_PATH);
+// Synthesized with the flag set explicitly, like the "on" test below, so it holds whatever cdk.json says.
+test('with the Holodeck off: no traces bucket, no bucket access, the API switch says false', () => {
+  const off = synth({ holodeckEnabled: false }).site;
+  assert.equal(resources(off, 'AWS::S3::Bucket').length, 1, 'only the site bucket');
+  const [fn] = resources(off, 'AWS::Lambda::Function').filter((f) => f.Properties.Environment?.Variables?.APP_SSM_PATH);
   assert.equal(fn.Properties.Environment.Variables.HOLODECK_ENABLED, 'false');
   assert.equal(fn.Properties.Environment.Variables.HOLODECK_BUCKET, undefined);
 });
