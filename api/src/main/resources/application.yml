@@ -42,6 +42,7 @@ app:
     writes-per-hour: ${LIMIT_WRITES_PER_HOUR:20}
     asks-per-hour: ${LIMIT_ASKS_PER_HOUR:60}
     registrations-per-hour: ${LIMIT_REGISTRATIONS_PER_HOUR:30}
+    holodeck-sessions-per-day: ${LIMIT_HOLODECK_SESSIONS_PER_DAY:10}
   # Ask Natan (live answers on the Claude API). OFF unless ASK_ENABLED=true: phase 1 ships without it.
   ask:
     enabled: ${ASK_ENABLED:false}
@@ -54,6 +55,28 @@ app:
     # Retrieval noise filter (see AskProperties): drop chunks under the floor or under this share of the best score.
     min-score: ${ASK_MIN_SCORE:1.0}
     min-relative: ${ASK_MIN_RELATIVE:0.35}
+    pricing: { input: 0.10, output: 0.50, cache-read: 0.01, cache-write: 0.125 }
+  # Holodeck (ITEM-0009): an agent builds a 3D scene from a request, checks a screenshot and fixes it. OFF unless
+  # HOLODECK_ENABLED=true. Its own Anthropic workspace key (hard monthly limit there); no fallback to ANTHROPIC_API_KEY.
+  holodeck:
+    enabled: ${HOLODECK_ENABLED:false}
+    api-key: ${HOLODECK_API_KEY:}
+    model: ${HOLODECK_MODEL:claude-haiku-5-5}
+    effort: ${HOLODECK_EFFORT:low}
+    # All of a stage's tool calls come in one reply; ~15 calls fit well under this.
+    build-max-tokens: ${HOLODECK_BUILD_MAX_TOKENS:2048}
+    check-max-tokens: ${HOLODECK_CHECK_MAX_TOKENS:512}
+    # A second model call per stage happens only to correct refused calls.
+    max-rounds: ${HOLODECK_MAX_ROUNDS:2}
+    pass-score: ${HOLODECK_PASS_SCORE:7}
+    max-image-bytes: ${HOLODECK_MAX_IMAGE_BYTES:100000}
+    # A session token allows this many turns (each: build, look, at most one fix, look again).
+    turns-per-session: ${HOLODECK_TURNS_PER_SESSION:8}
+    session-minutes: ${HOLODECK_SESSION_MINUTES:120}
+    # Private bucket for session state and traces (30-day expiry, see infra). Blank: kept in memory (local runs).
+    bucket: ${HOLODECK_BUCKET:}
+    # Signs share links (EC P-256 private key, PKCS#8 base64; the public half is web/public/holodeck/share-key.json).
+    share-key: ${HOLODECK_SHARE_KEY:}
     pricing: { input: 0.10, output: 0.50, cache-read: 0.01, cache-write: 0.125 }
 
 springdoc:

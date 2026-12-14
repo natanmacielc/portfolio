@@ -1,0 +1,25 @@
+{
+  "description": "The Holodeck agent's catalogue: the only things it can place. Sizes are width, height, depth in metres at scale 1. Every asset is built procedurally in web/src/lib/holodeck/assets.ts; nothing is downloaded. kind: weather fills the whole scene (one at most), effect attaches to things, everything else stands on the floor or on another object.",
+  "assets": [
+    { "id": "wall", "kind": "structure", "size": [4, 3, 0.2], "description": "Wall segment, 4 m wide and 3 m high. Rotate and line up several to make a room; windows go on it." },
+    { "id": "window", "kind": "structure", "size": [1.4, 1.2, 0.1], "description": "Framed glass window. Place it on a wall; it shows the sky, so it reads as night or day." },
+    { "id": "server_rack", "kind": "furniture", "size": [0.6, 2, 1], "description": "Server rack with blinking status lights. Put several next to each other for a data centre aisle." },
+    { "id": "desk", "kind": "furniture", "size": [1.6, 0.75, 0.8], "description": "Office desk. Monitors, mugs and lamps go on it; a chair goes in front of it." },
+    { "id": "chair", "kind": "furniture", "size": [0.55, 0.95, 0.55], "description": "Office chair on wheels." },
+    { "id": "monitor", "kind": "prop", "size": [0.6, 0.42, 0.2], "description": "Computer monitor with a glowing screen. Goes on a desk." },
+    { "id": "lamp", "kind": "prop", "size": [0.4, 1.6, 0.4], "description": "Floor lamp that casts warm light around it. The only light source besides fire, screens and the sky." },
+    { "id": "mug", "kind": "prop", "size": [0.1, 0.12, 0.1], "description": "Coffee mug. Goes on a desk or a table." },
+    { "id": "plant", "kind": "prop", "size": [0.5, 1, 0.5], "description": "Potted plant with broad leaves." },
+    { "id": "bookshelf", "kind": "furniture", "size": [1.2, 2, 0.4], "description": "Tall bookshelf full of books. Stands against a wall." },
+    { "id": "crate", "kind": "prop", "size": [0.8, 0.8, 0.8], "description": "Wooden crate. Stack them on each other or use them as a table." },
+    { "id": "person", "kind": "creature", "size": [0.5, 1.75, 0.3], "description": "Faceless low-poly person standing. Use facing to make them look at something." },
+    { "id": "cat", "kind": "creature", "size": [0.25, 0.3, 0.5], "description": "Small cat. Can sit on desks, crates and benches." },
+    { "id": "tree", "kind": "nature", "size": [2, 4, 2], "description": "Leafy tree. Outdoors only." },
+    { "id": "rock", "kind": "nature", "size": [1, 0.6, 1], "description": "Boulder. Outdoors, or as a seat by a campfire." },
+    { "id": "bench", "kind": "furniture", "size": [1.6, 0.5, 0.5], "description": "Wooden park bench." },
+    { "id": "fire", "kind": "effect", "size": [0.6, 0.8, 0.6], "description": "Flames that flicker and light up what is around them. Put it on or inside an object, or on the floor for a campfire." },
+    { "id": "smoke", "kind": "effect", "size": [0.8, 2, 0.8], "description": "Grey smoke rising. Put it on or next to whatever is burning." },
+    { "id": "rain", "kind": "weather", "size": [20, 6, 20], "description": "Rain over the whole scene. One at most; its position is ignored." },
+    { "id": "snow", "kind": "weather", "size": [20, 6, 20], "description": "Snow falling over the whole scene. One at most; its position is ignored." }
+  ]
+}

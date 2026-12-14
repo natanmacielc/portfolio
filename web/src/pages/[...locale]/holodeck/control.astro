@@ -1,0 +1,54 @@
+---
+import Base from '../../../layouts/Base.astro';
+import PageHero from '../../../components/layout/PageHero.astro';
+import Control from '../../../components/holodeck/Control.svelte';
+import { HOLODECK_ENABLED } from '../../../lib/site';
+import { localeParams, localeFromParam, href, t } from '../../../i18n/utils';
+import type { UiKey } from '../../../i18n/ui';
+import replays from '@content/holodeck/replays.json';
+
+// The Holodeck control room. Live stats come from GET /api/holodeck/stats when HOLODECK_ENABLED; until then the page
+// shows the measured totals of the kill-test run that the recorded replays come from (content/holodeck/replays.json).
+export const getStaticPaths = () => localeParams();
+const lang = localeFromParam(Astro.params.locale);
+const fill = (key: UiKey, vars: Record<string, string | number>) => t(lang, key).replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+const { source, summary: k } = replays;
+const locale = lang === 'pt' ? 'pt-BR' : 'en-GB';
+const runDate = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${source.runDate}T00:00:00Z`));
+const secs = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+const usd = (n: number) => `US$ ${n.toFixed(4)}`;
+---
+<Base lang={lang} title={t(lang, 'control.title')} description={t(lang, 'control.description')}>
+  <PageHero kicker={t(lang, 'control.kicker')} title={t(lang, 'control.heading')} lede={t(lang, 'control.lede')} />
+
+  <section class="container control">
+    {HOLODECK_ENABLED ? (
+      <Control client:load lang={lang} holodeckHref={href(lang, '/holodeck')} contactHref={href(lang, '/contact')} />
+    ) : (
+      <div class="kill">
+        <p class="off">{t(lang, 'control.off')}</p>
+        <h2>{fill('control.kill', { date: runDate, prompts: k.prompts, model: source.model })}</h2>
+        <dl class="tiles">
+          <div class="card tile"><dt>{t(lang, 'control.killFirstTry')}</dt><dd class="tile__value">{k.firstTryPasses}/{k.prompts}</dd></div>
+          <div class="card tile"><dt>{t(lang, 'control.killUplift')}</dt><dd class="tile__value">+{k.meanUplift.toFixed(2)}</dd><dd class="muted mono">n = {k.neededFix}</dd></div>
+          <div class="card tile"><dt>{t(lang, 'control.killCost')}</dt><dd class="tile__value">{usd(k.costUsd)}</dd><dd class="muted mono">{usd(k.costPerPromptUsd)} {t(lang, 'control.killCostPer')}</dd></div>
+          <div class="card tile"><dt>{t(lang, 'control.killBuild')}</dt><dd class="tile__value">{secs(k.medianLatencyMs.build)} / {secs(k.medianLatencyMs.check)} / {secs(k.medianLatencyMs.fix)}</dd></div>
+          <div class="card tile"><dt>{t(lang, 'control.killBlocked')}</dt><dd class="tile__value">{k.blockedCalls}</dd><dd class="muted mono">/ {k.toolCalls}</dd></div>
+        </dl>
+      </div>
+    )}
+    <p><a class="term-link" href={href(lang, '/holodeck')}>{t(lang, 'control.back')}</a></p>
+  </section>
+</Base>
+
+<style>
+  .control { display: grid; gap: var(--space-6); padding-bottom: var(--space-9); }
+  .kill { display: grid; gap: var(--space-4); }
+  .kill h2 { font-size: var(--step-2); }
+  .off { color: var(--fg-2); max-width: 70ch; }
+  dl, dd { margin: 0; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--space-4); }
+  .tile { display: grid; gap: var(--space-2); align-content: start; }
+  .tile dt { color: var(--fg-2); }
+  .tile__value { font-family: var(--font-display); font-size: var(--step-3); color: var(--fg); overflow-wrap: anywhere; }
+</style>

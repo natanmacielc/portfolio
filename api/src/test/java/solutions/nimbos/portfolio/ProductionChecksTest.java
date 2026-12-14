@@ -28,6 +28,24 @@ class ProductionChecksTest {
     }
 
     @Test
+    void refusesToStartTheHolodeckWithoutItsOwnKeyItsBucketOrItsShareKey() {
+        assertThatThrownBy(() -> new ProductionChecks(production().withProperty("app.holodeck.enabled", "true"), COMPLETE))
+                .hasMessageContaining("HOLODECK_API_KEY").hasMessageContaining("HOLODECK_BUCKET").hasMessageContaining("HOLODECK_SHARE_KEY");
+        // Ask's key is no substitute: the Holodeck spends only from its own workspace.
+        assertThatThrownBy(() -> new ProductionChecks(production().withProperty("app.holodeck.enabled", "true")
+                .withProperty("app.ask.api-key", "sk-ant-test").withProperty("app.holodeck.bucket", "traces")
+                .withProperty("app.holodeck.share-key", "test-share-key"), COMPLETE))
+                .hasMessageContaining("HOLODECK_API_KEY");
+        assertThatThrownBy(() -> new ProductionChecks(production().withProperty("app.holodeck.enabled", "true")
+                .withProperty("app.holodeck.api-key", "sk-ant-test").withProperty("app.holodeck.bucket", "traces"), COMPLETE))
+                .hasMessageContaining("HOLODECK_SHARE_KEY");
+        assertThatCode(() -> new ProductionChecks(production().withProperty("app.holodeck.enabled", "true")
+                .withProperty("app.holodeck.api-key", "sk-ant-test").withProperty("app.holodeck.bucket", "traces")
+                .withProperty("app.holodeck.share-key", "test-share-key"), COMPLETE))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
     void localRunsSkipTheChecks() {
         assertThatCode(() -> new ProductionChecks(new MockEnvironment().withProperty("app.ask.enabled", "true"), COMPLETE)).doesNotThrowAnyException();
     }

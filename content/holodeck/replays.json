@@ -1,0 +1,1201 @@
+{
+  "source": {
+    "kind": "kill-test",
+    "run": "20261214-095544",
+    "runDate": "2026-12-14",
+    "model": "claude-haiku-5-5",
+    "effort": "low",
+    "passScore": 7
+  },
+  "summary": {
+    "prompts": 5,
+    "firstTryPasses": 1,
+    "neededFix": 4,
+    "meanUplift": 1.75,
+    "meanUpliftVsControl": 2,
+    "mustMissesBefore": 5,
+    "mustMissesFinal": 0,
+    "toolCalls": 66,
+    "blockedCalls": 11,
+    "modelCalls": 26,
+    "costUsd": 0.00855858,
+    "costPerPromptUsd": 0.0017117159999999998,
+    "medianLatencyMs": {
+      "build": 6223,
+      "render": 1308,
+      "check": 1662,
+      "checkControl": 1724,
+      "fix": 3323,
+      "renderAfter": 1425,
+      "checkAfter": 1785
+    }
+  },
+  "replays": [
+    {
+      "id": "server-room-fire",
+      "prompt": "A server room at 3 a.m., one rack on fire, rain on the window.",
+      "narration": [
+        "Dimming the lights for a 3 a.m. server room with one rack on fire."
+      ],
+      "before": {
+        "version": 1,
+        "objects": [
+          {
+            "id": "wall-1",
+            "asset": "wall",
+            "position": {
+              "x": -2,
+              "y": 0,
+              "z": -4
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "wall-2",
+            "asset": "wall",
+            "position": {
+              "x": 2,
+              "y": 0,
+              "z": -4
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "wall-3",
+            "asset": "wall",
+            "position": {
+              "x": -4,
+              "y": 0,
+              "z": -2
+            },
+            "rotation": 90,
+            "scale": 1
+          },
+          {
+            "id": "wall-4",
+            "asset": "wall",
+            "position": {
+              "x": 4,
+              "y": 0,
+              "z": -2
+            },
+            "rotation": -90,
+            "scale": 1
+          },
+          {
+            "id": "server_rack-1",
+            "asset": "server_rack",
+            "position": {
+              "x": -2.5,
+              "y": 0,
+              "z": -3
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "server_rack-2",
+            "asset": "server_rack",
+            "position": {
+              "x": -1.8,
+              "y": 0,
+              "z": -3
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "server_rack-3",
+            "asset": "server_rack",
+            "position": {
+              "x": -1.1,
+              "y": 0,
+              "z": -3
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "server_rack-4",
+            "asset": "server_rack",
+            "position": {
+              "x": -0.4,
+              "y": 0,
+              "z": -3
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "server_rack-5",
+            "asset": "server_rack",
+            "position": {
+              "x": 0.3,
+              "y": 0,
+              "z": -3
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "rain-1",
+            "asset": "rain",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": 0,
+            "scale": 1
+          }
+        ],
+        "light": {
+          "time": "night"
+        },
+        "camera": {
+          "preset": "wide"
+        }
+      },
+      "check": {
+        "score": 4,
+        "missing": [
+          "fire",
+          "window",
+          "rain on the window"
+        ],
+        "wrong": [
+          "server_rack not clearly on fire, no flames visible",
+          "rain appears as falling streaks rather than on a window",
+          "scene is dark blue night with no clear server room walls or layout"
+        ]
+      },
+      "fix": {
+        "narration": [
+          "Adding flames to one rack and a night window on the back wall."
+        ],
+        "after": {
+          "version": 1,
+          "objects": [
+            {
+              "id": "wall-1",
+              "asset": "wall",
+              "position": {
+                "x": -2,
+                "y": 0,
+                "z": -4
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "wall-2",
+              "asset": "wall",
+              "position": {
+                "x": 2,
+                "y": 0,
+                "z": -4
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "wall-3",
+              "asset": "wall",
+              "position": {
+                "x": -4,
+                "y": 0,
+                "z": -2
+              },
+              "rotation": 90,
+              "scale": 1
+            },
+            {
+              "id": "wall-4",
+              "asset": "wall",
+              "position": {
+                "x": 4,
+                "y": 0,
+                "z": -2
+              },
+              "rotation": -90,
+              "scale": 1
+            },
+            {
+              "id": "server_rack-1",
+              "asset": "server_rack",
+              "position": {
+                "x": -2.5,
+                "y": 0,
+                "z": -3
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "server_rack-2",
+              "asset": "server_rack",
+              "position": {
+                "x": -1.8,
+                "y": 0,
+                "z": -3
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "server_rack-3",
+              "asset": "server_rack",
+              "position": {
+                "x": -1.1,
+                "y": 0,
+                "z": -3
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "server_rack-4",
+              "asset": "server_rack",
+              "position": {
+                "x": -0.4,
+                "y": 0,
+                "z": -3
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "server_rack-5",
+              "asset": "server_rack",
+              "position": {
+                "x": 0.3,
+                "y": 0,
+                "z": -3
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "rain-1",
+              "asset": "rain",
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "fire-1",
+              "asset": "fire",
+              "position": {
+                "x": -1.1,
+                "y": 2,
+                "z": -3
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "window-1",
+              "asset": "window",
+              "position": {
+                "x": 2,
+                "y": 1,
+                "z": -3.84
+              },
+              "rotation": 0,
+              "scale": 1
+            }
+          ],
+          "light": {
+            "time": "night"
+          },
+          "camera": {
+            "preset": "wide"
+          }
+        },
+        "check": {
+          "score": 7,
+          "missing": [
+            "person",
+            "cat"
+          ],
+          "wrong": [
+            "fire is small and sits on top of rack rather than engulfing it",
+            "server_rack count looks like one or two racks rather than a clear room of racks",
+            "window shows no visible rain streaks on glass; rain is outside the room"
+          ]
+        }
+      }
+    },
+    {
+      "id": "friday-deploy",
+      "prompt": "The office after a failed Friday deploy.",
+      "narration": [
+        "A failed Friday deploy, so I'm dimming the lights and building the office."
+      ],
+      "before": {
+        "version": 1,
+        "objects": [
+          {
+            "id": "wall-1",
+            "asset": "wall",
+            "position": {
+              "x": -2,
+              "y": 0,
+              "z": -4
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "wall-2",
+            "asset": "wall",
+            "position": {
+              "x": 2,
+              "y": 0,
+              "z": -4
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "wall-3",
+            "asset": "wall",
+            "position": {
+              "x": -4,
+              "y": 0,
+              "z": -2
+            },
+            "rotation": 90,
+            "scale": 1
+          },
+          {
+            "id": "wall-4",
+            "asset": "wall",
+            "position": {
+              "x": 4,
+              "y": 0,
+              "z": -2
+            },
+            "rotation": -90,
+            "scale": 1
+          },
+          {
+            "id": "server_rack-1",
+            "asset": "server_rack",
+            "position": {
+              "x": -2.5,
+              "y": 0,
+              "z": -3.4
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "server_rack-2",
+            "asset": "server_rack",
+            "position": {
+              "x": -1.8,
+              "y": 0,
+              "z": -3.4
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "server_rack-3",
+            "asset": "server_rack",
+            "position": {
+              "x": -1.1,
+              "y": 0,
+              "z": -3.4
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "desk-1",
+            "asset": "desk",
+            "position": {
+              "x": -1,
+              "y": 0,
+              "z": -1.5
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "desk-2",
+            "asset": "desk",
+            "position": {
+              "x": 1.5,
+              "y": 0,
+              "z": -1.5
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "lamp-1",
+            "asset": "lamp",
+            "position": {
+              "x": 3.2,
+              "y": 0,
+              "z": -3.2
+            },
+            "rotation": 0,
+            "scale": 1
+          }
+        ],
+        "light": {
+          "time": "night",
+          "color": "#8899ff",
+          "intensity": 0.6
+        },
+        "camera": {
+          "preset": "wide"
+        }
+      },
+      "check": {
+        "score": 4,
+        "missing": [
+          "desk",
+          "monitor",
+          "person"
+        ],
+        "wrong": [
+          "scene is a bare room with no office clutter",
+          "lighting is dim night blue rather than an office at work",
+          "server_rack shows as lit box cluster with weak read of failure"
+        ]
+      },
+      "fix": {
+        "narration": [
+          "Adding the desk clutter, a worker, and some smoke from the racks, then warming the light for a late-night office."
+        ],
+        "after": {
+          "version": 1,
+          "objects": [
+            {
+              "id": "wall-1",
+              "asset": "wall",
+              "position": {
+                "x": -2,
+                "y": 0,
+                "z": -4
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "wall-2",
+              "asset": "wall",
+              "position": {
+                "x": 2,
+                "y": 0,
+                "z": -4
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "wall-3",
+              "asset": "wall",
+              "position": {
+                "x": -4,
+                "y": 0,
+                "z": -2
+              },
+              "rotation": 90,
+              "scale": 1
+            },
+            {
+              "id": "wall-4",
+              "asset": "wall",
+              "position": {
+                "x": 4,
+                "y": 0,
+                "z": -2
+              },
+              "rotation": -90,
+              "scale": 1
+            },
+            {
+              "id": "server_rack-1",
+              "asset": "server_rack",
+              "position": {
+                "x": -2.5,
+                "y": 0,
+                "z": -3.4
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "server_rack-2",
+              "asset": "server_rack",
+              "position": {
+                "x": -1.8,
+                "y": 0,
+                "z": -3.4
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "server_rack-3",
+              "asset": "server_rack",
+              "position": {
+                "x": -1.1,
+                "y": 0,
+                "z": -3.4
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "desk-1",
+              "asset": "desk",
+              "position": {
+                "x": -1,
+                "y": 0,
+                "z": -1.5
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "desk-2",
+              "asset": "desk",
+              "position": {
+                "x": 1.5,
+                "y": 0,
+                "z": -1.5
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "lamp-1",
+              "asset": "lamp",
+              "position": {
+                "x": 3.2,
+                "y": 0,
+                "z": -3.2
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "monitor-1",
+              "asset": "monitor",
+              "position": {
+                "x": -1,
+                "y": 0.75,
+                "z": -1.5
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "mug-1",
+              "asset": "mug",
+              "position": {
+                "x": 1.5,
+                "y": 0.75,
+                "z": -1.5
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "chair-1",
+              "asset": "chair",
+              "position": {
+                "x": -1,
+                "y": 0,
+                "z": -0.52
+              },
+              "rotation": 180,
+              "scale": 1
+            },
+            {
+              "id": "person-1",
+              "asset": "person",
+              "position": {
+                "x": 1.5,
+                "y": 0,
+                "z": -0.65
+              },
+              "rotation": 180,
+              "scale": 1
+            },
+            {
+              "id": "smoke-1",
+              "asset": "smoke",
+              "position": {
+                "x": -1.8,
+                "y": 2,
+                "z": -3.4
+              },
+              "rotation": 0,
+              "scale": 1
+            }
+          ],
+          "light": {
+            "time": "dusk",
+            "color": "#ffcc99",
+            "intensity": 0.9
+          },
+          "camera": {
+            "preset": "wide"
+          }
+        },
+        "check": {
+          "score": 6,
+          "missing": [
+            "mug",
+            "crate",
+            "rain"
+          ],
+          "wrong": [
+            "smoke is faint and rises from the server rack rather than reading as an incident",
+            "room lighting is warm and calm instead of tense or post-failure",
+            "server rack is dark and lit only by small dots, so the failure cue is weak"
+          ]
+        }
+      }
+    },
+    {
+      "id": "snowy-campfire",
+      "prompt": "A campfire in a snowy forest at dusk, with a cat on a bench watching it.",
+      "narration": [
+        "A campfire in the snow, with a cat keeping an eye on it. Dusk, naturally.",
+        "The scene's items need the `spawn` tool, not asset names as tool names. Retrying the build with that."
+      ],
+      "before": {
+        "version": 1,
+        "objects": [
+          {
+            "id": "snow-1",
+            "asset": "snow",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "fire-1",
+            "asset": "fire",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "rock-1",
+            "asset": "rock",
+            "position": {
+              "x": -1,
+              "y": 0,
+              "z": 0.6
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "rock-2",
+            "asset": "rock",
+            "position": {
+              "x": -0.8,
+              "y": 0,
+              "z": -0.9
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "bench-1",
+            "asset": "bench",
+            "position": {
+              "x": 1.8,
+              "y": 0,
+              "z": 0.4
+            },
+            "rotation": -90,
+            "scale": 1
+          },
+          {
+            "id": "cat-1",
+            "asset": "cat",
+            "position": {
+              "x": 1.8,
+              "y": 0.5,
+              "z": 0.4
+            },
+            "rotation": -90,
+            "scale": 1
+          },
+          {
+            "id": "tree-1",
+            "asset": "tree",
+            "position": {
+              "x": -4,
+              "y": 0,
+              "z": -3
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "tree-2",
+            "asset": "tree",
+            "position": {
+              "x": 3.5,
+              "y": 0,
+              "z": -3.5
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "tree-3",
+            "asset": "tree",
+            "position": {
+              "x": -5,
+              "y": 0,
+              "z": 2
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "tree-4",
+            "asset": "tree",
+            "position": {
+              "x": 5,
+              "y": 0,
+              "z": 1.5
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "tree-5",
+            "asset": "tree",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": -6
+            },
+            "rotation": 0,
+            "scale": 1
+          }
+        ],
+        "light": {
+          "time": "dusk"
+        },
+        "camera": {
+          "preset": "wide"
+        }
+      },
+      "check": {
+        "score": 4,
+        "missing": [
+          "snow on ground",
+          "cat",
+          "bench"
+        ],
+        "wrong": [
+          "no visible snow despite snowy forest request",
+          "fire is small and dim compared to campfire focus",
+          "scene looks like night rather than dusk"
+        ]
+      },
+      "fix": {
+        "narration": [
+          "I'll enlarge the fire, brighten the dusk, and seat the cat properly on the bench."
+        ],
+        "after": {
+          "version": 1,
+          "objects": [
+            {
+              "id": "snow-1",
+              "asset": "snow",
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "fire-1",
+              "asset": "fire",
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": 0,
+              "scale": 2.5
+            },
+            {
+              "id": "rock-1",
+              "asset": "rock",
+              "position": {
+                "x": -1,
+                "y": 0,
+                "z": 0.6
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "rock-2",
+              "asset": "rock",
+              "position": {
+                "x": -0.8,
+                "y": 0,
+                "z": -0.9
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "bench-1",
+              "asset": "bench",
+              "position": {
+                "x": 1.8,
+                "y": 0,
+                "z": 0.4
+              },
+              "rotation": -90,
+              "scale": 1
+            },
+            {
+              "id": "cat-1",
+              "asset": "cat",
+              "position": {
+                "x": 1.8,
+                "y": 0.5,
+                "z": 0.4
+              },
+              "rotation": -90,
+              "scale": 1
+            },
+            {
+              "id": "tree-1",
+              "asset": "tree",
+              "position": {
+                "x": -4,
+                "y": 0,
+                "z": -3
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "tree-2",
+              "asset": "tree",
+              "position": {
+                "x": 3.5,
+                "y": 0,
+                "z": -3.5
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "tree-3",
+              "asset": "tree",
+              "position": {
+                "x": -5,
+                "y": 0,
+                "z": 2
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "tree-4",
+              "asset": "tree",
+              "position": {
+                "x": 5,
+                "y": 0,
+                "z": 1.5
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "tree-5",
+              "asset": "tree",
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": -6
+              },
+              "rotation": 0,
+              "scale": 1
+            }
+          ],
+          "light": {
+            "time": "dusk",
+            "intensity": 1.1
+          },
+          "camera": {
+            "preset": "wide"
+          }
+        },
+        "check": {
+          "score": 5,
+          "missing": [
+            "snow on ground",
+            "cat",
+            "bench"
+          ],
+          "wrong": [
+            "scene is at night with purple sky rather than dusk",
+            "ground is dark brown not snowy",
+            "small dark figure near fire is unclear, may not read as cat"
+          ]
+        }
+      }
+    },
+    {
+      "id": "reading-corner",
+      "prompt": "A cosy reading corner at night: a bookshelf, a lamp, a plant and a chair.",
+      "narration": [
+        "A reading corner after dark, with the lamp doing most of the work."
+      ],
+      "before": {
+        "version": 1,
+        "objects": [
+          {
+            "id": "bookshelf-1",
+            "asset": "bookshelf",
+            "position": {
+              "x": -1.5,
+              "y": 0,
+              "z": -3.5
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "chair-1",
+            "asset": "chair",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": -1.5
+            },
+            "rotation": -143.1,
+            "scale": 1
+          },
+          {
+            "id": "lamp-1",
+            "asset": "lamp",
+            "position": {
+              "x": 0.9,
+              "y": 0,
+              "z": -1.8
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "plant-1",
+            "asset": "plant",
+            "position": {
+              "x": -2.7,
+              "y": 0,
+              "z": -2.5
+            },
+            "rotation": 0,
+            "scale": 1
+          }
+        ],
+        "light": {
+          "time": "night"
+        },
+        "camera": {
+          "preset": "wide"
+        }
+      },
+      "check": {
+        "score": 8,
+        "missing": [
+          "wall"
+        ],
+        "wrong": [
+          "chair is dark and hard to read against the floor",
+          "no visible walls to enclose the reading corner"
+        ]
+      },
+      "fix": null
+    },
+    {
+      "id": "park-dawn",
+      "prompt": "A quiet park at dawn: two trees with a bench between them and someone standing nearby.",
+      "narration": [
+        "A quiet dawn park, coming up: two trees, a bench, and one patient person."
+      ],
+      "before": {
+        "version": 1,
+        "objects": [
+          {
+            "id": "tree-1",
+            "asset": "tree",
+            "position": {
+              "x": -2,
+              "y": 0,
+              "z": -2
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "tree-2",
+            "asset": "tree",
+            "position": {
+              "x": 2,
+              "y": 0,
+              "z": -2
+            },
+            "rotation": 0,
+            "scale": 1
+          },
+          {
+            "id": "bench-1",
+            "asset": "bench",
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": -2
+            },
+            "rotation": -90,
+            "scale": 1
+          },
+          {
+            "id": "person-1",
+            "asset": "person",
+            "position": {
+              "x": 1,
+              "y": 0,
+              "z": 0
+            },
+            "rotation": -153.4,
+            "scale": 1
+          }
+        ],
+        "light": {
+          "time": "dawn"
+        },
+        "camera": {
+          "preset": "wide"
+        }
+      },
+      "check": {
+        "score": 6,
+        "missing": [
+          "dawn light, sky is peach but scene reads as dusk-like warm sunset",
+          "bench is small and dark, hard to read as a bench"
+        ],
+        "wrong": [
+          "bench sits in front of trees rather than clearly between them",
+          "ground is flat dark brown with no park cues like grass or paths",
+          "person is dark and blends into the background"
+        ]
+      },
+      "fix": {
+        "narration": [
+          "Adjusting the dawn light, enlarging the bench, and lightening the person so they stand out."
+        ],
+        "after": {
+          "version": 1,
+          "objects": [
+            {
+              "id": "tree-1",
+              "asset": "tree",
+              "position": {
+                "x": -2,
+                "y": 0,
+                "z": -2
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "tree-2",
+              "asset": "tree",
+              "position": {
+                "x": 2,
+                "y": 0,
+                "z": -2
+              },
+              "rotation": 0,
+              "scale": 1
+            },
+            {
+              "id": "bench-1",
+              "asset": "bench",
+              "position": {
+                "x": 0,
+                "y": 0,
+                "z": -2
+              },
+              "rotation": 0,
+              "scale": 1.6
+            },
+            {
+              "id": "person-1",
+              "asset": "person",
+              "position": {
+                "x": 1,
+                "y": 0,
+                "z": 0
+              },
+              "rotation": -153.4,
+              "scale": 1,
+              "color": "#f2c9a0"
+            }
+          ],
+          "light": {
+            "time": "dawn",
+            "color": "#cfe3ff",
+            "intensity": 1.1
+          },
+          "camera": {
+            "preset": "wide"
+          }
+        },
+        "check": {
+          "score": 7,
+          "missing": [
+            "dawn light, warm sunrise glow",
+            "soft morning mood"
+          ],
+          "wrong": [
+            "sky is flat pink-grey, lighting reads as overcast or dusk rather than dawn",
+            "bench sits in front of trees rather than clearly between them",
+            "scene lacks park details like grass or path"
+          ]
+        }
+      }
+    }
+  ]
+}

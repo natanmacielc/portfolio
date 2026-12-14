@@ -2,7 +2,7 @@
   "ci": {
     "collect": {
       "staticDistDir": "./web/dist",
-      "url": ["/index.html", "/ai/index.html", "/resume/index.html", "/blog/idempotency-in-settlement/index.html", "/connect/index.html"],
+      "url": ["/index.html", "/ai/index.html", "/resume/index.html", "/blog/idempotency-in-settlement/index.html", "/connect/index.html", "/holodeck/index.html"],
       "settings": { "preset": "desktop", "skipAudits": ["robots-txt"] }
     },
     "assert": {

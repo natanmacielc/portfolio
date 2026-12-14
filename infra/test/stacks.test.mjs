@@ -101,3 +101,32 @@ test('the bootstrap execution policy can\'t touch the CI role, the OIDC provider
   const dns = allows.find((s) => s.Sid === 'DnsOnlyTheSitesOwnRecords');
   assert.equal(dns.Resource, `arn:aws:route53:::hostedzone/${cdk.context.hostedZoneId}`);
 });
+
+test('the Holodeck is off by default: no traces bucket, no bucket access, the API switch says false', () => {
+  assert.equal(cdk.context.holodeckEnabled, false);
+  assert.equal(resources(t.site, 'AWS::S3::Bucket').length, 1, 'only the site bucket');
+  const [fn] = resources(t.site, 'AWS::Lambda::Function').filter((f) => f.Properties.Environment?.Variables?.APP_SSM_PATH);
+  assert.equal(fn.Properties.Environment.Variables.HOLODECK_ENABLED, 'false');
+  assert.equal(fn.Properties.Environment.Variables.HOLODECK_BUCKET, undefined);
+});
+
+test('with the Holodeck on, the API writes only holodeck/ in a private, TLS-only bucket that forgets after 30 days', () => {
+  const on = synth({ holodeckEnabled: true }).site;
+  const buckets = on.findResources('AWS::S3::Bucket');
+  const [id, traces] = Object.entries(buckets).find(([k]) => k.startsWith('HolodeckTraces'));
+  assert.deepEqual(traces.Properties.PublicAccessBlockConfiguration, { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true });
+  assert.equal(traces.Properties.LifecycleConfiguration.Rules[0].ExpirationInDays, 30);
+  assert.equal(traces.DeletionPolicy, 'Retain');
+  const policy = Object.values(on.findResources('AWS::S3::BucketPolicy')).find((p) => text(p.Properties.Bucket).includes(id));
+  assert.match(text(policy.Properties.PolicyDocument), /aws:SecureTransport/);
+  const [fn] = resources(on, 'AWS::Lambda::Function').filter((f) => f.Properties.Environment?.Variables?.APP_SSM_PATH);
+  assert.equal(fn.Properties.Environment.Variables.HOLODECK_ENABLED, 'true');
+  assert.match(text(fn.Properties.Environment.Variables.HOLODECK_BUCKET), new RegExp(id));
+  const s3 = statements(on).filter((s) => list(s.Action).some((a) => a.startsWith('s3:')) && text(s.Resource).includes(id));
+  assert.deepEqual(s3.flatMap((s) => list(s.Action)).sort(), ['s3:GetObject', 's3:ListBucket', 's3:PutObject']);
+  for (const s of s3) {
+    // List covers the bucket (S3 needs it to answer 404 for a missing key); objects only under holodeck/.
+    if (!list(s.Action).includes('s3:ListBucket')) assert.match(text(s.Resource), /\/holodeck\/\*/);
+  }
+  assert.ok(!statements(on).some((s) => list(s.Action).some((a) => /^s3:(\*|Delete)/.test(a)) && text(s.Resource).includes(id)), 'no delete, no wildcard');
+});

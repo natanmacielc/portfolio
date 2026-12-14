@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scene.schema.json",
+  "title": "Holodeck scene graph",
+  "description": "What the Holodeck agent builds and the browser renders. Shared by the API (SceneOps validates every tool call and every scene against it) and the web renderer. $defs/tools holds the input schema of each of the agent's 6 tools. The asset enum must match content/holodeck/assets.json (content:check enforces it). Units are metres and degrees; y is up; the floor spans -10..10 on x and z.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "objects", "light", "camera"],
+  "properties": {
+    "version": { "const": 1 },
+    "objects": { "type": "array", "maxItems": 60, "items": { "$ref": "#/$defs/object" } },
+    "light": { "$ref": "#/$defs/light" },
+    "camera": { "$ref": "#/$defs/camera" }
+  },
+  "$defs": {
+    "assetId": {
+      "enum": ["wall", "window", "server_rack", "desk", "chair", "monitor", "lamp", "mug", "plant", "bookshelf", "crate", "person", "cat", "tree", "rock", "bench", "fire", "smoke", "rain", "snow"]
+    },
+    "objectId": { "type": "string", "pattern": "^[a-z_]{1,20}-[0-9]{1,3}$", "description": "An id from the current scene, like server_rack-2." },
+    "coord": { "type": "number", "minimum": -10, "maximum": 10 },
+    "height": { "type": "number", "minimum": 0, "maximum": 6 },
+    "rotation": { "type": "number", "minimum": -180, "maximum": 180, "description": "Turn around the vertical axis, in degrees. 0 faces the camera (+z)." },
+    "scale": { "type": "number", "minimum": 0.25, "maximum": 3, "description": "Size multiplier; 1 is the catalogue size." },
+    "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "Hex colour like #ff8800." },
+    "animation": { "enum": ["none", "flicker", "spin", "bob", "pulse", "sway"] },
+    "position": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": { "x": { "$ref": "#/$defs/coord" }, "y": { "$ref": "#/$defs/height" }, "z": { "$ref": "#/$defs/coord" } }
+    },
+    "object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "asset", "position", "rotation", "scale"],
+      "properties": {
+        "id": { "$ref": "#/$defs/objectId" },
+        "asset": { "$ref": "#/$defs/assetId" },
+        "position": { "$ref": "#/$defs/position" },
+        "rotation": { "$ref": "#/$defs/rotation" },
+        "scale": { "$ref": "#/$defs/scale" },
+        "color": { "$ref": "#/$defs/color" },
+        "animation": { "$ref": "#/$defs/animation" }
+      }
+    },
+    "timeOfDay": { "enum": ["night", "dawn", "day", "dusk"] },
+    "light": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["time"],
+      "properties": {
+        "time": { "$ref": "#/$defs/timeOfDay" },
+        "color": { "$ref": "#/$defs/color" },
+        "intensity": { "type": "number", "minimum": 0.2, "maximum": 1.5 }
+      }
+    },
+    "cameraPreset": { "enum": ["wide", "close", "top", "low"] },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["preset"],
+      "properties": { "preset": { "$ref": "#/$defs/cameraPreset" }, "target": { "$ref": "#/$defs/objectId" } }
+    },
+    "at": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "z"],
+      "description": "A spot on the floor. y (height) is optional; leave it out to stand on the floor.",
+      "properties": { "x": { "$ref": "#/$defs/coord" }, "z": { "$ref": "#/$defs/coord" }, "y": { "$ref": "#/$defs/height" } }
+    },
+    "relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "target"],
+      "description": "Place relative to an object; the server works out the coordinates from the catalogue sizes. Prefer this over raw coordinates.",
+      "properties": {
+        "type": { "enum": ["on", "inside", "next_to", "in_front_of", "behind"] },
+        "target": { "$ref": "#/$defs/objectId" }
+      }
+    },
+    "tools": {
+      "spawn": {
+        "description": "Add 1 to 8 copies of a catalogue asset. Place them with relation (preferred) or at; with neither, they go to a free spot near the centre. Copies line up side by side. Returns the new ids.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["asset"],
+        "properties": {
+          "asset": { "$ref": "#/$defs/assetId" },
+          "count": { "type": "integer", "minimum": 1, "maximum": 8 },
+          "relation": { "$ref": "#/$defs/relation" },
+          "at": { "$ref": "#/$defs/at" },
+          "facing": { "$ref": "#/$defs/objectId" },
+          "rotation": { "$ref": "#/$defs/rotation" },
+          "scale": { "$ref": "#/$defs/scale" },
+          "color": { "$ref": "#/$defs/color" }
+        }
+      },
+      "transform": {
+        "description": "Move, turn, resize or recolour an existing object. Only the fields you give change.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": {
+          "id": { "$ref": "#/$defs/objectId" },
+          "relation": { "$ref": "#/$defs/relation" },
+          "at": { "$ref": "#/$defs/at" },
+          "facing": { "$ref": "#/$defs/objectId" },
+          "rotation": { "$ref": "#/$defs/rotation" },
+          "scale": { "$ref": "#/$defs/scale" },
+          "color": { "$ref": "#/$defs/color" }
+        }
+      },
+      "remove": {
+        "description": "Remove an object from the scene.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id"],
+        "properties": { "id": { "$ref": "#/$defs/objectId" } }
+      },
+      "light": {
+        "description": "Set the time of day (sky and sun), and optionally a colour tint and brightness for the whole scene.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["time"],
+        "properties": {
+          "time": { "$ref": "#/$defs/timeOfDay" },
+          "color": { "$ref": "#/$defs/color" },
+          "intensity": { "type": "number", "minimum": 0.2, "maximum": 1.5 }
+        }
+      },
+      "animate": {
+        "description": "Give an object a looping animation preset, or none to stop it.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "preset"],
+        "properties": { "id": { "$ref": "#/$defs/objectId" }, "preset": { "$ref": "#/$defs/animation" } }
+      },
+      "camera": {
+        "description": "Choose the camera framing, optionally aimed at one object.",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["preset"],
+        "properties": { "preset": { "$ref": "#/$defs/cameraPreset" }, "target": { "$ref": "#/$defs/objectId" } }
+      }
+    }
+  }
+}

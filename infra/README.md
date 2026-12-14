@@ -67,6 +67,8 @@ What stays outside AWS's free allowances, and how it is bounded:
    aws ssm put-parameter --name $P/RESEND_AUDIENCE_ID --type String --value '…'
    aws ssm put-parameter --name $P/GITHUB_TOKEN --type SecureString --value 'github_pat_…'
    aws ssm put-parameter --name $P/ANTHROPIC_API_KEY --type SecureString --value 'sk-ant-…'   # only with askEnabled
+   aws ssm put-parameter --name $P/HOLODECK_API_KEY --type SecureString --value 'sk-ant-…'    # only with holodeckEnabled: its own workspace, hard limit set first
+   node scripts/holodeck-share-key.mjs   # only with holodeckEnabled: prints the put-parameter for HOLODECK_SHARE_KEY
    ```
    Every parameter under the path becomes a property with the same name (`api/.../SsmParameters.java`). After
    changing one, redeploy: SnapStart captures them in the snapshot.

@@ -10,6 +10,9 @@ public class ApiException extends ErrorResponseException {
         super(status, Problems.of(status, code, detail), null);
     }
 
+    /** Any other typed error, e.g. the Holodeck's session states. */
+    public static ApiException of(HttpStatus status, String code, String d) { return new ApiException(status, code, d); }
+
     public static ApiException badRequest(String d) { return new ApiException(HttpStatus.BAD_REQUEST, "bad_request", d); }
     public static ApiException conflict(String d) { return new ApiException(HttpStatus.CONFLICT, "idempotency_in_flight", d); }
     public static ApiException unprocessable(String d) { return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "idempotency_key_reused", d); }

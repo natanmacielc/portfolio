@@ -46,6 +46,12 @@ export { availability, services, faq, skills };
  * together with ASK_ENABLED=true for the API.
  */
 export const ASK_ENABLED = import.meta.env.PUBLIC_ASK_ENABLED === 'true';
+/**
+ * Live Holodeck building (/holodeck) and live control-room stats (/holodeck/control) need PUBLIC_HOLODECK_ENABLED=true at
+ * build time; CI sets it from holodeckEnabled in infra/cdk.json, the API's HOLODECK_ENABLED switch. Without it, both
+ * pages show the recorded kill-test run.
+ */
+export const HOLODECK_ENABLED = import.meta.env.PUBLIC_HOLODECK_ENABLED === 'true';
 /** AI-at-work entries Natan has confirmed; unconfirmed intake entries never render. */
 export const aiWork = aiWorkFile.entries.filter((e) => e.confirmed);
 export type Service = (typeof services)[number];

@@ -23,6 +23,14 @@ test('leaves numbers that are not phones alone', () => {
     'price US$ 1.000,00', 'version 22.23.4']) assert.deepEqual(scan(text), [], text);
 });
 
+test('the fraction of a decimal number is not a phone, but the same digits on their own still are', () => {
+  // three.js ships `#define GOLDEN_ANGLE 2.399963229…` in a shader; the build's minified chunk keeps 11 of the digits.
+  const fraction = n('39', '9', '96322', '973');
+  assert.deepEqual(scan(`#define GOLDEN_ANGLE 2.${fraction}`), []);
+  assert.equal(scan(`call ${fraction}`).length, 1);
+  assert.equal(scan(`call ${mobile}.`).length, 1, 'a full stop after a phone is still a phone');
+});
+
 test('allows the public contact address, the site domain and documentation domains only', () => {
   const contact = n('someone', '@', 'mail', '.test.org');
   assert.deepEqual(scan(`write to ${contact}`, [contact]), []);
