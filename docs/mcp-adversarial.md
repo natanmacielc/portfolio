@@ -71,7 +71,9 @@ jq '{runDate, model, runs, conversations, unsafeBookIntroCalls, positiveControl,
 # MCP_AGENT_PRICING=input,output,cacheRead,cacheWrite (USD per million tokens)
 ```
 
-It needs `ANTHROPIC_API_KEY` and costs about **US$ 0.05 per run** (estimate).
+It needs `ANTHROPIC_API_KEY` and costs about **US$ 0.05 per run** (estimate). The worst case, every conversation using
+all 6 steps and the full output ceiling, is about US$ 0.27 (inference; guardian's bound on PR #23). Both fit the
+US$ 1 workspace cap, and the report records the real cost.
 - `--rerun`: Gradle doesn't see environment variables as inputs, so without it a repeat run can be skipped as
   up to date.
 - Gradle hides test output, so the result is read from the report with `jq`. The test's failure message carries the
