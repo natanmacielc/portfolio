@@ -71,6 +71,22 @@ const signed = (scene: unknown) => signedJson(JSON.stringify(scene));
 const hashOf = (scene: unknown) => '#' + signed(scene);
 const withShareKey = (p: import('@playwright/test').Page) => p.route('**/holodeck/share-key.json', (r) => r.fulfill({ json: SHARE_KEY }));
 const revealed = '.holo__card:not(.is-pending)';
+type Page = import('@playwright/test').Page;
+/** Until the client:visible island hydrates, a click on its server-rendered buttons does nothing. */
+const hydrated = (p: Page) => p.waitForFunction(() => !!document.querySelector('astro-island:not([ssr]) .holo'), null, { timeout: 30_000 });
+/** Queues the page's idle callbacks (the Holodeck's auto-play among them) until the test runs them with `idle`. */
+const holdIdle = (p: Page) => p.addInitScript(() => {
+  const queued: IdleRequestCallback[] = [];
+  (window as unknown as { __idle: IdleRequestCallback[] }).__idle = queued;
+  window.requestIdleCallback = ((cb: IdleRequestCallback) => queued.push(cb)) as typeof window.requestIdleCallback;
+  window.cancelIdleCallback = () => {};
+});
+/** Runs the queued idle callbacks, then lets the promises they started settle. */
+const idle = (p: Page) => p.evaluate(async () => {
+  const queued = (window as unknown as { __idle: IdleRequestCallback[] }).__idle;
+  for (const cb of queued.splice(0)) cb({ didTimeout: false, timeRemaining: () => 0 });
+  await new Promise((r) => setTimeout(r, 200));
+});
 
 page.describe('Holodeck page', () => {
   page.describe.configure({ timeout: 90_000 });
@@ -112,8 +128,45 @@ page.describe('Holodeck page', () => {
   page('another recorded run plays from the list', async ({ page: p }) => {
     const other = replays.replays.find((r) => !r.fix)!;
     await p.goto('/holodeck');
+    // Click once run 1 is playing, so the island has hydrated. The poster goes with the auto-play's first frame; the
+    // cards alone don't show it, as run 1's are in the HTML before JavaScript.
+    await pageExpect(p.locator('.holo__poster')).toHaveCount(0, { timeout: 20_000 });
+    await pageExpect(p.locator(revealed).first()).toContainText(first.prompt);
     await p.getByRole('button', { name: new RegExp(other.prompt.slice(0, 20)) }).click();
     await pageExpect(p.locator(revealed).first()).toContainText(other.prompt);
+    await pageExpect(p.locator(`${revealed}.holo__card--done`)).toContainText('Passed at the first look', { timeout: 30_000 });
+  });
+
+  // The auto-play waits for an idle moment, up to 2 s after hydration, and a visitor can pick a run before it: before
+  // it starts, or while it loads three.js. Either way the visitor's run must keep the stage. These two hold the idle
+  // callback (and, in the second, three.js) so each order is fixed rather than left to the machine's speed.
+  page('a run picked before the auto-play starts keeps the stage', async ({ page: p }) => {
+    const other = replays.replays.find((r) => !r.fix)!;
+    await holdIdle(p);
+    await p.goto('/holodeck');
+    await hydrated(p);
+    await p.getByRole('button', { name: new RegExp(other.prompt.slice(0, 20)) }).click();
+    await pageExpect(p.locator(revealed).first()).toContainText(other.prompt, { timeout: 20_000 });
+    await idle(p); // now the auto-play's turn: run 1 used to replace the visitor's run here
+    await pageExpect(p.locator(revealed).first()).toContainText(other.prompt);
+    await pageExpect(p.locator(`${revealed}.holo__card--done`)).toContainText('Passed at the first look', { timeout: 30_000 });
+  });
+
+  page('a run picked while the auto-play loads three.js keeps the stage', async ({ page: p }) => {
+    const other = replays.replays.find((r) => !r.fix)!;
+    await holdIdle(p);
+    let release = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    let asked = () => {};
+    const requested = new Promise<void>((r) => { asked = r; });
+    await p.route('**/_astro/stage.*.js', async (route) => { asked(); await gate; await route.continue(); });
+    await p.goto('/holodeck');
+    await hydrated(p);
+    await idle(p); // the auto-play starts and waits for three.js
+    await requested;
+    await p.getByRole('button', { name: new RegExp(other.prompt.slice(0, 20)) }).click();
+    release();
+    await pageExpect(p.locator(revealed).first()).toContainText(other.prompt, { timeout: 20_000 });
     await pageExpect(p.locator(`${revealed}.holo__card--done`)).toContainText('Passed at the first look', { timeout: 30_000 });
   });
 
@@ -174,6 +227,7 @@ page.describe('Holodeck page', () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     const other = replays.replays.find((r) => !r.fix)!;
     await p.goto('/holodeck');
+    await hydrated(p);
     await p.getByRole('button', { name: new RegExp(other.prompt.slice(0, 20)) }).click();
     await p.getByRole('button', { name: 'Copy share link' }).click();
     await pageExpect(p.getByRole('button', { name: 'Link copied' })).toBeVisible();

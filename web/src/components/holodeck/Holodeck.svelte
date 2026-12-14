@@ -319,10 +319,14 @@
     // Draw only while the stage is on screen; requestAnimationFrame already stops in background tabs.
     const io = new IntersectionObserver(([e]) => { if (stage) (e.isIntersecting ? stage.start() : stage.stop()); });
     if (canvas) io.observe(canvas);
+    // A pick, a live turn or anything else that takes the stage bumps `run`. Whatever took it before the idle
+    // callback keeps it, so the auto-play never overwrites a run the visitor chose.
+    const mounted = run;
     const begin = async () => {
+      if (run !== mounted) return;
       if (isShareHash(location.hash)) return openHash(location.hash);
       if (reduced) return; // the poster and every card stay; Play starts it
-      if (await boot()) play(timeline(file.replays[0], PASS));
+      if ((await boot()) && run === mounted) play(timeline(file.replays[0], PASS));
     };
     // After the page is idle, so three.js doesn't compete with the first paint.
     const ric = typeof window.requestIdleCallback === 'function';
