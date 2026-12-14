@@ -27,6 +27,14 @@ const MAX_FINDINGS = 3;
 /** One finding list, as the page shows it: at most three, each as the model wrote it. */
 const findings = (list) => (Array.isArray(list) ? list.filter((f) => typeof f === 'string').slice(0, MAX_FINDINGS) : []);
 
+/** The run's measured totals, as the kill test computed them (the control room shows them while live mode is off). */
+const SUMMARY = ['prompts', 'firstTryPasses', 'neededFix', 'meanUplift', 'meanUpliftVsControl', 'mustMissesBefore', 'mustMissesFinal',
+  'toolCalls', 'blockedCalls', 'modelCalls', 'costUsd', 'costPerPromptUsd', 'medianLatencyMs'];
+const summary = (report) => Object.fromEntries(SUMMARY.map((k) => {
+  if (report[k] === undefined) throw new Error(`the report has no ${k}`);
+  return [k, report[k]];
+}));
+
 export function replays(runDir, report) {
   if (!Array.isArray(report.rows) || report.rows.length === 0) throw new Error('the report has no rows');
   if (report.errors) throw new Error(`the run had ${report.errors} failed stage(s): publish only a complete run`);
@@ -56,6 +64,7 @@ export function replays(runDir, report) {
   }
   return {
     source: { kind: 'kill-test', run: basename(runDir), runDate: report.runDate, model: report.model, effort: report.effort, passScore: pass },
+    summary: summary(report),
     replays: out,
   };
 }

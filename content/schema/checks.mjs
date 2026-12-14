@@ -202,6 +202,12 @@ export function holodeckReplays(data, validScene, imageExists) {
   const pass = data?.source?.passScore;
   if (data?.source?.kind !== 'kill-test' || !data.source.run) errors.push('holodeck replays: source must name the kill-test run they come from');
   if (!Number.isInteger(pass) || pass < 1 || pass > 10) errors.push('holodeck replays: source.passScore must be 1-10');
+  const sum = data?.summary ?? {};
+  for (const k of ['prompts', 'firstTryPasses', 'neededFix', 'toolCalls', 'blockedCalls', 'modelCalls']) {
+    if (!Number.isInteger(sum[k]) || sum[k] < 0) errors.push(`holodeck replays: summary.${k} must be a whole number`);
+  }
+  for (const k of ['meanUplift', 'costUsd', 'costPerPromptUsd']) if (typeof sum[k] !== 'number') errors.push(`holodeck replays: summary.${k} must be a number`);
+  if (sum.blockedCalls > sum.toolCalls) errors.push('holodeck replays: more blocked tool calls than tool calls');
   const list = Array.isArray(data?.replays) ? data.replays : [];
   if (!list.length) errors.push('holodeck replays: no replays');
   const ids = list.map((r) => r.id);

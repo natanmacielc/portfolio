@@ -7,6 +7,29 @@
     "effort": "low",
     "passScore": 7
   },
+  "summary": {
+    "prompts": 5,
+    "firstTryPasses": 1,
+    "neededFix": 4,
+    "meanUplift": 1.75,
+    "meanUpliftVsControl": 2,
+    "mustMissesBefore": 5,
+    "mustMissesFinal": 0,
+    "toolCalls": 66,
+    "blockedCalls": 11,
+    "modelCalls": 26,
+    "costUsd": 0.00855858,
+    "costPerPromptUsd": 0.0017117159999999998,
+    "medianLatencyMs": {
+      "build": 6223,
+      "render": 1308,
+      "check": 1662,
+      "checkControl": 1724,
+      "fix": 3323,
+      "renderAfter": 1425,
+      "checkAfter": 1785
+    }
+  },
   "replays": [
     {
       "id": "server-room-fire",

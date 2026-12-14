@@ -17,7 +17,11 @@ function run() {
     id, prompt: `synthetic ${id}`, narration: ['one', 'two', 'three', 'four'], fixNarration: ['fix'],
     scoreBefore: before, missingBefore: ['a', 'b', 'c', 'd'], wrongBefore: [], scoreAfter: after, missingAfter: [], wrongAfter: ['x'],
   });
-  const report = { runDate: '2026-12-14', model: 'claude-haiku-5-5', effort: 'low', passScore: 7, errors: 0, rows: [row('low', 4, 7), row('high', 8, 8)] };
+  const totals = {
+    prompts: 2, firstTryPasses: 1, neededFix: 1, meanUplift: 3, meanUpliftVsControl: 3, mustMissesBefore: 1, mustMissesFinal: 0,
+    toolCalls: 20, blockedCalls: 1, modelCalls: 8, costUsd: 0.003, costPerPromptUsd: 0.0015, medianLatencyMs: { build: 5000 },
+  };
+  const report = { runDate: '2026-12-14', model: 'claude-haiku-5-5', effort: 'low', passScore: 7, errors: 0, ...totals, notRun: [], rows: [row('low', 4, 7), row('high', 8, 8)] };
   return { dir, report, done: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
@@ -33,6 +37,9 @@ test('keeps the fix only where the first score was under the pass score, as the 
     assert.equal(high.fix, null, 'a passing first look is not fixed, even though the kill test forced one');
     assert.deepEqual(low.narration, ['one', 'two', 'three'], 'at most three narration lines');
     assert.deepEqual(low.check.missing, ['a', 'b', 'c'], 'at most three findings');
+    assert.equal(data.summary.costUsd, 0.003);
+    assert.deepEqual(data.summary.medianLatencyMs, { build: 5000 });
+    assert.equal('notRun' in data.summary, false, 'only the listed totals');
   } finally { done(); }
 });
 
@@ -40,6 +47,8 @@ test('refuses a run with failed stages or missing scenes', () => {
   const { dir, report, done } = run();
   try {
     assert.throws(() => replays(dir, { ...report, errors: 1 }), /complete run/);
+    const { toolCalls: _dropped, ...partial } = report;
+    assert.throws(() => replays(dir, partial), /no toolCalls/);
     rmSync(join(dir, 'low-after.json'));
     assert.throws(() => replays(dir, report), /low-after.json is missing/);
   } finally { done(); }
