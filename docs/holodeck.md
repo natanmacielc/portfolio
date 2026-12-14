@@ -163,7 +163,8 @@ the two judgements are Natan's review of `review.html` and `blind.html` (2026-12
     `HOLODECK_SHARE_KEY` (ECDSA P-256 / SHA-256, the 64-byte IEEE P1363 form WebCrypto verifies). The page fetches the
     public half, `/holodeck/share-key.json`, only when such a link is opened, and draws the scene only if the
     signature verifies and the scene passes `scene.schema.json`. So nobody can put objects on the page with a crafted
-    link, and the unsigned format is refused. Only the scene travels, never the request or the narration.
+    link, and the unsigned format is refused. A signed scene that today's schema rejects is reported as made by an
+    older version, not as forged. Only the scene travels, never the request or the narration.
   The schema check is `web/src/lib/holodeck/validate.ts` (Ajv needs `unsafe-eval`, which the CSP doesn't allow;
   `scripts/test/holodeck-share.test.mjs` checks the two agree on thousands of broken scenes). A Java-signed fixture
   (`api/src/test/resources/holodeck/share-link.json`) is verified by both `ShareLinksTest` and the browser code's
@@ -191,7 +192,8 @@ Natan's steps, in order (nothing here is run by an agent):
    `web/public/holodeck/share-key.json` (commit it) and the private half to `~/.nimbos/holodeck-share-key`, readable
    only by you, and prints the command that stores it in SSM as `/nimbos/api/HOLODECK_SHARE_KEY` (SecureString);
    then delete the file. A new pair breaks every link shared before it (`--force` to rotate).
-   `ProductionChecks` refuses to start with the flag on and either key missing.
+   `ProductionChecks` refuses to start with the flag on and either key missing, and `content:check` fails while
+   `holodeckEnabled` is on and the public key isn't committed.
 3. Set `"holodeckEnabled": true` in `infra/cdk.json` and merge, with the public key: CI builds the site with live
    building, and the deploy creates the traces bucket and sets `HOLODECK_ENABLED` and `HOLODECK_BUCKET` on the API.
 4. Optional before or after: the adversarial eval above.
