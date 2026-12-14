@@ -42,7 +42,10 @@ public class HolodeckController {
 
     public record TurnRequest(@NotBlank @Size(max = 200) String token, @NotBlank @Size(max = 500) String request) {}
 
-    /** {@code image}: a 512 × 512 JPEG of the scene, base64 (a data: URL prefix is accepted). */
+    /**
+     * {@code image}: a 512 × 512 JPEG of the scene, base64 (a data: URL prefix is accepted). 140,000 characters is
+     * 100 KB in base64 plus the prefix: {@code HolodeckProperties} caps max-image-bytes at 100 KB to match.
+     */
     public record LookRequest(@NotBlank @Size(max = 200) String token, @NotBlank @Size(max = 500) String request,
                               @NotBlank @Size(max = 140_000) String image) {}
 

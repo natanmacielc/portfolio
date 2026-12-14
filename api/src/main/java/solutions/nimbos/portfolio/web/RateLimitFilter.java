@@ -65,6 +65,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
     static final Policy REGISTER = new Policy("register", 10, Duration.ofHours(1));
     /** A Holodeck session is 1 start + up to 8 turns of 2-3 requests: this allows about two an hour per client. */
     static final Policy HOLODECK = new Policy("holodeck", 60, Duration.ofHours(1));
+    /** Starting a session writes to S3; a visitor needs one per 8 turns, so 3 an hour is plenty. */
+    static final Policy HOLODECK_SESSION = new Policy("holodeck-session", 3, Duration.ofHours(1));
 
     /** MCP requests are small JSON-RPC messages; anything bigger is refused before it is parsed. */
     static final int MAX_MCP_BODY = 64 * 1024;
@@ -97,6 +99,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             if (path.equals("/api/hire") || path.equals("/api/subscribe")) return WRITE;
             if (path.equals("/api/ask")) return ASK;
             if (path.equals("/oauth/register")) return REGISTER;
+            if (path.equals("/api/holodeck/session")) return HOLODECK_SESSION;
             if (path.startsWith("/api/holodeck/")) return HOLODECK;
         }
         if (path.startsWith("/api/mcp")) return MCP;

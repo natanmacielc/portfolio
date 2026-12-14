@@ -83,6 +83,21 @@ public final class HolodeckAgent {
         return run(prompt, scene, listener);
     }
 
+    /**
+     * A stage that failed after some of its model calls were paid for. {@code partial} is the stage up to the failure:
+     * its usage and cost, the tool calls it made (refused ones included) and the scene they left.
+     */
+    public static final class Failed extends RuntimeException {
+        private final transient Result partial;
+
+        Failed(RuntimeException cause, Result partial) {
+            super(cause.getClass().getSimpleName(), cause);
+            this.partial = partial;
+        }
+
+        public Result partial() { return partial; }
+    }
+
     private Result run(String prompt, Scene start, Listener listener) {
         long t0 = System.nanoTime();
         List<Step> steps = new ArrayList<>();
@@ -99,7 +114,14 @@ public final class HolodeckAgent {
                 .outputConfig(OutputConfig.builder().effort(OutputConfig.Effort.of(props.effort())).build())
                 .addUserMessage(prompt);
         while (rounds < props.maxRounds()) {
-            Message reply = model.create(params.build());
+            Message reply;
+            try {
+                reply = model.create(params.build());
+            } catch (RuntimeException e) {
+                if (rounds == 0) throw e;
+                throw new Failed(e, new Result(scene, List.copyOf(steps), List.copyOf(narration), calls, blocked, rounds, usage,
+                        usage.costUsd(props.pricing()), (System.nanoTime() - t0) / 1_000_000, stop));
+            }
             rounds++;
             usage = usage.plus(Usage.of(reply));
             stop = reply.stopReason().map(StopReason::asString).orElse("unknown");

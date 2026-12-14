@@ -68,6 +68,7 @@ class HolodeckStatsTest {
                 turn(1, "done", "a park at dawn", 4, 5, 20_000L, 0.0030),
                 turn(2, "abandoned", "a bench", null, null, 1_000L, 0.0002)));
         store.create(session("eightdaysago0000000000", NOW - 8 * DAY, turn(1, "done", "too old", 9, null, 5_000L, 1.0)));
+        store.create(session("startednevbuilt0000000", NOW - 120_000)); // started, never built: no slot, not a session
         store.capHit(HolodeckService.day(NOW));
         store.capHit(HolodeckService.day(NOW));
         store.capHit(HolodeckService.day(NOW - DAY));
@@ -83,7 +84,8 @@ class HolodeckStatsTest {
         HolodeckStats.Week w = s.week();
         assertThat(w.sessions()).isEqualTo(3);
         assertThat(w.turns()).as("the open turn is still running").isEqualTo(5);
-        assertThat(w.costPerSessionUsd()).isEqualTo((0.0020 + 0.0010 + 0.0005 + 0.0030 + 0.0002) / 3, org.assertj.core.data.Offset.offset(1e-6));
+        assertThat(w.costPerSessionUsd()).as("the open turn's calls were paid too")
+                .isCloseTo((0.0020 + 0.0010 + 0.0005 + 0.0001 + 0.0030 + 0.0002) / 3, org.assertj.core.data.Offset.offset(1e-6));
         assertThat(w.latencyP50Ms()).as("done turns only: 7, 12, 20 s").isEqualTo(12_000L);
         assertThat(w.latencyP95Ms()).isEqualTo(20_000L);
         assertThat(w.firstTryPassRate()).as("8 passes; 5 and 4 don't").isEqualTo(0.3333);

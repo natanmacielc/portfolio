@@ -69,7 +69,7 @@ public class HolodeckStats {
             try {
                 cached = s = compute();
             } catch (RuntimeException e) {
-                log.warn("holodeck stats failed: {}", e.getClass().getSimpleName());
+                log.warn("holodeck_stats_failed error={}", e.getClass().getSimpleName());
                 if (s == null) throw ApiException.of(HttpStatus.SERVICE_UNAVAILABLE, "stats_unavailable", "The stats can't be read right now.");
             }
             return s;
@@ -83,7 +83,8 @@ public class HolodeckStats {
         List<String> days = new ArrayList<>();
         for (int i = 0; i < WINDOW_DAYS; i++) days.add(Instant.ofEpochMilli(now).atZone(ZoneOffset.UTC).toLocalDate().minusDays(i).toString());
         String today = days.getFirst();
-        List<HolodeckSession> sessions = store.recent(days);
+        // A session counts once it has a turn: starting one costs nothing and claims no slot.
+        List<HolodeckSession> sessions = store.recent(days).stream().filter(s -> !s.turns().isEmpty()).toList();
         Map<String, Integer> capHits = store.capHits(days);
 
         List<HolodeckSession.Turn> turns = sessions.stream().flatMap(s -> s.turns().stream()).filter(t -> !"open".equals(t.status())).toList();
@@ -94,7 +95,8 @@ public class HolodeckStats {
         List<Integer> firstScores = turns.stream().map(HolodeckSession.Turn::checkScore).filter(Objects::nonNull).toList();
         List<Integer> uplifts = turns.stream().filter(t -> t.fixed() && t.checkScore() != null && t.checkScoreAfter() != null)
                 .map(t -> t.checkScoreAfter() - t.checkScore()).toList();
-        double cost = turns.stream().mapToDouble(HolodeckSession.Turn::costUsd).sum();
+        // Spend includes turns still open (a visitor who left before the picture): their calls were paid.
+        double cost = sessions.stream().flatMap(s -> s.turns().stream()).mapToDouble(HolodeckSession.Turn::costUsd).sum();
 
         Week week = new Week(sessions.size(), turns.size(), sessions.isEmpty() ? null : round(cost / sessions.size(), 6),
                 percentile(latencies, 50), percentile(latencies, 95),

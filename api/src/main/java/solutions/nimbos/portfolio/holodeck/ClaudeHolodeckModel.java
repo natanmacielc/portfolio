@@ -13,7 +13,11 @@ import java.time.Duration;
  */
 final class ClaudeHolodeckModel implements HolodeckModel, AutoCloseable {
 
-    private static final Duration TIMEOUT = Duration.ofSeconds(25);
+    /**
+     * Per call, with no retry: the longest request, a look followed by a 2-round fix, then makes 3 calls in at most 45 s,
+     * inside the Lambda's 60 s. A slow or overloaded call fails the stage, and the page says to try again.
+     */
+    private static final Duration TIMEOUT = Duration.ofSeconds(15);
 
     private final HolodeckProperties props;
     private final String baseUrl;
@@ -34,7 +38,7 @@ final class ClaudeHolodeckModel implements HolodeckModel, AutoCloseable {
         if (client == null) {
             synchronized (this) {
                 if (client == null) {
-                    var builder = AnthropicOkHttpClient.builder().apiKey(props.apiKey()).timeout(TIMEOUT).maxRetries(1);
+                    var builder = AnthropicOkHttpClient.builder().apiKey(props.apiKey()).timeout(TIMEOUT).maxRetries(0);
                     if (baseUrl != null) builder.baseUrl(baseUrl);
                     client = builder.build();
                 }

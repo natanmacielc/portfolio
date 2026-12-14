@@ -189,21 +189,61 @@ class HolodeckServiceTest {
     }
 
     @Test
-    void theDailyCapRestsInsteadOfFailingOnEachInstanceAndAcrossThem() {
-        Model model = new Model(p -> publicOk(true));
+    void aSessionsFirstTurnClaimsTheDaysSlotAndAtTheCapItRestsOnEachInstanceAndAcrossThem() {
+        Model model = new Model(p -> publicOk(true), build(), build());
         HolodeckService one = service(model, 2);
-        assertThat(one.start().resting()).isFalse();
-        assertThat(one.start().resting()).isFalse();
-        HolodeckService.Start third = one.start();
-        assertThat(third.resting()).isTrue();
-        assertThat(third.token()).isNull();
+        // Starting sessions costs nothing and claims nothing: only a session that builds takes one of the day's slots.
+        String a = one.start().token(), b = one.start().token(), c = one.start().token();
+        turn(one, a, REQUEST);
+        turn(one, b, REQUEST);
+        assertThatThrownBy(() -> one.openTurn(c, REQUEST)).satisfies(e -> assertThat(code(e)).isEqualTo("resting"));
+        // A session that has its slot keeps building after the cap.
+        assertThat(one.openTurn(a, "a lamp").session().turnsUsed()).isEqualTo(2);
         // A second instance has its own per-instance ceiling, but the store's slots are shared: still resting.
         HolodeckService two = service(model, 2);
-        assertThat(two.start().resting()).isTrue();
+        String d = two.start().token();
+        assertThatThrownBy(() -> two.openTurn(d, REQUEST)).satisfies(e -> assertThat(code(e)).isEqualTo("resting"));
         assertThat(store.capHits(List.of("2026-12-14"))).containsEntry("2026-12-14", 2);
+        assertThat(model.script.requests).as("a resting turn calls no model").hasSize(2);
         // A new day, new slots.
         clock.now += 86_400_000L;
-        assertThat(two.start().resting()).isFalse();
+        assertThat(two.openTurn(two.start().token(), REQUEST).session().turnsUsed()).isEqualTo(1);
+    }
+
+    @Test
+    void aLastTurnLeftOpenIsClosedAndLoggedWhenTheSessionTurnsOutSpent(CapturedOutput out) {
+        List<Message> replies = new ArrayList<>();
+        for (int i = 0; i < 7; i++) { replies.add(build()); replies.add(verdict(9, List.of(), List.of())); }
+        replies.add(build());
+        Model model = new Model(p -> publicOk(true), replies.toArray(Message[]::new));
+        HolodeckService s = service(model);
+        String token = s.start().token();
+        for (int i = 0; i < 7; i++) { turn(s, token, REQUEST); look(s, token, REQUEST); }
+        turn(s, token, REQUEST); // the eighth, never looked at
+        assertThatThrownBy(() -> s.openTurn(token, REQUEST)).satisfies(e -> assertThat(code(e)).isEqualTo("session_spent"));
+        assertThat(store.recent(List.of("2026-12-14")).getFirst().turns().getLast().status()).isEqualTo("abandoned");
+        assertThat(out.getOut()).containsPattern("holodeck_turn session=\\S+ turn=8 .* status=abandoned");
+        // Asked again: nothing left to close, so nothing is logged twice.
+        assertThatThrownBy(() -> s.openTurn(token, REQUEST)).satisfies(e -> assertThat(code(e)).isEqualTo("session_spent"));
+        assertThat(out.getOut().split("turn=8 ", -1)).hasSize(2);
+    }
+
+    @Test
+    void aStageThatFailsAfterAPaidRoundKeepsWhatItCostInTheTraceAndTheLog(CapturedOutput out) {
+        // Round 1 is refused (no such asset), so a second round runs, and that call fails.
+        Model model = new Model(p -> publicOk(true), tools(use("spawn", "{\"asset\":\"dragon\"}")));
+        HolodeckService s = service(model);
+        String token = s.start().token();
+        assertThat(turn(s, token, REQUEST).seen).containsExactly("step:build:spawn:false", "error:upstream_unavailable");
+        HolodeckSession.Turn t = store.recent(List.of("2026-12-14")).getFirst().turns().getFirst();
+        assertThat(t.status()).isEqualTo("failed");
+        assertThat(t.inputTokens()).as("round 1 and the public filter were paid").isGreaterThan(0);
+        assertThat(t.costUsd()).isPositive();
+        assertThat(t.request()).isEqualTo(REQUEST);
+        assertThat(t.toolCalls()).isEqualTo(1);
+        assertThat(t.blocked()).isEqualTo(1);
+        assertThat(out.getOut()).contains("holodeck_failed stage=build error=IllegalStateException")
+                .containsPattern("holodeck_turn \\S+ turn=1 tools=1 blocked=1 .* cost_usd=0\\.\\d*[1-9]\\d* status=failed");
     }
 
     @Test
@@ -304,7 +344,7 @@ class HolodeckServiceTest {
         String token = s.start().token();
         Recorder r = turn(s, token, REQUEST);
         assertThat(r.seen).containsExactly("error:upstream_unavailable");
-        assertThat(out.getOut()).contains("holodeck build failed: IllegalStateException").containsPattern("status=failed");
+        assertThat(out.getOut()).contains("holodeck_failed stage=build error=IllegalStateException").containsPattern("status=failed");
         assertThat(store.recent(List.of("2026-12-14")).getFirst().phase()).isEqualTo(HolodeckSession.IDLE);
         assertThat(out.getOut()).doesNotContain(REQUEST);
     }

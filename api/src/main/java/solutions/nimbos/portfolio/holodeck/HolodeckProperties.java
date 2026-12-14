@@ -39,7 +39,7 @@ public record HolodeckProperties(boolean enabled, String apiKey, String model, S
         if (checkMaxTokens <= 0) checkMaxTokens = 512;
         if (maxRounds <= 0) maxRounds = 2;
         if (passScore <= 0) passScore = 7;
-        if (maxImageBytes <= 0) maxImageBytes = 100_000;
+        if (maxImageBytes <= 0 || maxImageBytes > 100_000) maxImageBytes = 100_000; // HolodeckController.LookRequest's bound assumes ≤ 100 KB
         if (turnsPerSession <= 0) turnsPerSession = 8;
         if (sessionMinutes <= 0) sessionMinutes = 120;
         if (bucket != null && bucket.isBlank()) bucket = null;

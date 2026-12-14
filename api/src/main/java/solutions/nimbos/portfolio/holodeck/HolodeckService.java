@@ -15,6 +15,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import com.anthropic.errors.OverloadedException;
+import com.anthropic.errors.RateLimitException;
+import com.anthropic.errors.ServiceUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -27,8 +30,10 @@ import solutions.nimbos.portfolio.web.GlobalLimits;
 /**
  * One visitor turn, in the order the browser drives it:
  * <ol>
- *   <li>{@link #start}: a session token, or "resting" when the day's sessions are used up (never an error);</li>
- *   <li>{@link #openTurn} + {@link #build}: the agent builds, each step streamed; the browser is asked for a picture;</li>
+ *   <li>{@link #start}: a session token (no model call, no daily slot yet);</li>
+ *   <li>{@link #openTurn} + {@link #build}: the agent builds, each step streamed; the browser is asked for a picture.
+ *       A session's first turn claims one of the day's slots; with none left it is refused as {@code resting} (409),
+ *       which the page shows as "the Holodeck is resting" with recorded runs, never as an error;</li>
  *   <li>{@link #openLook} + {@link #look}: the self-check scores the picture. Under the pass score on the first look,
  *       one fix round runs and the browser is asked for a second picture; otherwise the turn ends.</li>
  * </ol>
@@ -58,8 +63,7 @@ public final class HolodeckService {
     public record Done(int turn, int turnsLeft, String status, Integer checkScore, Integer checkScoreAfter, boolean fixed,
                        long latencyMs, double costUsd, Scene scene) {}
 
-    /** {@code resting}: the day's sessions are used up; the page plays recorded scenes instead. */
-    public record Start(boolean resting, String token, Integer turnsLeft, Long expiresAt) {}
+    public record Start(String token, int turnsLeft, long expiresAt) {}
 
     public record OpenTurn(HolodeckSession session, String version, String request) {}
 
@@ -97,16 +101,25 @@ public final class HolodeckService {
 
     public Start start() {
         long now = clock.millis();
-        String day = day(now);
         String id = newId();
-        // This instance's ceiling first (no network), then the one shared by every instance.
-        if (!limits.tryAcquire(GlobalLimits.HOLODECK) || !store.claimSlot(day, id, sessionsPerDay)) {
-            store.capHit(day);
-            return new Start(true, null, null, null);
-        }
-        HolodeckSession s = HolodeckSession.start(id, day, now, now + props.sessionMinutes() * 60_000L);
+        HolodeckSession s = HolodeckSession.start(id, day(now), now, now + props.sessionMinutes() * 60_000L);
         if (!store.create(s)) throw new IllegalStateException("session id collision");
-        return new Start(false, tokens.issue(new SessionToken.Claims(id, day, s.expiresAt())), props.turnsPerSession(), s.expiresAt());
+        return new Start(tokens.issue(new SessionToken.Claims(id, s.day(), s.expiresAt())), props.turnsPerSession(), s.expiresAt());
+    }
+
+    /**
+     * The day's slot for a session's first turn: this instance's ceiling first (no network), then the one shared by
+     * every instance. A session that never builds takes none, so starting sessions can't use up the day.
+     */
+    private void claimSlot(HolodeckSession s, long now) {
+        String day = day(now);
+        if (limits.tryAcquire(GlobalLimits.HOLODECK) && store.claimSlot(day, s.id(), sessionsPerDay)) return;
+        try {
+            store.capHit(day);
+        } catch (RuntimeException e) {
+            log.warn("holodeck_store_failed op=cap_hit error={}", e.getClass().getSimpleName());
+        }
+        throw ApiException.of(HttpStatus.CONFLICT, "resting", "The Holodeck is resting: today's sessions are used up.");
     }
 
     // --- build --------------------------------------------------------------------------------------------------------
@@ -116,20 +129,25 @@ public final class HolodeckService {
         Versioned v = session(token, now);
         HolodeckSession s = v.session();
         if (s.busy(now)) throw busy();
-        if (s.turnsUsed() >= props.turnsPerSession()) {
-            throw ApiException.of(HttpStatus.CONFLICT, "session_spent", "This session used its " + props.turnsPerSession() + " turns. Start a new one.");
-        }
         String normalized = HolodeckAgent.normalize(request);
         if (normalized.isEmpty()) throw ApiException.badRequest("request must not be blank");
+        // The visitor never sent the picture (or a request died): close that turn, so its cost is still logged, even
+        // when it was the session's last.
         Turn unfinished = s.current();
-        if (unfinished != null && "open".equals(unfinished.status())) {
-            // The visitor never sent the picture (or a request died): close that turn so its cost is still logged.
-            Turn t = unfinished.end("abandoned", now);
-            logTurn(s, t);
-            s = s.close(t, now);
+        Turn abandoned = unfinished != null && "open".equals(unfinished.status()) ? unfinished.end("abandoned", now) : null;
+        if (abandoned != null) s = s.close(abandoned, now);
+        if (s.turnsUsed() >= props.turnsPerSession()) {
+            if (abandoned != null) {
+                save(s, v.version());
+                logTurn(s, abandoned);
+            }
+            throw ApiException.of(HttpStatus.CONFLICT, "session_spent", "This session used its " + props.turnsPerSession() + " turns. Start a new one.");
         }
+        if (s.turns().isEmpty()) claimSlot(s, now);
         HolodeckSession opened = s.open(Turn.open(s.turnsUsed() + 1, now), mac(normalized), now);
-        return new OpenTurn(opened, save(opened, v.version()), normalized);
+        String version = save(opened, v.version());
+        if (abandoned != null) logTurn(opened, abandoned); // only once the close is stored, so it is never logged twice
+        return new OpenTurn(opened, version, normalized);
     }
 
     public void build(OpenTurn open, Events events) {
@@ -140,7 +158,8 @@ public final class HolodeckService {
         try {
             built = agent.build(open.request(), s.scene(), listener("build", s.scene(), events));
         } catch (RuntimeException e) {
-            fail(s, turn.request(screen(screened).text()), open.version(), "build", e, events);
+            PublicFilter.Result pub = screen(screened);
+            fail(s, paid(turn.request(pub.text()).usage(pub.usage(), pub.costUsd()), "build", e), open.version(), "build", e, events);
             return;
         }
         PublicFilter.Result pub = screen(screened);
@@ -204,7 +223,7 @@ public final class HolodeckService {
         try {
             fixed = agent.fix(open.request(), s.scene(), r.verdict(), listener("fix", s.scene(), events));
         } catch (RuntimeException e) {
-            fail(fixing, turn, version, "fix", e, events);
+            fail(fixing, paid(turn, "fix", e), version, "fix", e, events);
             return;
         }
         turn = turn.stage("fix", fixed);
@@ -219,24 +238,34 @@ public final class HolodeckService {
         long now = clock.millis();
         Turn t = s.current().end(status, now);
         HolodeckSession closed = s.close(t, now);
-        logTurn(closed, t);
         if (saveOrStop(closed, version, events) == null) return;
+        logTurn(closed, t); // after the save: a turn that isn't stored closed will be logged once, as abandoned
         events.done(new Done(t.n(), props.turnsPerSession() - closed.turnsUsed(), status, t.checkScore(), t.checkScoreAfter(),
                 t.fixed(), t.latencyMs(), t.costUsd(), closed.scene()));
     }
 
     private void fail(HolodeckSession s, Turn turn, String version, String stage, RuntimeException e, Events events) {
         // The class only: provider messages are not ours to log, and nothing here may echo the request.
-        log.warn("holodeck {} failed: {}", stage, e.getClass().getSimpleName());
+        Throwable cause = e instanceof HolodeckAgent.Failed f ? f.getCause() : e;
+        log.warn("holodeck_failed stage={} error={}", stage, cause.getClass().getSimpleName());
         long now = clock.millis();
         Turn t = turn.end("failed", now);
         HolodeckSession closed = s.withCurrent(t).close(t, now);
-        logTurn(closed, t);
-        store.replace(closed, version);
-        boolean busy = e.getClass().getSimpleName().contains("RateLimit") || e.getClass().getSimpleName().contains("Overloaded");
+        try {
+            if (store.replace(closed, version) != null) logTurn(closed, t);
+        } catch (RuntimeException se) {
+            // Not stored: the next turn closes it as abandoned and logs it then.
+            log.warn("holodeck_store_failed op=fail error={}", se.getClass().getSimpleName());
+        }
+        boolean busy = cause instanceof RateLimitException || cause instanceof OverloadedException || cause instanceof ServiceUnavailableException;
         events.error(busy ? "busy" : "upstream_unavailable", busy
                 ? "The Holodeck is busy right now. Try again in a minute."
                 : "That turn could not be finished. Try again in a moment.");
+    }
+
+    /** {@code turn} plus what a failed stage had already done and paid for (its calls, refused ones included). */
+    private static Turn paid(Turn turn, String stage, RuntimeException e) {
+        return e instanceof HolodeckAgent.Failed f ? turn.stage(stage, f.partial()) : turn;
     }
 
     /**

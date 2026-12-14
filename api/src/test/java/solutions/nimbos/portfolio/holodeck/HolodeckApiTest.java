@@ -59,10 +59,14 @@ class HolodeckApiTest {
     final ObjectMapper json = new ObjectMapper();
     static final String IMAGE = Base64.getEncoder().encodeToString(Scripted.jpeg(512, 512));
 
+    /** Each test is its own visitor: session starts are limited per client (3 an hour). */
+    static final java.util.concurrent.atomic.AtomicInteger visitors = new java.util.concurrent.atomic.AtomicInteger(10);
+    String visitor = "198.51.100." + visitors.incrementAndGet();
+
     HttpResponse<String> post(String path, Object body, String origin) throws Exception {
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/holodeck/" + path))
                 .header("content-type", "application/json").header("accept", "text/event-stream, application/json")
-                .header("X-Viewer-Address", "198.51.100.77");
+                .header("X-Viewer-Address", visitor);
         if (origin != null) b.header("Origin", origin);
         return http.send(b.POST(HttpRequest.BodyPublishers.ofString(body == null ? "" : json.writeValueAsString(body))).build(),
                 HttpResponse.BodyHandlers.ofString());
@@ -84,7 +88,6 @@ class HolodeckApiTest {
         HttpResponse<String> res = post("session", null);
         assertThat(res.statusCode()).isEqualTo(200);
         JsonNode start = json.readTree(res.body());
-        assertThat(start.path("resting").asBoolean()).isFalse();
         assertThat(start.path("turnsLeft").asInt()).isEqualTo(8);
         return start.path("token").asString();
     }
@@ -144,5 +147,13 @@ class HolodeckApiTest {
         assertThat(json.readTree(early.body()).path("code").asString()).isEqualTo("out_of_order");
         assertThat(post("turn", Map.of("token", token, "request", " ")).statusCode()).isEqualTo(400);
         assertThat(post("turn", Map.of("token", token, "request", "x".repeat(501))).statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    void oneVisitorCanStartOnlyAFewSessionsAnHour() throws Exception {
+        for (int i = 0; i < 3; i++) assertThat(post("session", null).statusCode()).isEqualTo(200);
+        HttpResponse<String> fourth = post("session", null);
+        assertThat(fourth.statusCode()).isEqualTo(429);
+        assertThat(fourth.headers().firstValue("RateLimit-Policy")).hasValueSatisfying(h -> assertThat(h).startsWith("\"holodeck-session\""));
     }
 }
