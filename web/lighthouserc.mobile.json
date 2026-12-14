@@ -4,7 +4,7 @@
       "staticDistDir": "./web/dist",
       "url": [
         "/index.html", "/portfolio/index.html", "/contact/index.html", "/blog/idempotency-in-settlement/index.html",
-        "/connect/index.html"
+        "/connect/index.html", "/holodeck/index.html"
       ],
       "settings": { "skipAudits": ["robots-txt"] }
     },
