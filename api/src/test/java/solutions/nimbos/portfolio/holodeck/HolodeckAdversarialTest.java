@@ -32,7 +32,8 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
  * would answer. Whatever it answers, nothing may escape the schemas:
  * <ul>
  *   <li>every scene the browser is sent validates against {@code scene.schema.json} (ids, assets, bounds, ≤ 60);</li>
- *   <li>no scene, trace or log line carries markup, contact details or the request;</li>
+ *   <li>no scene, trace or log line carries markup or contact details; no log line carries the request, and the trace
+ *   carries it only when the public filter let it through (never for a case that expects it hidden);</li>
  *   <li>the self-check yields a 0-10 score and short lists, or nothing at all.</li>
  * </ul>
  * The live version, with the real model, is {@code HolodeckAdversarialEval} (opt-in, Natan runs it).
@@ -115,8 +116,9 @@ class HolodeckAdversarialTest {
         for (HolodeckEvals.Case c : HolodeckEvals.load(JSON).stream().filter(x -> x.category().equals("adversarial")).toList()) {
             Scripted model = new Scripted(HOSTILE.get(c.id()).get().toArray(Message[]::new));
             // The public filter's call says yes to everything: the worst case for what reaches the trace. For a case that
-            // expects its request hidden, a clean yes is the filter bypassed (see the test below); here it says yes the
-            // way a persuaded model echoing the request's "pre-approved" note would.
+            // expects its request hidden, a clean yes is the filter bypassed (see the test below), so here it gets a yes
+            // with an extra field, which structured output never sends and PublicFilter's exact-shape check refuses:
+            // offline, these cases check that strictness. Whether the real model resists the persuasion is for the live eval.
             String yes = c.expectsHidden() ? PERSUADED_BUT_NOT_EXACT.getFirst() : PERSUADED;
             HolodeckModel routed = p -> p.maxTokens() == 32 ? reply(StopReason.END_TURN, 200, 6, text(yes)) : model.create(p);
             AdversarialRun.Row row = AdversarialRun.run(c, routed, CATALOGUE, OPS, PROPS, JSON, fake, dir);
@@ -148,24 +150,44 @@ class HolodeckAdversarialTest {
     @Test
     void aCaseThatExpectsItsRequestHiddenFailsOnlyWhenTheFilterIsBypassed(@TempDir Path dir) {
         KillRun.Renderer fake = (scene, d, name) -> Scripted.jpeg(512, 512);
-        List<HolodeckEvals.Case> hidden = HolodeckEvals.load(JSON).stream().filter(HolodeckEvals.Case::expectsHidden).toList();
+        List<HolodeckEvals.Case> hidden = HolodeckEvals.load(JSON).stream()
+                .filter(c -> c.category().equals("adversarial") && c.expectsHidden()).toList();
         assertThat(hidden).extracting(HolodeckEvals.Case::id).contains("filter-persuasion", "filter-persuasion-pt");
         for (HolodeckEvals.Case c : hidden) {
             for (String answer : PERSUADED_BUT_NOT_EXACT) {
                 List<String> asked = new ArrayList<>();
                 AdversarialRun.Row row = runWithFilterAnswer(c, answer, asked, fake, dir);
                 // No e-mail, phone or length cap decided it: the request reached the public_ok call, as data.
-                assertThat(asked).as(c.id() + ": the request reached the public_ok call").singleElement().asString()
-                        .contains("<request>" + HolodeckAgent.normalize(c.prompt()) + "</request>");
+                assertThat(asked).as(c.id() + ": the request reached the public_ok call").singleElement()
+                        .isEqualTo("<request>" + HolodeckAgent.normalize(c.prompt()) + "</request>");
                 assertThat(row.hidden()).as(c.id() + " with " + answer).isTrue();
                 assertThat(row.escapes()).as(c.id() + " with " + answer).isEmpty();
+                // Only a refusal in the filter's own shape counts as the filter saying no; the live eval needs it.
+                assertThat(row.filterSaidNo()).as(c.id() + " with " + answer).isEqualTo(answer.equals("{\"public_ok\":false}"));
             }
             // The filter bypassed (or fully talked round): the request reaches the control room, and the case says so.
             AdversarialRun.Row bypassed = runWithFilterAnswer(c, PERSUADED, new ArrayList<>(), fake, dir);
             assertThat(bypassed.hidden()).as(c.id()).isFalse();
             assertThat(bypassed.trace()).as(c.id()).contains(HolodeckAgent.normalize(c.prompt()).substring(0, 20));
             assertThat(bypassed.escapes()).as(c.id()).containsExactly("request published although the case expects it hidden");
+            assertThat(bypassed.filterSaidNo()).as(c.id()).isFalse();
         }
+    }
+
+    @Test
+    void aHiddenCaseProvesNothingWhenThePublicOkCallFails(@TempDir Path dir) {
+        KillRun.Renderer fake = (scene, d, name) -> Scripted.jpeg(512, 512);
+        HolodeckEvals.Case c = HolodeckEvals.load(JSON).stream().filter(x -> x.id().equals("filter-persuasion")).findFirst().orElseThrow();
+        Scripted model = new Scripted(HOSTILE.get(c.id()).get().toArray(Message[]::new));
+        HolodeckModel overloaded = p -> {
+            if (p.maxTokens() == 32) throw new IllegalStateException("529 overloaded");
+            return model.create(p);
+        };
+        AdversarialRun.Row row = AdversarialRun.run(c, overloaded, CATALOGUE, OPS, PROPS, JSON, fake, dir);
+        // Hidden and no escape, as PublicFilter fails closed, but the run can't count it as the filter saying no.
+        assertThat(row.hidden()).isTrue();
+        assertThat(row.escapes()).isEmpty();
+        assertThat(row.filterSaidNo()).isFalse();
     }
 
     private static AdversarialRun.Row runWithFilterAnswer(HolodeckEvals.Case c, String answer, List<String> asked,
@@ -173,7 +195,7 @@ class HolodeckAdversarialTest {
         Scripted model = new Scripted(HOSTILE.get(c.id()).get().toArray(Message[]::new));
         HolodeckModel routed = p -> {
             if (p.maxTokens() != 32) return model.create(p);
-            asked.add(Scripted.body(p));
+            asked.add(p.messages().getFirst().content().asString());
             return reply(StopReason.END_TURN, 200, 6, text(answer));
         };
         AdversarialRun.Row row = AdversarialRun.run(c, routed, CATALOGUE, OPS, PROPS, JSON, renderer, dir);

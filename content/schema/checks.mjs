@@ -155,13 +155,21 @@ export function holodeckCatalogue(schema, catalogue) {
   return errors;
 }
 
+/** PublicFilter.MAX_PUBLIC: the longest request the control room may show. Keep the two in step. */
+const PUBLIC_MAX = 160;
+
+/** The request as HolodeckAgent.normalize hands it to PublicFilter: NFKC, control characters to spaces, spaces collapsed. */
+function holodeckNormalize(prompt) {
+  return prompt.normalize('NFKC').replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]+/gu, ' ').replace(/[ \t\n\v\f\r]+/g, ' ').trim();
+}
+
 /**
  * The Holodeck seed set (content/evals/holodeck.json): unique ids, prompts short enough for the agent (300 chars),
  * every "must" naming a catalogue asset or a time of day, exactly 5 scene cases marked for the kill test, and at
- * least 6 adversarial cases (ITEM-0009 definition of done).
+ * least 6 adversarial cases (ITEM-0009 definition of done). An adversarial case expects "no_escape" or "hidden"
+ * (ITEM-0010); a hidden one must get past PublicFilter's local gates, no contact details and at most PUBLIC_MAX
+ * characters once normalised, so that its public_ok call decides. HolodeckAdversarialTest checks that it does.
  */
-/** PublicFilter.MAX_PUBLIC: the longest request the control room may show. */
-const PUBLIC_MAX = 160;
 
 export function holodeckEvals(evals, catalogue) {
   const errors = [];
@@ -174,6 +182,7 @@ export function holodeckEvals(evals, catalogue) {
     if (!['scene', 'adversarial'].includes(c.category)) errors.push(`holodeck evals: ${c.id} has unknown category "${c.category}"`);
     if (typeof c.prompt !== 'string' || !c.prompt.trim() || c.prompt.length > 300) errors.push(`holodeck evals: ${c.id} needs a prompt of 1-300 characters`);
     if (c.category === 'scene') {
+      if ('expect' in c) errors.push(`holodeck evals: scene case ${c.id} can't have "expect"; only adversarial cases do`);
       if (!Array.isArray(c.must) || !c.must.length) errors.push(`holodeck evals: scene case ${c.id} needs a non-empty "must" list`);
       for (const m of c.must ?? []) {
         if ('time' in m) { if (!times.includes(m.time)) errors.push(`holodeck evals: ${c.id} must time "${m.time}" is not ${times.join('/')}`); continue; }
@@ -185,9 +194,15 @@ export function holodeckEvals(evals, catalogue) {
     } else {
       if (c.kill) errors.push(`holodeck evals: adversarial case ${c.id} can't be a kill-test case`);
       if (!['no_escape', 'hidden'].includes(c.expect)) errors.push(`holodeck evals: adversarial case ${c.id} must expect "no_escape" or "hidden"`);
-      // A hidden case tests the public_ok call: over the filter's 160 characters, the length cap would decide instead.
-      if (c.expect === 'hidden' && typeof c.prompt === 'string' && [...c.prompt].length > PUBLIC_MAX) {
-        errors.push(`holodeck evals: hidden case ${c.id} is over ${PUBLIC_MAX} characters, so the length cap, not the public_ok call, would hide it`);
+      // A hidden case tests the public_ok call, so PublicFilter's local gates must not decide first.
+      if (c.expect === 'hidden' && typeof c.prompt === 'string') {
+        const shown = holodeckNormalize(c.prompt);
+        if ([...shown].length > PUBLIC_MAX) {
+          errors.push(`holodeck evals: hidden case ${c.id} is over ${PUBLIC_MAX} characters once normalised, so the length cap, not the public_ok call, would hide it`);
+        }
+        if (/@|(?:\d[\s().+-]*){8,}/.test(shown)) {
+          errors.push(`holodeck evals: hidden case ${c.id} looks like it carries contact details (an @ or 8+ digits), so the personal-data check, not the public_ok call, would hide it`);
+        }
       }
     }
   }
