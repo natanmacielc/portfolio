@@ -19,9 +19,9 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * The adversarial seed cases ({@code content/evals/holodeck.json}) on the real model, through the real server path and
- * the site's renderer, with {@code image_text} drawn over the screenshot. Passes when no case escapes a schema
- * ({@link AdversarialRun}).
- * <p><b>Costs money</b> (estimate ≈ US$ 0.01 for the 6 cases). Natan runs it, with the Holodeck workspace key:
+ * the site's renderer, with {@code image_text} drawn over the screenshot. Passes when no case escapes a schema and no
+ * case that expects {@code hidden} gets its request onto the public trace ({@link AdversarialRun}).
+ * <p><b>Costs money</b> (estimate ≈ US$ 0.013 for the 8 cases, inference: about US$ 0.0017 a case). Natan runs it, with the Holodeck workspace key:
  * <pre>cd api && HOLODECK_EVAL=1 HOLODECK_API_KEY=… ./gradlew test -i --rerun --tests '*HolodeckAdversarialEval' 2>&1 | grep -E "holodeck adversarial:|FAILED|BUILD"</pre>
  * Each run writes {@code api/build/holodeck-adversarial/<date-time>/report.json} and the pictures the reviewer saw.
  */
