@@ -1,0 +1,45 @@
+---
+import Base from '../../layouts/Base.astro';
+import PageHero from '../../components/layout/PageHero.astro';
+import Holodeck from '../../components/holodeck/Holodeck.svelte';
+import { SITE, HOLODECK_ENABLED } from '../../lib/site';
+import { localeParams, localeFromParam, href, t } from '../../i18n/utils';
+import type { UiKey } from '../../i18n/ui';
+import replays from '@content/holodeck/replays.json';
+
+// The Holodeck (ITEM-0009). It always opens on the recorded kill-test runs; live building needs HOLODECK_ENABLED.
+export const getStaticPaths = () => localeParams();
+const lang = localeFromParam(Astro.params.locale);
+const pass = replays.source.passScore;
+/** The daily session ceiling (app.limits.holodeck-sessions-per-day) and the turn budget of a session. */
+const SESSIONS_PER_DAY = 10;
+const TURNS_PER_SESSION = 8;
+const fill = (key: UiKey, vars: Record<string, string | number>) => t(lang, key).replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+const blob = (path: string) => `${SITE.repo}/blob/main/${path}`;
+---
+<Base lang={lang} title={t(lang, 'holodeck.title')} description={t(lang, 'holodeck.description')}>
+  <PageHero kicker={t(lang, 'holodeck.kicker')} title={t(lang, 'holodeck.heading')} lede={fill('holodeck.lede', { pass })} />
+
+  <section class="container holodeck">
+    <Holodeck client:visible lang={lang} live={HOLODECK_ENABLED} turnsPerSession={TURNS_PER_SESSION} />
+
+    <div class="how">
+      <h2>{t(lang, 'holodeck.how')}</h2>
+      <ul>
+        <li>{t(lang, 'holodeck.how1')}</li>
+        <li>{fill('holodeck.how2', { pass })}</li>
+        <li>{fill('holodeck.how3', { sessions: SESSIONS_PER_DAY })}</li>
+      </ul>
+      <p><a class="term-link" href={href(lang, '/holodeck/control')}>{t(lang, 'holodeck.controlCta')}</a></p>
+      <p><a class="link-inline" href={blob('docs/holodeck.md')}>{t(lang, 'holodeck.docs')}</a></p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .holodeck { display: grid; gap: var(--space-8); padding-bottom: var(--space-9); }
+  .how { display: grid; gap: var(--space-3); }
+  .how h2 { font-size: var(--step-3); }
+  .how ul { display: grid; gap: var(--space-2); padding-left: 1.1rem; color: var(--fg-2); max-width: 70ch; }
+  .how a { overflow-wrap: anywhere; }
+</style>
