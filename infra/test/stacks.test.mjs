@@ -110,7 +110,7 @@ test('the Holodeck is off by default: no traces bucket, no bucket access, the AP
   assert.equal(fn.Properties.Environment.Variables.HOLODECK_BUCKET, undefined);
 });
 
-test('with the Holodeck on, the API reaches only holodeck/ in a private, TLS-only bucket that forgets after 30 days', () => {
+test('with the Holodeck on, the API writes only holodeck/ in a private, TLS-only bucket that forgets after 30 days', () => {
   const on = synth({ holodeckEnabled: true }).site;
   const buckets = on.findResources('AWS::S3::Bucket');
   const [id, traces] = Object.entries(buckets).find(([k]) => k.startsWith('HolodeckTraces'));
@@ -125,8 +125,8 @@ test('with the Holodeck on, the API reaches only holodeck/ in a private, TLS-onl
   const s3 = statements(on).filter((s) => list(s.Action).some((a) => a.startsWith('s3:')) && text(s.Resource).includes(id));
   assert.deepEqual(s3.flatMap((s) => list(s.Action)).sort(), ['s3:GetObject', 's3:ListBucket', 's3:PutObject']);
   for (const s of s3) {
-    if (list(s.Action).includes('s3:ListBucket')) assert.deepEqual(s.Condition, { StringLike: { 's3:prefix': ['holodeck/*'] } });
-    else assert.match(text(s.Resource), /\/holodeck\/\*/);
+    // List covers the bucket (S3 needs it to answer 404 for a missing key); objects only under holodeck/.
+    if (!list(s.Action).includes('s3:ListBucket')) assert.match(text(s.Resource), /\/holodeck\/\*/);
   }
   assert.ok(!statements(on).some((s) => list(s.Action).some((a) => /^s3:(\*|Delete)/.test(a)) && text(s.Resource).includes(id)), 'no delete, no wildcard');
 });

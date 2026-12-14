@@ -29,9 +29,11 @@ export function sceneFromHash(hash: string, valid: (value: unknown) => Scene | n
   if (!hash.startsWith(PREFIX) || hash.length > MAX_SHARE) return null;
   const body = hash.slice(PREFIX.length);
   if (!/^[A-Za-z0-9_-]+$/.test(body)) return null;
+  let parsed: unknown;
   try {
-    return valid(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(fromBase64Url(body))));
+    parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(fromBase64Url(body)));
   } catch {
-    return null;
+    return null; // not base64url, not UTF-8 or not JSON: just a bad link
   }
+  return valid(parsed); // a validator error (a schema keyword it can't check) is a bug: let it surface
 }

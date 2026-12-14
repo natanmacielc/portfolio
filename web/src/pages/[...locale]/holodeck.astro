@@ -11,7 +11,10 @@ import replays from '@content/holodeck/replays.json';
 export const getStaticPaths = () => localeParams();
 const lang = localeFromParam(Astro.params.locale);
 const pass = replays.source.passScore;
-/** The daily session ceiling (app.limits.holodeck-sessions-per-day) and the turn budget of a session. */
+/**
+ * The API's defaults for the daily session ceiling (app.limits.holodeck-sessions-per-day) and a session's turns: the
+ * static page can't read the deployed settings. Live messages use the session's own turnsLeft.
+ */
 const SESSIONS_PER_DAY = 10;
 const TURNS_PER_SESSION = 8;
 const fill = (key: UiKey, vars: Record<string, string | number>) => t(lang, key).replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));

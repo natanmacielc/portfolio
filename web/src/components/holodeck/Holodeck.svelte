@@ -47,6 +47,9 @@
   let busy = $state(false);
   let resting = $state(false);
   let token: string | null = null;
+  let sessionTurns = 0;
+  /** The session's scene as the API last sent it: each live turn starts from it, whatever was shown meanwhile. */
+  let sessionScene: Scene = emptyScene();
 
   let canvas: HTMLCanvasElement | undefined = $state();
   let stage: import('../../lib/holodeck/stage').Stage | null = null;
@@ -116,6 +119,7 @@
   }
 
   async function pick(i: number) {
+    if (busy && !resting) return; // a live turn owns the stage until it ends
     current = i;
     mode = 'replay';
     notice = resting ? L['holodeck.resting'] : '';
@@ -160,20 +164,21 @@
     if (!(e instanceof Refused)) return L['holodeck.error'];
     if (e.status === 429) return L['holodeck.limited'];
     if (e.code === 'invalid_session') { token = null; return L['holodeck.expired']; }
-    if (e.code === 'session_spent') { token = null; return T('holodeck.spent', { turns: turnsPerSession }); }
+    if (e.code === 'session_spent') { token = null; return T('holodeck.spent', { turns: sessionTurns || turnsPerSession }); }
     if (e.code === 'session_busy' || e.code === 'busy') return L['holodeck.busy'];
     return L['holodeck.error'];
   };
 
-  async function follow(stream: AsyncGenerator<LiveEvent>, request: string, firstScore?: number): Promise<void> {
+  /** Reads one stream; true when the turn reached `done` or `error`, false when the stream just stopped. */
+  async function follow(stream: AsyncGenerator<LiveEvent>, request: string, firstScore?: number): Promise<boolean> {
     let picture: Scene | null = null;
     let first = firstScore;
-    let cur: Scene = scene;
+    let cur: Scene = sessionScene;
     for await (const ev of stream) {
       if (ev.event === 'narration') cards = [...cards, { kind: 'narration', text: ev.data.line }];
       else if (ev.event === 'step') { cur = applyStep(cur, ev.data.step); show(cur); }
       else if (ev.event === 'look') {
-        cur = ev.data.scene;
+        cur = sessionScene = ev.data.scene;
         show(cur);
         picture = cur;
         if (ev.data.stage === 'build') cards = [...cards, { kind: 'built', objects: cur.objects.length }];
@@ -184,22 +189,24 @@
         if (!after) { first = score; if (score < PASS) cards = [...cards, { kind: 'fixing' }]; }
       } else if (ev.event === 'done') {
         const d = ev.data;
-        show(d.scene);
-        const final = d.checkScoreAfter ?? d.checkScore;
+        show((sessionScene = d.scene));
+        // After a fix, only the second look's score describes the scene on screen.
+        const final = d.fixed ? d.checkScoreAfter : d.checkScore;
         if (final == null) cards = [...cards, { kind: 'meta', text: L['holodeck.noScore'] }];
         else cards = [...cards, { kind: 'done', final, fixed: d.fixed }];
         cards = [...cards, { kind: 'meta', text: T('holodeck.meta', { cost: usd(d.costUsd), seconds: (d.latencyMs / 1000).toFixed(1), left: d.turnsLeft }) }];
-        if (d.turnsLeft <= 0) { token = null; notice = T('holodeck.spent', { turns: turnsPerSession }); }
-        return;
+        if (d.turnsLeft <= 0) { token = null; notice = T('holodeck.spent', { turns: sessionTurns || turnsPerSession }); }
+        return true;
       } else if (ev.event === 'error') {
         notice = ev.data.code === 'busy' || ev.data.code === 'session_busy' ? L['holodeck.busy'] : L['holodeck.error'];
-        return;
+        return true;
       }
     }
     if (picture && token && shot) {
       cards = [...cards, { kind: 'looking' }];
-      await follow(look(token, request, shot(picture)), request, first);
+      return follow(look(token, request, shot(picture)), request, first);
     }
+    return false;
   }
 
   async function submit(e: SubmitEvent) {
@@ -214,19 +221,22 @@
       if (!(await boot())) { notice = L['holodeck.noWebgl']; return; }
       if (!token) {
         const s = await startSession();
-        if (s.resting || !s.token) {
-          resting = true;
-          await pick(current);
-          return;
-        }
         token = s.token;
-        show(emptyScene());
+        sessionTurns = s.turnsLeft;
+        sessionScene = emptyScene();
       }
       if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+      show(sessionScene);
       cards = [{ kind: 'request', text: request }];
-      await follow(turn(token, request), request);
+      // A stream that stops without an ending (a timeout, a dropped connection) still tells the visitor.
+      if (!(await follow(turn(token, request), request))) notice = L['holodeck.error'];
       input = '';
     } catch (err) {
+      if (err instanceof Refused && err.code === 'resting') {
+        resting = true;
+        await pick(current);
+        return;
+      }
       notice = message(err);
     } finally {
       busy = false;
@@ -235,7 +245,7 @@
 
   onMount(() => {
     reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const onHash = () => { if (location.hash.startsWith('#s=')) openShared(location.hash); };
+    const onHash = () => { if (!busy && location.hash.startsWith('#s=')) openShared(location.hash); };
     window.addEventListener('hashchange', onHash);
     const ro = new ResizeObserver(fit);
     if (canvas) ro.observe(canvas);
@@ -281,7 +291,7 @@
           {playing ? L['holodeck.pause'] : drawn ? L['holodeck.replay'] : L['holodeck.play']}
         </button>
       {/if}
-      <button class="btn btn-secondary" type="button" onclick={share} disabled={badLink && mode === 'shared'}>
+      <button class="btn btn-secondary" type="button" onclick={share} disabled={busy || (badLink && mode === 'shared')}>
         {copied ? L['holodeck.copied'] : L['holodeck.share']}
       </button>
     </div>
@@ -292,7 +302,8 @@
       <ul>
         {#each file.replays as r, i (r.id)}
           <li>
-            <button type="button" class="holo__run" aria-pressed={mode === 'replay' && current === i} onclick={() => pick(i)}>
+            <button type="button" class="holo__run" aria-pressed={mode === 'replay' && current === i} disabled={busy}
+                    onclick={() => pick(i)}>
               <span class="holo__run-prompt">{r.prompt}</span>
               <span class="holo__run-score mono">{r.check.score}{r.fix ? ` → ${r.fix.check.score}` : ''}/10</span>
             </button>
@@ -398,6 +409,7 @@
     padding: 0.5rem 0.65rem; border-radius: 8px; font: inherit; font-size: 0.85rem; color: inherit; cursor: pointer;
     border: 1px solid var(--line); background: transparent;
   }
+  .holo__run:disabled { cursor: default; opacity: 0.6; }
   .holo__run[aria-pressed='true'] { border-color: var(--line-bright); color: var(--accent-soft); }
   @media (hover: hover) { .holo__run:hover { border-color: var(--line-bright); } }
   .holo__run-prompt { min-width: 0; overflow-wrap: anywhere; }

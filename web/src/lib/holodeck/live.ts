@@ -1,7 +1,7 @@
 // The live Holodeck client: a session, then per turn POST /api/holodeck/turn and up to two POST /api/holodeck/look,
 // all Server-Sent Events read with fetch (same origin; the CSP allows only connect-src 'self'). The API is the only
 // writer of scenes: steps are applied here only to show them as they stream, and the `look` and `done` events carry
-// the authoritative scene.
+// the authoritative scene. A session's first turn is refused with code `resting` when the day's sessions are used up.
 import type { Scene, SceneObject } from './scene';
 
 export interface StepView {
@@ -17,7 +17,7 @@ export interface Done {
   turn: number; turnsLeft: number; status: string; checkScore: number | null; checkScoreAfter: number | null;
   fixed: boolean; latencyMs: number; costUsd: number; scene: Scene;
 }
-export interface Start { resting: boolean; token: string | null; turnsLeft: number | null; expiresAt: number | null }
+export interface Start { token: string; turnsLeft: number; expiresAt: number }
 
 export type LiveEvent =
   | { event: 'narration'; data: { stage: string; line: string } }

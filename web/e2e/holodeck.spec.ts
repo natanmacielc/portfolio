@@ -161,7 +161,7 @@ page.describe('Holodeck live (mocked API)', () => {
   page('a request builds, looks, fixes and looks again, with the picture sent from the stage', async ({ page: p }) => {
     page.skip(!live, 'built without live building');
     const looks: { token: string; request: string; image: string }[] = [];
-    await p.route('**/api/holodeck/session', (r) => r.fulfill({ json: { resting: false, token: 'h1.test', turnsLeft: 8, expiresAt: Date.now() + 3_600_000 } }));
+    await p.route('**/api/holodeck/session', (r) => r.fulfill({ json: { token: 'h1.test', turnsLeft: 8, expiresAt: Date.now() + 3_600_000 } }));
     await p.route('**/api/holodeck/turn', (r) => r.fulfill({
       status: 200, headers: { 'content-type': 'text/event-stream' },
       body: sse([
@@ -208,7 +208,9 @@ page.describe('Holodeck live (mocked API)', () => {
 
   page('when the day’s sessions are used up, the page says it is resting and keeps playing recorded runs', async ({ page: p }) => {
     page.skip(!live, 'built without live building');
-    await p.route('**/api/holodeck/session', (r) => r.fulfill({ json: { resting: true, token: null, turnsLeft: null, expiresAt: null } }));
+    await p.route('**/api/holodeck/session', (r) => r.fulfill({ json: { token: 'h1.test', turnsLeft: 8, expiresAt: Date.now() + 3_600_000 } }));
+    // The first turn claims one of the day's slots; with none left the API answers `resting`.
+    await p.route('**/api/holodeck/turn', (r) => r.fulfill({ status: 409, contentType: 'application/problem+json', body: JSON.stringify({ code: 'resting' }) }));
     await p.goto('/holodeck');
     await p.getByLabel('Describe a scene').fill('a park at dawn');
     await p.getByRole('button', { name: 'Build' }).click();
@@ -255,4 +257,23 @@ page('the live control room says so when the stats cannot load', async ({ page: 
   await p.route('**/api/holodeck/stats', (r) => r.fulfill({ status: 503, json: { code: 'unavailable' } }));
   await p.goto('/pt/holodeck/control');
   await pageExpect(p.locator('.control .notice')).toContainText('Não foi possível carregar');
+});
+
+page('a live turn whose stream stops without an ending says so, and the runs list waits for it', async ({ page: p }) => {
+  page.skip(!live, 'built without live building');
+  await p.route('**/api/holodeck/session', (r) => r.fulfill({ json: { token: 'h1.test', turnsLeft: 8, expiresAt: Date.now() + 3_600_000 } }));
+  let release!: () => void;
+  const held = new Promise<void>((done) => (release = done));
+  await p.route('**/api/holodeck/turn', async (r) => {
+    await held;
+    await r.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' },
+      body: sse([['narration', { stage: 'build', line: 'Starting.' }]]) });
+  });
+  await p.goto('/holodeck');
+  await p.getByLabel('Describe a scene').fill('a desk');
+  await p.getByRole('button', { name: 'Build' }).click();
+  await pageExpect(p.locator('.holo__run').first()).toBeDisabled();
+  release();
+  await pageExpect(p.locator('.holo__notice')).toContainText('could not be finished');
+  await pageExpect(p.locator('.holo__run').first()).toBeEnabled();
 });

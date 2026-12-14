@@ -118,7 +118,7 @@ export class SiteStack extends Stack {
       resources: [`arn:aws:ssm:${this.region}:${this.account}:parameter${path}`, `arn:aws:ssm:${this.region}:${this.account}:parameter${path}/*`],
     }));
     // Holodeck sessions (state, the day's slots, cap hits) and their public traces: private, TLS only, gone after 30
-    // days. The API may read, write and list holodeck/ in this bucket and nothing else. Not part of the CloudFront Free
+    // days. The API may read and write holodeck/ in this bucket, list it, and nothing else. Not part of the CloudFront Free
     // plan: S3 bills its requests (about US$ 0.10 a month at the 10-sessions-a-day cap, sa-east-1 prices of 2026-12).
     // Retained when the flag goes off, so turning it off can't fail on a non-empty bucket; the lifecycle empties it.
     if (props.holodeckEnabled) {
@@ -132,9 +132,9 @@ export class SiteStack extends Stack {
       });
       api.addEnvironment('HOLODECK_BUCKET', traces.bucketName);
       api.addToRolePolicy(new PolicyStatement({ actions: ['s3:GetObject', 's3:PutObject'], resources: [traces.arnForObjects('holodeck/*')] }));
-      api.addToRolePolicy(new PolicyStatement({
-        actions: ['s3:ListBucket'], resources: [traces.bucketArn], conditions: { StringLike: { 's3:prefix': ['holodeck/*'] } },
-      }));
+      // List on the whole (dedicated) bucket: without it S3 answers 403 instead of 404 for a missing key, and an
+      // expired session would be a 500 instead of invalid_session. A prefix condition would not cover that check.
+      api.addToRolePolicy(new PolicyStatement({ actions: ['s3:ListBucket'], resources: [traces.bucketArn] }));
     }
 
     // SnapStart snapshots published versions; the URL points at an alias so it always serves the latest snapshot.
