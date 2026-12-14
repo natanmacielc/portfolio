@@ -47,7 +47,7 @@ class HolodeckKillHarnessTest {
     };
 
     private static Case kase(String id, String prompt, String must) {
-        return new Case(id, "scene", true, prompt, JSON.readTree(must), null);
+        return new Case(id, "scene", true, prompt, JSON.readTree(must), null, null);
     }
 
     private Map<String, Object> run(Scripted model, Case... cases) { return run(model, false, fake, cases); }

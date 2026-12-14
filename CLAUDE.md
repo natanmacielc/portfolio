@@ -70,6 +70,8 @@ Infra e conteúdo:
 - Contrato MCP: `./gradlew -q test --tests '*McpContractTest'`; mudança intencional: `-Pmcp.contract.update=true`
 - Suíte adversarial MCP (offline): `./gradlew -q test --tests 'solutions.nimbos.portfolio.mcp.*' 2>&1 | tail -n 60`
 - Holodeck (offline, modelo roteirizado): `./gradlew -q test --tests 'solutions.nimbos.portfolio.holodeck.*' 2>&1 | tail -n 60`; renderizador: `npm run test:e2e -w web -- e2e/holodeck.spec.ts --reporter=line`
+  (`holodeck.spec.ts` lê `PUBLIC_HOLODECK_ENABLED` na hora do teste, não do build: rode com o mesmo valor usado no
+  build, ex. `PUBLIC_HOLODECK_ENABLED=true` nos dois; o CI já faz isso)
 - Smoke contra produção (só leitura): `npm run smoke 2>&1 | tail -n 20`
 
 Nunca rodar sem pedido explícito: `ASK_EVAL=1 ... AskLiveEval`, `MCP_AGENT_EVAL=1 ... McpAgentLiveEval` e
