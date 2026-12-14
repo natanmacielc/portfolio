@@ -7,7 +7,7 @@ import { holodeckReplays } from '../../content/schema/checks.mjs';
 import { replays } from '../holodeck-replay.mjs';
 
 /** A SYNTHETIC kill run (not a real one): `low` scored 4 and was fixed to 7, `high` passed with 8 on the first look. */
-const scene = (time) => ({ v: 1, time, camera: { preset: 'wide' }, lights: [], objects: [] });
+const scene = (time) => ({ version: 1, objects: [], light: { time }, camera: { preset: 'wide' } });
 function run() {
   const dir = mkdtempSync(join(tmpdir(), 'holodeck-replay-'));
   for (const [name, time] of [['low-before', 'night'], ['low-after', 'dusk'], ['high-before', 'day'], ['high-after', 'dawn']]) {
@@ -27,9 +27,9 @@ test('keeps the fix only where the first score was under the pass score, as the 
     const data = replays(dir, report);
     assert.deepEqual(data.source, { kind: 'kill-test', run: dir.split('/').pop(), runDate: '2026-12-14', model: 'claude-haiku-5-5', effort: 'low', passScore: 7 });
     const [low, high] = data.replays;
-    assert.equal(low.before.time, 'night');
+    assert.equal(low.before.light.time, 'night');
     assert.deepEqual(low.fix.check, { score: 7, missing: [], wrong: ['x'] });
-    assert.equal(low.fix.after.time, 'dusk');
+    assert.equal(low.fix.after.light.time, 'dusk');
     assert.equal(high.fix, null, 'a passing first look is not fixed, even though the kill test forced one');
     assert.deepEqual(low.narration, ['one', 'two', 'three'], 'at most three narration lines');
     assert.deepEqual(low.check.missing, ['a', 'b', 'c'], 'at most three findings');
