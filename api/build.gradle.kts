@@ -45,6 +45,11 @@ dependencies {
         exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
     }
     implementation("software.amazon.awssdk:url-connection-client")
+    // Holodeck session state and traces (conditional writes hold its daily cap across Lambda instances).
+    implementation("software.amazon.awssdk:s3") {
+        exclude(group = "software.amazon.awssdk", module = "apache-client")
+        exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
+    }
     // Ask Natan (feature-flagged, off by default): the official Anthropic Java SDK.
     implementation("com.anthropic:anthropic-java:3.16.0")
     // Holodeck (feature-flagged, off by default): validates every agent tool call against content/holodeck's schema.
