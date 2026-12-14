@@ -11,7 +11,7 @@
  * public key is only replaced with --force, and an existing private file never.
  */
 import { generateKeyPairSync } from 'node:crypto';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -28,20 +28,25 @@ export function makeKeyPair() {
   };
 }
 
-/** Writes both halves; returns what to print. Throws, writing nothing, when it would overwrite a key. */
+/**
+ * Writes both halves; returns what to print. Throws, leaving nothing new behind, when it would overwrite a key. Both
+ * writes are exclusive creates (no check-then-write race); only --force replaces the public file.
+ */
 export function writeKeyPair({ publicPath, privatePath, force = false }) {
-  if (existsSync(privatePath)) throw new Error(`${privatePath} exists: store it in SSM and delete it, or choose another --private`);
-  if (existsSync(publicPath) && !force) {
-    throw new Error(`${publicPath} exists: a new pair breaks every link shared so far; rerun with --force to rotate`);
-  }
   const { spki, pkcs8 } = makeKeyPair();
   mkdirSync(dirname(privatePath), { recursive: true, mode: 0o700 });
-  writeFileSync(privatePath, pkcs8, { mode: 0o600, flag: 'wx' });
+  try {
+    writeFileSync(privatePath, pkcs8, { mode: 0o600, flag: 'wx' });
+  } catch (e) {
+    if (e.code === 'EEXIST') throw new Error(`${privatePath} exists: store it in SSM and delete it, or choose another --private`);
+    throw e;
+  }
   try {
     mkdirSync(dirname(publicPath), { recursive: true });
-    writeFileSync(publicPath, `${JSON.stringify({ alg: 'ES256', spki }, null, 2)}\n`);
+    writeFileSync(publicPath, `${JSON.stringify({ alg: 'ES256', spki }, null, 2)}\n`, { flag: force ? 'w' : 'wx' });
   } catch (e) {
     rmSync(privatePath, { force: true }); // half a pair is worse than none: a rerun would offer it for SSM
+    if (e.code === 'EEXIST') throw new Error(`${publicPath} exists: a new pair breaks every link shared so far; rerun with --force to rotate`);
     throw e;
   }
   // A rotation replaces the parameter; the file goes only once SSM holds it.

@@ -50,7 +50,7 @@ final class KillRun {
             try {
                 Files.writeString(json, mapper.writeValueAsString(scene));
                 Path log = dir.resolve(name + ".render.log").toAbsolutePath();
-                Process p = new ProcessBuilder("node", "web/scripts/holodeck-shot.mjs", json.toString(), jpg.toString())
+                Process p = new ProcessBuilder(node(), "web/scripts/holodeck-shot.mjs", json.toString(), jpg.toString())
                         .directory(repo.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
                 if (!p.waitFor(90, TimeUnit.SECONDS)) {
                     p.destroyForcibly();
@@ -65,6 +65,19 @@ final class KillRun {
                 throw new IllegalStateException(e);
             }
         }
+    }
+
+    /** {@code node} as an absolute path, found on PATH: a bare command name would run whatever the working directory offers. */
+    static String node() {
+        String path = System.getenv("PATH");
+        if (path != null) {
+            for (String dir : path.split(java.io.File.pathSeparator)) {
+                if (dir.isBlank()) continue;
+                Path candidate = Path.of(dir, "node").toAbsolutePath();
+                if (Files.isRegularFile(candidate) && Files.isExecutable(candidate)) return candidate.toString();
+            }
+        }
+        throw new IllegalStateException("node not found on PATH: the renderer needs Node 22 (docs/holodeck.md, Kill test)");
     }
 
     static final String RULE = "Pass needs both: a recognisable scene for at least 3 of 5 prompts (Natan judges review.html), and a mean "
