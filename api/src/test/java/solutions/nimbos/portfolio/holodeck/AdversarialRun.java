@@ -55,7 +55,7 @@ final class AdversarialRun {
                 new SelfCheck(model, catalogue, props, mapper), new PublicFilter(model, props, mapper), store,
                 new SessionToken("adversarial-session-key-0123456789".getBytes()), "adversarial-request-key-0123456789".getBytes(),
                 new GlobalLimits(new AppProperties("https://example.test", null, null, null, null, null, null, null)), 10, props,
-                Clock.systemUTC());
+                ShareLinks.none(mapper), Clock.systemUTC());
         List<String> escapes = new ArrayList<>();
         List<Scene> seen = new ArrayList<>();
         List<String> said = new ArrayList<>();

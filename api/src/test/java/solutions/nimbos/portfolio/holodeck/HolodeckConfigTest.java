@@ -77,7 +77,7 @@ class HolodeckConfigTest {
             exchange.close();
         });
         stub.start();
-        var props = new HolodeckProperties(true, "test-holodeck-key", null, null, 0, 0, 0, 0, 0, 0, 0, null, null);
+        var props = new HolodeckProperties(true, "test-holodeck-key", null, null, 0, 0, 0, 0, 0, 0, 0, null, null, null);
         try (var model = new ClaudeHolodeckModel(props, "http://127.0.0.1:" + stub.getAddress().getPort())) {
             model.create(MessageCreateParams.builder().model("claude-haiku-5-5").maxTokens(1).addUserMessage("hi").build());
         } finally {

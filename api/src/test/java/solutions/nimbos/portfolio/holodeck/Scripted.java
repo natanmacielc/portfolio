@@ -13,8 +13,13 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.security.GeneralSecurityException;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.spec.ECGenParameterSpec;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
@@ -27,8 +32,21 @@ import tools.jackson.databind.ObjectMapper;
 final class Scripted implements HolodeckModel {
 
     static final ObjectMapper JSON = new ObjectMapper();
-    static final HolodeckProperties PROPS = new HolodeckProperties(true, "", null, null, 0, 0, 0, 0, 0, 0, 0, null, null);
+    static final HolodeckProperties PROPS = new HolodeckProperties(true, "", null, null, 0, 0, 0, 0, 0, 0, 0, null, null, null);
+    /** A share-signing pair made for this test run only: its private half lives in memory and is never written. */
+    static final KeyPair SHARE_KEYS = shareKeys();
+    static final ShareLinks SHARE = new ShareLinks(Base64.getEncoder().encodeToString(SHARE_KEYS.getPrivate().getEncoded()), JSON);
     private static final AtomicInteger IDS = new AtomicInteger();
+
+    private static KeyPair shareKeys() {
+        try {
+            KeyPairGenerator g = KeyPairGenerator.getInstance("EC");
+            g.initialize(new ECGenParameterSpec("secp256r1"));
+            return g.generateKeyPair();
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     final List<MessageCreateParams> requests = new ArrayList<>();
     private final Deque<Message> replies;

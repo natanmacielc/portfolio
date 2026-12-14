@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static solutions.nimbos.portfolio.holodeck.Scripted.JSON;
 import static solutions.nimbos.portfolio.holodeck.Scripted.PROPS;
+import static solutions.nimbos.portfolio.holodeck.Scripted.SHARE;
+import static solutions.nimbos.portfolio.holodeck.Scripted.SHARE_KEYS;
 import static solutions.nimbos.portfolio.holodeck.Scripted.done;
 import static solutions.nimbos.portfolio.holodeck.Scripted.reply;
 import static solutions.nimbos.portfolio.holodeck.Scripted.text;
@@ -83,7 +85,7 @@ class HolodeckServiceTest {
                 new AppProperties.Limits(0, 0, 0, perDay));
         return new HolodeckService(new HolodeckAgent(model, OPS, CATALOGUE, PROPS, JSON), new SelfCheck(model, CATALOGUE, PROPS, JSON),
                 new PublicFilter(model, PROPS, JSON), store, new SessionToken("k".repeat(32).getBytes()), "m".repeat(32).getBytes(),
-                new GlobalLimits(app), perDay, PROPS, clock);
+                new GlobalLimits(app), perDay, PROPS, SHARE, clock);
     }
 
     HolodeckService service(HolodeckModel model) { return service(model, 10); }
@@ -125,6 +127,9 @@ class HolodeckServiceTest {
         assertThat(second.seen).containsExactly("check:after:8", "done:done");
         assertThat(second.done).extracting(HolodeckService.Done::turnsLeft, HolodeckService.Done::checkScore,
                 HolodeckService.Done::checkScoreAfter, HolodeckService.Done::fixed).containsExactly(7, 4, 8, true);
+        // The link replays exactly the final scene, signed: the page checks it with the public key, without the API.
+        assertThat(ShareLinks.verify(second.done.share(), SHARE_KEYS.getPublic())).isTrue();
+        assertThat(ShareLinks.scene(second.done.share(), JSON)).isEqualTo(second.done.scene());
         assertThat(model.script.left()).isZero();
 
         // One fix per turn: the turn is over, so another picture is out of order.
@@ -307,7 +312,7 @@ class HolodeckServiceTest {
         Model next = new Model(p -> publicOk(true), build());
         HolodeckService s2 = new HolodeckService(new HolodeckAgent(next, OPS, CATALOGUE, PROPS, JSON), new SelfCheck(next, CATALOGUE, PROPS, JSON),
                 new PublicFilter(next, PROPS, JSON), store, new SessionToken("k".repeat(32).getBytes()), "m".repeat(32).getBytes(),
-                new GlobalLimits(new AppProperties("https://example.test", null, null, null, null, null, null, null)), 10, PROPS, clock);
+                new GlobalLimits(new AppProperties("https://example.test", null, null, null, null, null, null, null)), 10, PROPS, SHARE, clock);
         assertThat(turn(s2, token, "a lamp").seen).contains("look:build");
         assertThat(store.recent(List.of("2026-12-14")).getFirst().turns()).extracting(HolodeckSession.Turn::status)
                 .containsExactly("abandoned", "open");

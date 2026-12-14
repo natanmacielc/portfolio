@@ -55,7 +55,7 @@ class HolodeckStatsTest {
 
     final HolodeckServiceTest.Hand clock = new HolodeckServiceTest.Hand();
     final Counting store = new Counting();
-    final HolodeckStats stats = new HolodeckStats(store, 7, clock);
+    final HolodeckStats stats = new HolodeckStats(store, 7, Scripted.SHARE, clock);
 
     void seed() {
         store.create(session("today0000000000000000a", NOW - 3_600_000,
@@ -105,8 +105,20 @@ class HolodeckStatsTest {
         assertThat(first.turns()).extracting(HolodeckStats.TraceTurn::request).containsExactly("a server room on fire", null);
         assertThat(first.turns().get(1).hidden()).isTrue();
         assertThat(s.sessions().getFirst().turns()).extracting(HolodeckStats.TraceTurn::status).containsExactly("failed", "open");
+        // "Replay this scene" carries the result signed, so the page can show it without asking the API.
+        String share = first.turns().getFirst().share();
+        assertThat(ShareLinks.verify(share, Scripted.SHARE_KEYS.getPublic())).isTrue();
+        assertThat(ShareLinks.scene(share, Scripted.JSON)).isEqualTo(Scene.empty());
         String body = new ObjectMapper().writeValueAsString(s);
         assertThat(body).doesNotContain("mac-that-must-not-leak", "requestMac", "inputTokens", "today0000000000000000a", "too old");
+    }
+
+    @Test
+    void withoutAShareKeyTracesCarryNoLink() throws Exception {
+        seed();
+        HolodeckStats.Stats s = new HolodeckStats(store, 7, ShareLinks.none(Scripted.JSON), clock).get();
+        assertThat(s.sessions()).flatExtracting(HolodeckStats.TraceSession::turns).extracting(HolodeckStats.TraceTurn::share).containsOnlyNulls();
+        assertThat(new ObjectMapper().writeValueAsString(s)).doesNotContain("\"share\"");
     }
 
     @Test

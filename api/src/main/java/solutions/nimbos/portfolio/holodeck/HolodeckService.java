@@ -61,7 +61,7 @@ public final class HolodeckService {
                            Scene.Light light, Scene.Camera camera) {}
 
     public record Done(int turn, int turnsLeft, String status, Integer checkScore, Integer checkScoreAfter, boolean fixed,
-                       long latencyMs, double costUsd, Scene scene) {}
+                       long latencyMs, double costUsd, Scene scene, String share) {}
 
     public record Start(String token, int turnsLeft, long expiresAt) {}
 
@@ -78,13 +78,15 @@ public final class HolodeckService {
     private final GlobalLimits limits;
     private final int sessionsPerDay;
     private final HolodeckProperties props;
+    private final ShareLinks share;
     private final Clock clock;
     private final ExecutorService screens = Executors.newVirtualThreadPerTaskExecutor();
     // NativePRNG mixes fresh /dev/urandom bytes into every call: SnapStart-restored instances still differ.
     private final SecureRandom random = new SecureRandom();
 
     public HolodeckService(HolodeckAgent agent, SelfCheck selfCheck, PublicFilter filter, SessionStore store, SessionToken tokens,
-                           byte[] macKey, GlobalLimits limits, int sessionsPerDay, HolodeckProperties props, Clock clock) {
+                           byte[] macKey, GlobalLimits limits, int sessionsPerDay, HolodeckProperties props, ShareLinks share,
+                           Clock clock) {
         this.agent = agent;
         this.selfCheck = selfCheck;
         this.filter = filter;
@@ -94,6 +96,7 @@ public final class HolodeckService {
         this.limits = limits;
         this.sessionsPerDay = sessionsPerDay;
         this.props = props;
+        this.share = share;
         this.clock = clock;
     }
 
@@ -241,7 +244,17 @@ public final class HolodeckService {
         if (saveOrStop(closed, version, events) == null) return;
         logTurn(closed, t); // after the save: a turn that isn't stored closed will be logged once, as abandoned
         events.done(new Done(t.n(), props.turnsPerSession() - closed.turnsUsed(), status, t.checkScore(), t.checkScoreAfter(),
-                t.fixed(), t.latencyMs(), t.costUsd(), closed.scene()));
+                t.fixed(), t.latencyMs(), t.costUsd(), closed.scene(), shareOf(closed.scene())));
+    }
+
+    /** A signed link to the scene, or null: a link that can't be made must not cost the visitor the turn's result. */
+    private String shareOf(Scene scene) {
+        try {
+            return share.link(scene);
+        } catch (RuntimeException e) {
+            log.warn("holodeck_share_failed error={}", e.getClass().getSimpleName());
+            return null;
+        }
     }
 
     private void fail(HolodeckSession s, Turn turn, String version, String stage, RuntimeException e, Events events) {

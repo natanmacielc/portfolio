@@ -21,12 +21,13 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param turnsPerSession turns one session token allows; counted on the server, so a replayed token can't reset them
  * @param sessionMinutes how long a session token stays valid
  * @param bucket         private S3 bucket for session state and traces; blank keeps them in memory (local runs)
+ * @param shareKey       share-link signing key (env {@code HOLODECK_SHARE_KEY}), EC P-256 PKCS#8 in base64; see {@link ShareLinks}
  * @param pricing        USD per million tokens, for the cost of every call
  */
 @ConfigurationProperties("app.holodeck")
 public record HolodeckProperties(boolean enabled, String apiKey, String model, String effort, long buildMaxTokens,
                                  long checkMaxTokens, int maxRounds, int passScore, int maxImageBytes,
-                                 int turnsPerSession, int sessionMinutes, String bucket, Pricing pricing) {
+                                 int turnsPerSession, int sessionMinutes, String bucket, String shareKey, Pricing pricing) {
 
     public static final int IMAGE_SIZE = 512;
 
@@ -43,6 +44,7 @@ public record HolodeckProperties(boolean enabled, String apiKey, String model, S
         if (turnsPerSession <= 0) turnsPerSession = 8;
         if (sessionMinutes <= 0) sessionMinutes = 120;
         if (bucket != null && bucket.isBlank()) bucket = null;
+        if (shareKey != null && shareKey.isBlank()) shareKey = null;
         if (pricing == null) pricing = new Pricing(0.10, 0.50, 0.01, 0.125);
     }
 

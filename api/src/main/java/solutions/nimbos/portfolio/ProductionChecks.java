@@ -29,6 +29,8 @@ class ProductionChecks {
             // turn count and daily cap hold across instances; in memory they would reset per instance.
             if (blank(env.getProperty("app.holodeck.api-key"))) missing.add("HOLODECK_API_KEY");
             if (blank(env.getProperty("app.holodeck.bucket"))) missing.add("HOLODECK_BUCKET");
+            // Without it no share link is made, and the page would offer none: the public half ships with the site.
+            if (blank(env.getProperty("app.holodeck.share-key"))) missing.add("HOLODECK_SHARE_KEY");
         }
         if (!missing.isEmpty()) {
             throw new IllegalStateException("Missing production settings under " + ssm + ": " + String.join(", ", missing)

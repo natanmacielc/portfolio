@@ -75,6 +75,8 @@ app:
     session-minutes: ${HOLODECK_SESSION_MINUTES:120}
     # Private bucket for session state and traces (30-day expiry, see infra). Blank: kept in memory (local runs).
     bucket: ${HOLODECK_BUCKET:}
+    # Signs share links (EC P-256 private key, PKCS#8 base64; the public half is web/public/holodeck/share-key.json).
+    share-key: ${HOLODECK_SHARE_KEY:}
     pricing: { input: 0.10, output: 0.50, cache-read: 0.01, cache-write: 0.125 }
 
 springdoc:

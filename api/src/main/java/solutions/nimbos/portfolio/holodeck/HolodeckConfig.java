@@ -61,14 +61,19 @@ class HolodeckConfig {
     }
 
     @Bean
-    HolodeckService holodeckService(HolodeckAgent agent, SelfCheck selfCheck, PublicFilter filter, SessionStore sessions,
-                                    AppProperties app, GlobalLimits limits, HolodeckProperties props) {
-        return new HolodeckService(agent, selfCheck, filter, sessions, new SessionToken(Keys.derive(app, "holodeck-session")),
-                Keys.derive(app, "holodeck-request"), limits, app.limits().holodeckSessionsPerDay(), props, Clock.systemUTC());
+    ShareLinks holodeckShareLinks(HolodeckProperties props, ObjectMapper mapper) {
+        return new ShareLinks(props.shareKey(), mapper);
     }
 
     @Bean
-    HolodeckStats holodeckStats(SessionStore sessions, HolodeckProperties props) {
-        return new HolodeckStats(sessions, props.passScore(), Clock.systemUTC());
+    HolodeckService holodeckService(HolodeckAgent agent, SelfCheck selfCheck, PublicFilter filter, SessionStore sessions,
+                                    AppProperties app, GlobalLimits limits, HolodeckProperties props, ShareLinks share) {
+        return new HolodeckService(agent, selfCheck, filter, sessions, new SessionToken(Keys.derive(app, "holodeck-session")),
+                Keys.derive(app, "holodeck-request"), limits, app.limits().holodeckSessionsPerDay(), props, share, Clock.systemUTC());
+    }
+
+    @Bean
+    HolodeckStats holodeckStats(SessionStore sessions, HolodeckProperties props, ShareLinks share) {
+        return new HolodeckStats(sessions, props.passScore(), share, Clock.systemUTC());
     }
 }

@@ -36,11 +36,14 @@ public class HolodeckStats {
                        Double firstTryPassRate, Double meanFixUplift, int toolCalls, int blockedToolCalls,
                        int hiddenRequests, int capHits) {}
 
-    /** One turn as the control room shows it: the filtered request (absent when hidden), counts, scores, cost, result. */
+    /**
+     * One turn as the control room shows it: the filtered request (absent when hidden), counts, scores, cost, result,
+     * and a signed link that replays the result ({@link ShareLinks}; absent without a key or a result).
+     */
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     public record TraceTurn(int n, String status, long startedAt, String request, boolean hidden, int toolCalls, int blocked,
                             Integer checkScore, Integer checkScoreAfter, boolean fixed, Long latencyMs, double costUsd,
-                            List<HolodeckSession.TraceStep> steps, Scene result) {}
+                            List<HolodeckSession.TraceStep> steps, Scene result, String share) {}
 
     /** {@code id} is the first 6 characters of the session id: enough to tell sessions apart, not to address one. */
     public record TraceSession(String id, String day, long createdAt, int turnsUsed, List<TraceTurn> turns) {}
@@ -49,13 +52,15 @@ public class HolodeckStats {
 
     private final SessionStore store;
     private final int passScore;
+    private final ShareLinks share;
     private final Clock clock;
     private final ReentrantLock lock = new ReentrantLock();
     private volatile Stats cached;
 
-    public HolodeckStats(SessionStore store, int passScore, Clock clock) {
+    public HolodeckStats(SessionStore store, int passScore, ShareLinks share, Clock clock) {
         this.store = store;
         this.passScore = passScore;
+        this.share = share;
         this.clock = clock;
     }
 
@@ -107,15 +112,26 @@ public class HolodeckStats {
                 (int) turns.stream().filter(HolodeckSession.Turn::hidden).count(),
                 capHits.values().stream().mapToInt(Integer::intValue).sum());
         Today t = new Today((int) sessions.stream().filter(s -> today.equals(s.day())).count(), todays.size());
-        List<TraceSession> recent = sessions.stream().limit(RECENT_SESSIONS).map(HolodeckStats::trace).toList();
+        List<TraceSession> recent = sessions.stream().limit(RECENT_SESSIONS).map(this::trace).toList();
         return new Stats(now, WINDOW_DAYS, t, week, recent);
     }
 
-    private static TraceSession trace(HolodeckSession s) {
+    private TraceSession trace(HolodeckSession s) {
         List<TraceTurn> turns = s.turns().stream().map(t -> new TraceTurn(t.n(), t.status(), t.startedAt(),
                 t.hidden() ? null : t.request(), t.hidden() || t.request() == null, t.toolCalls(), t.blocked(), t.checkScore(),
-                t.checkScoreAfter(), t.fixed(), t.latencyMs(), round(t.costUsd(), 6), t.steps(), t.result())).toList();
+                t.checkScoreAfter(), t.fixed(), t.latencyMs(), round(t.costUsd(), 6), t.steps(), t.result(), link(t.result())))
+                .toList();
         return new TraceSession(s.id().substring(0, Math.min(6, s.id().length())), s.day(), s.createdAt(), s.turnsUsed(), turns);
+    }
+
+    /** Signed once per refresh (every 5 minutes at most), so a page of 20 sessions costs a few milliseconds. */
+    private String link(Scene result) {
+        try {
+            return share.link(result);
+        } catch (RuntimeException e) {
+            log.warn("holodeck_share_failed error={}", e.getClass().getSimpleName());
+            return null;
+        }
     }
 
     /** Nearest-rank percentile of sorted values; null when there are none. */
