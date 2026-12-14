@@ -124,40 +124,50 @@ page.describe('Holodeck page', () => {
     const scene = replays.replays[3].before;
     await p.goto('/holodeck' + hashOf(scene));
     await pageExpect(p.locator('.holo__notice')).toContainText('no model call');
+    await pageExpect(p.locator('.holo__source')).toHaveText('Signed by the Holodeck');
     await pageExpect(p.locator('canvas.holo__canvas')).toHaveAttribute('aria-label', new RegExp(`${scene.objects.length} objects`), { timeout: 20_000 });
     await pageExpect(p.locator('.holo__card')).toHaveCount(0);
     await p.waitForTimeout(1500);
     pageExpect(api).toEqual([]);
   });
 
-  page('a link the Holodeck did not sign, or that was changed, draws nothing', async ({ page: p }) => {
+  page('a link the Holodeck did not sign, or that was changed, shows its scene labelled “Not verified”', async ({ page: p }) => {
     await withShareKey(p);
-    const [body, sig] = signed(firstFinal).slice(2).split('.');
+    const sig = signed(firstFinal).split('.')[1];
     const other = generateKeyPairSync('ec', { namedCurve: 'P-256' });
     const json = Buffer.from(JSON.stringify(firstFinal), 'utf8');
-    for (const hash of [
-      '#s=' + json.toString('base64url'), // the unsigned format
-      `#s=${Buffer.from(JSON.stringify({ ...firstFinal, objects: [] })).toString('base64url')}.${sig}`, // scene changed
-      `#s=${body}.${sign('sha256', json, { key: other.privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`, // another key
-    ]) {
+    const fewer = { ...firstFinal, objects: firstFinal.objects.slice(1) };
+    for (const [hash, objects] of [
+      ['#s=' + json.toString('base64url'), firstFinal.objects.length], // the unsigned format
+      [`#s=${Buffer.from(JSON.stringify(fewer)).toString('base64url')}.${sig}`, fewer.objects.length], // scene changed
+      [`#s=${json.toString('base64url')}.${sign('sha256', json, { key: other.privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`, firstFinal.objects.length], // another key
+    ] as const) {
       await p.goto('about:blank');
       await p.goto('/holodeck' + hash);
       await pageExpect(p.locator('.holo__notice')).toContainText('wasn’t signed by the Holodeck');
-      await pageExpect(p.locator('canvas.holo__canvas')).toHaveAttribute('aria-label', /0 objects/);
-      await pageExpect(p.getByRole('button', { name: 'Copy share link' })).toBeDisabled();
+      await pageExpect(p.locator('.holo__source')).toHaveText('Not verified');
+      await pageExpect(p.locator('canvas.holo__canvas')).toHaveAttribute('aria-label', new RegExp(`: ${objects} objects`), { timeout: 20_000 });
+      await pageExpect(p.getByRole('button', { name: 'Copy share link' }), 'an unverified link is not passed on').toBeDisabled();
     }
-    // Signed, but not a scene today's schema accepts: made by an older version, not forged.
+    // Signed, but not a scene today's schema accepts: made by an older version, not forged. Nothing is drawn.
+    const dragon = { ...firstFinal, objects: [{ ...firstFinal.objects[0], asset: 'dragon' }] };
     await p.goto('about:blank');
-    await p.goto('/holodeck' + hashOf({ ...firstFinal, objects: [{ ...firstFinal.objects[0], asset: 'dragon' }] }));
+    await p.goto('/holodeck' + hashOf(dragon));
     await pageExpect(p.locator('.holo__notice')).toContainText('older version');
-    await pageExpect(p.locator('canvas.holo__canvas')).toHaveAttribute('aria-label', /0 objects/);
+    await pageExpect(p.locator('canvas.holo__canvas')).toHaveAttribute('aria-label', /: 0 objects/);
+    // Unsigned and not a valid scene: nothing to show.
+    await p.goto('about:blank');
+    await p.goto('/holodeck#s=' + Buffer.from(JSON.stringify(dragon)).toString('base64url'));
+    await pageExpect(p.locator('.holo__notice')).toContainText('does not hold a valid scene');
+    await pageExpect(p.locator('canvas.holo__canvas')).toHaveAttribute('aria-label', /: 0 objects/);
   });
 
-  page('without the public key a signed link is not shown', async ({ page: p }) => {
+  page('without the public key a signed link still shows, as not verified', async ({ page: p }) => {
     await p.route('**/holodeck/share-key.json', (r) => r.abort());
     await p.goto('/holodeck' + hashOf(firstFinal));
     await pageExpect(p.locator('.holo__notice')).toContainText('can’t be checked');
-    await pageExpect(p.locator('canvas.holo__canvas')).toHaveAttribute('aria-label', /0 objects/);
+    await pageExpect(p.locator('.holo__source')).toHaveText('Not verified');
+    await pageExpect(p.locator('canvas.holo__canvas')).toHaveAttribute('aria-label', new RegExp(`: ${firstFinal.objects.length} objects`), { timeout: 20_000 });
   });
 
   page('“Copy share link” on a recorded run links to it by name, and the link plays it', async ({ page: p, context }) => {

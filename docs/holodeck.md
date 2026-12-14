@@ -161,10 +161,12 @@ the two judgements are Natan's review of `review.html` and `blind.html` (2026-12
   - `#r=<id>`: a recorded run, played from the bundle.
   - `#s=<base64url scene JSON>.<base64url signature>`: a scene the API built, signed by `ShareLinks.java` with
     `HOLODECK_SHARE_KEY` (ECDSA P-256 / SHA-256, the 64-byte IEEE P1363 form WebCrypto verifies). The page fetches the
-    public half, `/holodeck/share-key.json`, only when such a link is opened, and draws the scene only if the
-    signature verifies and the scene passes `scene.schema.json`. So nobody can put objects on the page with a crafted
-    link, and the unsigned format is refused. A signed scene that today's schema rejects is reported as made by an
-    older version, not as forged. Only the scene travels, never the request or the narration.
+    public half, `/holodeck/share-key.json`, only when such a link is opened. A scene that passes `scene.schema.json`
+    is drawn and labelled "Signed by the Holodeck" when the signature verifies, or "Not verified" otherwise (the old
+    unsigned format, a changed scene, another key, or no key reachable); the page doesn't offer an unverified link
+    for copying. A scene carries no text, so a crafted link can only arrange catalogue objects, under that label.
+    A scene that fails the schema is not drawn; when it is signed, the page says it was made by an older version
+    rather than calling it forged. Only the scene travels, never the request or the narration.
   The schema check is `web/src/lib/holodeck/validate.ts` (Ajv needs `unsafe-eval`, which the CSP doesn't allow;
   `scripts/test/holodeck-share.test.mjs` checks the two agree on thousands of broken scenes). A Java-signed fixture
   (`api/src/test/resources/holodeck/share-link.json`) is verified by both `ShareLinksTest` and the browser code's

@@ -4,8 +4,8 @@
    * run): the kill test's picture of the final scene is the first paint, then three.js loads and the build replays
    * object by object with its self-check cards. Under reduced motion nothing autoplays and the cards show at once.
    * `live` (PUBLIC_HOLODECK_ENABLED) adds the request box: session → /turn → picture → /look, streamed. A #r= link
-   * opens a recorded run; a #s= link shows a scene the API signed, once its signature and the scene schema check out
-   * (lib/holodeck/share.ts), with no API call.
+   * opens a recorded run; a #s= link shows its scene once it passes the scene schema, labelled as signed by the API or
+   * "not verified" (lib/holodeck/share.ts), with no API call.
    */
   import { onMount } from 'svelte';
   import data from '@content/holodeck/replays.json';
@@ -40,6 +40,7 @@
   let playing = $state(false);
   let badLink = $state(false);
   let sharedHash = $state(''); // the verified #s= link on screen
+  let sharedVerified = $state(false);
   let liveShare = $state<string | null>(null); // the signed link to the last live turn's scene; null without a key
   let drawn = $state(false); // the canvas has a frame, so the poster can go
   let noGl = $state(false);
@@ -63,7 +64,8 @@
   let run = 0;
 
   const replay = $derived(file.replays[current]);
-  const shareable = $derived(mode === 'replay' ? replayHash(replay.id) : mode === 'shared' ? (badLink ? null : sharedHash) : liveShare);
+  // An unverified link is shown, labelled, but the page doesn't pass it on.
+  const shareable = $derived(mode === 'replay' ? replayHash(replay.id) : mode === 'shared' ? (sharedVerified ? sharedHash : null) : liveShare);
   const time = $derived(T(`holodeck.time.${scene.light.time}` as UiKey));
 
   /** Every card of a replay at once: what reduced motion shows instead of playing it. */
@@ -174,19 +176,13 @@
     mode = 'shared';
     cards = [];
     sharedHash = ''; // nothing to share until this link checks out
+    sharedVerified = false;
     badLink = false;
-    const refuse = (text: string) => {
-      badLink = true;
-      notice = text;
-      scene = emptyScene();
-      stage?.set(scene);
-    };
-    let key: CryptoKey;
+    let key: CryptoKey | null = null;
     try {
       key = await loadShareKey();
     } catch {
-      if (id === run) refuse(L['holodeck.unverifiable']);
-      return;
+      // No key (offline, plain HTTP): the scene can still be shown, labelled as not verified.
     }
     const [{ sceneValidator }, schema] = await Promise.all([
       import('../../lib/holodeck/validate'),
@@ -194,10 +190,17 @@
     ]);
     const opened = await sceneFromHash(hash, key, sceneValidator(schema.default as Record<string, unknown>));
     if (id !== run) return; // the visitor picked something else meanwhile
-    if (!opened.ok) return refuse(L[opened.reason === 'scene' ? 'holodeck.oldLink' : 'holodeck.badLink']);
+    if (!opened.ok) {
+      badLink = true;
+      notice = L[opened.reason === 'old' ? 'holodeck.oldLink' : 'holodeck.badLink'];
+      scene = emptyScene();
+      stage?.set(scene);
+      return;
+    }
     const s = opened.scene;
     sharedHash = hash;
-    notice = L['holodeck.shared'];
+    sharedVerified = opened.verified;
+    notice = opened.verified ? L['holodeck.shared'] : key ? L['holodeck.unverified'] : L['holodeck.unverifiable'];
     const ok = await boot();
     if (id !== run) return;
     if (!ok) { scene = s; return; }
@@ -347,7 +350,8 @@
               aria-label={T('holodeck.canvas', { n: scene.objects.length, time })}></canvas>
     </div>
     <p class="holo__source mono">
-      {#if mode === 'replay'}{T('holodeck.recorded', { date: runDate, model: file.source.model })}{/if}
+      {#if mode === 'replay'}{T('holodeck.recorded', { date: runDate, model: file.source.model })}
+      {:else if mode === 'shared' && !badLink && sharedHash}<span class:holo__warn={!sharedVerified}>{sharedVerified ? L['holodeck.verified'] : L['holodeck.notVerified']}</span>{/if}
     </p>
     <div class="holo__actions">
       {#if mode === 'replay'}
@@ -465,6 +469,7 @@
   }
   .holo__note { margin: 0.4rem 0 0; font-size: 0.8rem; }
   .holo__notice { margin: 0; padding: 0.6rem 0.75rem; border-radius: 8px; border: 1px solid rgb(250 204 21 / 0.4); color: var(--fg-2); font-size: 0.9rem; }
+  .holo__warn { color: var(--warn); }
   .chip--warn { color: var(--warn); border-color: rgb(250 204 21 / 0.4); background: rgb(250 204 21 / 0.06); }
   .holo__runs { margin-top: var(--space-5); }
   .holo__runs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
