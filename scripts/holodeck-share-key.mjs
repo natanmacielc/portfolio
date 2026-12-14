@@ -11,7 +11,7 @@
  * public key is only replaced with --force, and an existing private file never.
  */
 import { generateKeyPairSync } from 'node:crypto';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -37,18 +37,24 @@ export function writeKeyPair({ publicPath, privatePath, force = false }) {
   const { spki, pkcs8 } = makeKeyPair();
   mkdirSync(dirname(privatePath), { recursive: true, mode: 0o700 });
   writeFileSync(privatePath, pkcs8, { mode: 0o600, flag: 'wx' });
-  mkdirSync(dirname(publicPath), { recursive: true });
-  writeFileSync(publicPath, `${JSON.stringify({ alg: 'ES256', spki }, null, 2)}\n`);
+  try {
+    mkdirSync(dirname(publicPath), { recursive: true });
+    writeFileSync(publicPath, `${JSON.stringify({ alg: 'ES256', spki }, null, 2)}\n`);
+  } catch (e) {
+    rmSync(privatePath, { force: true }); // half a pair is worse than none: a rerun would offer it for SSM
+    throw e;
+  }
+  // A rotation replaces the parameter; the file goes only once SSM holds it.
+  const put = `aws ssm put-parameter --name $P/HOLODECK_SHARE_KEY --type SecureString --value "file://${privatePath}"${force ? ' --overwrite' : ''}`;
   return [
     `Public key:  ${publicPath} (commit it)`,
     `Private key: ${privatePath} (only you can read it)`,
     '',
-    'Store the private key in SSM, then delete the file:',
+    'Store the private key in SSM; the file is deleted only if that worked:',
     '  export AWS_REGION=sa-east-1 P=/nimbos/api',
-    `  aws ssm put-parameter --name $P/HOLODECK_SHARE_KEY --type SecureString --value "file://${privatePath}"`,
-    `  rm ${privatePath}`,
+    `  ${put} && rm ${privatePath}`,
     '',
-    'Then redeploy: SnapStart captures the parameter in the snapshot.',
+    'Then commit the public key and redeploy (SnapStart captures the parameter in the snapshot).',
   ].join('\n');
 }
 

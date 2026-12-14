@@ -51,28 +51,35 @@ export async function importShareKey(json: unknown, subtle: SubtleCrypto | undef
 }
 
 /**
- * The scene in a #s= fragment, or null when there is none, it is too long or malformed, its signature doesn't verify
- * against `key`, or `valid` (a sceneValidator for scene.schema.json) rejects it.
+ * What a #s= fragment opened to. `signature`: it is not a link the API signed with this key (malformed, too long,
+ * changed, signed by another key, or the old unsigned format). `scene`: signed, but not a scene today's schema accepts
+ * (made by an older version), so the page can say so instead of calling it forged.
  */
+export type Opened = { ok: true; scene: Scene } | { ok: false; reason: 'signature' | 'scene' };
+
+/** Opens a #s= fragment: its signature against `key`, then `valid` (a sceneValidator for scene.schema.json). */
 export async function sceneFromHash(hash: string, key: CryptoKey, valid: (value: unknown) => Scene | null,
-                                    subtle: SubtleCrypto = globalThis.crypto.subtle): Promise<Scene | null> {
-  if (!hash.startsWith(SIGNED) || hash.length > MAX_SHARE) return null;
+                                    subtle: SubtleCrypto = globalThis.crypto.subtle): Promise<Opened> {
+  const forged = { ok: false, reason: 'signature' } as const;
+  if (!hash.startsWith(SIGNED) || hash.length > MAX_SHARE) return forged;
   const m = LINK.exec(hash.slice(SIGNED.length));
-  if (!m) return null;
+  if (!m) return forged;
   let bytes: Uint8Array<ArrayBuffer>;
   let sig: Uint8Array<ArrayBuffer>;
   try {
     bytes = fromBase64(m[1]);
     sig = fromBase64(m[2]);
   } catch {
-    return null;
+    return forged;
   }
-  if (sig.length !== 64 || !(await subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, sig, bytes))) return null;
+  if (sig.length !== 64 || !(await subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, sig, bytes))) return forged;
   let parsed: unknown;
   try {
     parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   } catch {
-    return null; // signed but not UTF-8 JSON: not something the API makes
+    return { ok: false, reason: 'scene' }; // signed but not UTF-8 JSON: not something today's API makes
   }
-  return valid(parsed); // a validator error (a schema keyword it can't check) is a bug: let it surface
+  // A validator error (a schema keyword it can't check) is a bug: let it surface.
+  const scene = valid(parsed);
+  return scene ? { ok: true, scene } : { ok: false, reason: 'scene' };
 }

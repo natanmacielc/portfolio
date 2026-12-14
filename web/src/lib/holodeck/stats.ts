@@ -1,6 +1,5 @@
 // What GET /api/holodeck/stats answers (HolodeckStats in the API), for the control room. Every number comes from the
 // traces the turns leave in S3; a null is "not measured" (no turns of that kind in the window).
-import type { Scene } from './scene';
 
 export interface TraceTurn {
   n: number;
@@ -17,8 +16,7 @@ export interface TraceTurn {
   latencyMs?: number;
   costUsd: number;
   steps: { stage: string; tool: string; ok: boolean }[];
-  result?: Scene;
-  /** Signed link to `result` ("s=…"); absent when the API has no share key. */
+  /** Signed link to the turn's final scene ("s=…"); absent without a share key or a result. */
   share?: string;
 }
 

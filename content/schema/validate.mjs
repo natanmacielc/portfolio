@@ -2,7 +2,7 @@
 // profile file, case study and post, and dates. The checks themselves live in checks.mjs (tested in scripts/test).
 import Ajv2020 from 'ajv/dist/2020.js';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { availabilityDate, evalResults, frontmatterParity, holodeckCatalogue, holodeckEvals, holodeckReplays, resumeDates, resumeParity, slugParity } from './checks.mjs';
+import { availabilityDate, evalResults, frontmatterParity, holodeckCatalogue, holodeckEvals, holodeckReplays, holodeckShareKey, resumeDates, resumeParity, slugParity } from './checks.mjs';
 
 const url = (p) => new URL(p, import.meta.url);
 const read = (p) => JSON.parse(readFileSync(url(p), 'utf8'));
@@ -55,6 +55,9 @@ if (existsSync(url('../holodeck/replays.json'))) {
   const imageExists = (name) => existsSync(url(`../../web/public/holodeck/kill/${name}`));
   report('holodeck replays', holodeckReplays(read('../holodeck/replays.json'), validScene, imageExists));
 }
+const shareKey = '../../web/public/holodeck/share-key.json';
+report('holodeck share key', holodeckShareKey(read('../../infra/cdk.json').context?.holodeckEnabled === true,
+  existsSync(url(shareKey)) ? read(shareKey) : null));
 // Published live-eval results (optional until the first run is published): schema, then the numbers add up.
 if (existsSync(url('../evals/results/ask-latest.json'))) {
   const results = read('../evals/results/ask-latest.json');

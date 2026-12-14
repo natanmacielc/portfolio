@@ -101,21 +101,25 @@
     timer = window.setTimeout(next, beats[0]?.wait ?? 0);
   }
 
-  /** Loads three.js and draws on the canvas; false when this browser has no WebGL. */
-  async function boot(): Promise<boolean> {
-    if (stage) return true;
-    if (noGl || !canvas) return false;
-    try {
-      const mod = await import('../../lib/holodeck/stage');
-      stage = new mod.Stage(canvas, { reducedMotion: reduced });
-      shot = mod.shot;
-      fit();
-      stage.start();
-      return true;
-    } catch {
-      noGl = true;
-      return false;
-    }
+  let booting: Promise<boolean> | null = null;
+  /** Loads three.js and draws on the canvas; false when this browser has no WebGL. Callers share one load. */
+  function boot(): Promise<boolean> {
+    if (stage) return Promise.resolve(true);
+    if (noGl || !canvas) return Promise.resolve(false);
+    const el = canvas;
+    return (booting ??= (async () => {
+      try {
+        const mod = await import('../../lib/holodeck/stage');
+        stage = new mod.Stage(el, { reducedMotion: reduced });
+        shot = mod.shot;
+        fit();
+        stage.start();
+        return true;
+      } catch {
+        noGl = true;
+        return false;
+      }
+    })());
   }
 
   function fit() {
@@ -130,26 +134,31 @@
     mode = 'replay';
     notice = resting ? L['holodeck.resting'] : '';
     if (location.hash && !keepHash) history.replaceState(null, '', location.pathname + location.search);
-    if (await boot()) play(timeline(file.replays[i], PASS));
-    else { stop(); cards = allCards(i); }
+    stop(); // before the await: a shared link still being checked must not take the stage back
+    const id = run;
+    const ok = await boot();
+    if (id !== run) return;
+    if (ok) play(timeline(file.replays[i], PASS));
+    else cards = allCards(i);
   }
 
   /** A #r= link: that recorded run, played unless motion is reduced; an unknown id falls back to the first run. */
   async function openReplay(hash: string) {
     const id = replayIdFromHash(hash);
-    const i = file.replays.findIndex((r) => r.id === id);
-    if (i < 0) {
-      history.replaceState(null, '', location.pathname + location.search);
-      if (!reduced) await pick(0);
-      notice = L['holodeck.unknownRun'];
-      return;
+    const found = file.replays.findIndex((r) => r.id === id);
+    const i = Math.max(found, 0);
+    if (found < 0) history.replaceState(null, '', location.pathname + location.search);
+    if (reduced) {
+      stop();
+      mode = 'replay';
+      current = i;
+      cards = allCards(i);
+      show(finalScene(file.replays[i]));
+      notice = resting ? L['holodeck.resting'] : '';
+    } else {
+      await pick(i, found >= 0);
     }
-    if (!reduced) return pick(i, true);
-    stop();
-    mode = 'replay';
-    current = i;
-    cards = allCards(i);
-    show(finalScene(file.replays[i]));
+    if (found < 0) notice = L['holodeck.unknownRun'];
   }
 
   let shareKey: Promise<CryptoKey> | null = null;
@@ -164,6 +173,8 @@
     const id = run;
     mode = 'shared';
     cards = [];
+    sharedHash = ''; // nothing to share until this link checks out
+    badLink = false;
     const refuse = (text: string) => {
       badLink = true;
       notice = text;
@@ -181,13 +192,15 @@
       import('../../lib/holodeck/validate'),
       import('@content/holodeck/scene.schema.json'),
     ]);
-    const s = await sceneFromHash(hash, key, sceneValidator(schema.default as Record<string, unknown>));
+    const opened = await sceneFromHash(hash, key, sceneValidator(schema.default as Record<string, unknown>));
     if (id !== run) return; // the visitor picked something else meanwhile
-    if (!s) return refuse(L['holodeck.badLink']);
-    badLink = false;
+    if (!opened.ok) return refuse(L[opened.reason === 'scene' ? 'holodeck.oldLink' : 'holodeck.badLink']);
+    const s = opened.scene;
     sharedHash = hash;
     notice = L['holodeck.shared'];
-    if (!(await boot())) { scene = s; return; }
+    const ok = await boot();
+    if (id !== run) return;
+    if (!ok) { scene = s; return; }
     if (reduced) show(s);
     else play(grow(s));
   }

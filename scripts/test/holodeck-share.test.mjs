@@ -77,20 +77,21 @@ const signScene = (scene) => sign(JSON.stringify(scene));
 test('a link signed by the API (Java) verifies here: the browser accepts what the server signs', async () => {
   const fixture = JSON.parse(readFileSync(new URL('../../api/src/test/resources/holodeck/share-link.json', import.meta.url), 'utf8'));
   const key = await importShareKey({ alg: 'ES256', spki: fixture.spki });
-  const scene = await sceneFromHash(`#${fixture.link}`, key, mine);
-  assert.ok(scene && scene.objects.length > 0);
-  assert.equal(ajv(scene), true);
+  const opened = await sceneFromHash(`#${fixture.link}`, key, mine);
+  assert.equal(opened.ok, true);
+  assert.ok(opened.scene.objects.length > 0);
+  assert.equal(ajv(opened.scene), true);
   assert.equal(signedHash(fixture.link), `#${fixture.link}`);
 });
 
 test('a signed link round-trips a scene, and a full scene fits', async () => {
   const hash = await signScene(scenes[0]);
   assert.match(hash, /^#s=[A-Za-z0-9_-]+\.[A-Za-z0-9_-]{86}$/);
-  assert.deepEqual(await sceneFromHash(hash, pair.publicKey, mine), scenes[0]);
+  assert.deepEqual(await sceneFromHash(hash, pair.publicKey, mine), { ok: true, scene: scenes[0] });
   const full = { ...scenes[0], objects: Array.from({ length: 60 }, (_, i) => ({ ...scenes[0].objects[0], id: `server_rack-${i + 1}`, color: '#a1b2c3' })) };
   const long = await signScene(full);
   assert.ok(long.length <= MAX_SHARE, `a full scene fits: ${long.length} characters`);
-  assert.deepEqual(await sceneFromHash(long, pair.publicKey, mine), full);
+  assert.deepEqual(await sceneFromHash(long, pair.publicKey, mine), { ok: true, scene: full });
 });
 
 test('an unsigned, re-signed, altered or malformed link shows nothing', async () => {
@@ -108,18 +109,18 @@ test('an unsigned, re-signed, altered or malformed link shows nothing', async ()
     ['signed by another key', await sign(JSON.stringify(scenes[0]), other.privateKey)],
     ['too long', `#s=${'A'.repeat(MAX_SHARE)}.${sig}`],
     ['not base64url', `#s=%%%.${sig}`],
-  ]) assert.equal(await sceneFromHash(hash, pair.publicKey, mine), null, name);
+  ]) assert.deepEqual(await sceneFromHash(hash, pair.publicKey, mine), { ok: false, reason: 'signature' }, name);
 });
 
-test('a correctly signed link is still checked against the scene schema', async () => {
+test('a correctly signed link is still checked against the scene schema, and told apart from a forged one', async () => {
   for (const text of [
     'not json', '[]', '{"version":2,"objects":[],"light":{"time":"day"},"camera":{"preset":"wide"}}',
     JSON.stringify({ ...scenes[0], note: '<script>alert(1)</script>' }),
     '{"__proto__":{"x":1},"version":1,"objects":[],"light":{"time":"day"},"camera":{"preset":"wide"}}',
-  ]) assert.equal(await sceneFromHash(await sign(text), pair.publicKey, mine), null, text.slice(0, 40));
+  ]) assert.deepEqual(await sceneFromHash(await sign(text), pair.publicKey, mine), { ok: false, reason: 'scene' }, text.slice(0, 40));
   const bytes = Uint8Array.from([0xff, 0xfe, 0x7b]);
   const sig = await subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, bytes);
-  assert.equal(await sceneFromHash(`#s=${b64url(bytes)}.${b64url(sig)}`, pair.publicKey, mine), null, 'not UTF-8');
+  assert.deepEqual(await sceneFromHash(`#s=${b64url(bytes)}.${b64url(sig)}`, pair.publicKey, mine), { ok: false, reason: 'scene' }, 'not UTF-8');
 });
 
 test('the key file must be an ES256 SPKI, and WebCrypto must be there', async () => {

@@ -37,13 +37,14 @@ public class HolodeckStats {
                        int hiddenRequests, int capHits) {}
 
     /**
-     * One turn as the control room shows it: the filtered request (absent when hidden), counts, scores, cost, result,
-     * and a signed link that replays the result ({@link ShareLinks}; absent without a key or a result).
+     * One turn as the control room shows it: the filtered request (absent when hidden), counts, scores, cost, and the
+     * result as a signed link that replays it ({@link ShareLinks}; absent without a key or a result). The scene itself
+     * travels only inside the link, so the response doesn't carry it twice.
      */
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     public record TraceTurn(int n, String status, long startedAt, String request, boolean hidden, int toolCalls, int blocked,
                             Integer checkScore, Integer checkScoreAfter, boolean fixed, Long latencyMs, double costUsd,
-                            List<HolodeckSession.TraceStep> steps, Scene result, String share) {}
+                            List<HolodeckSession.TraceStep> steps, String share) {}
 
     /** {@code id} is the first 6 characters of the session id: enough to tell sessions apart, not to address one. */
     public record TraceSession(String id, String day, long createdAt, int turnsUsed, List<TraceTurn> turns) {}
@@ -119,7 +120,7 @@ public class HolodeckStats {
     private TraceSession trace(HolodeckSession s) {
         List<TraceTurn> turns = s.turns().stream().map(t -> new TraceTurn(t.n(), t.status(), t.startedAt(),
                 t.hidden() ? null : t.request(), t.hidden() || t.request() == null, t.toolCalls(), t.blocked(), t.checkScore(),
-                t.checkScoreAfter(), t.fixed(), t.latencyMs(), round(t.costUsd(), 6), t.steps(), t.result(), link(t.result())))
+                t.checkScoreAfter(), t.fixed(), t.latencyMs(), round(t.costUsd(), 6), t.steps(), link(t.result())))
                 .toList();
         return new TraceSession(s.id().substring(0, Math.min(6, s.id().length())), s.day(), s.createdAt(), s.turnsUsed(), turns);
     }

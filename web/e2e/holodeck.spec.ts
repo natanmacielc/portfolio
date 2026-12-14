@@ -139,7 +139,6 @@ page.describe('Holodeck page', () => {
       '#s=' + json.toString('base64url'), // the unsigned format
       `#s=${Buffer.from(JSON.stringify({ ...firstFinal, objects: [] })).toString('base64url')}.${sig}`, // scene changed
       `#s=${body}.${sign('sha256', json, { key: other.privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url')}`, // another key
-      hashOf({ ...firstFinal, objects: [{ ...firstFinal.objects[0], asset: 'dragon' }] }), // signed, but not a valid scene
     ]) {
       await p.goto('about:blank');
       await p.goto('/holodeck' + hash);
@@ -147,6 +146,11 @@ page.describe('Holodeck page', () => {
       await pageExpect(p.locator('canvas.holo__canvas')).toHaveAttribute('aria-label', /0 objects/);
       await pageExpect(p.getByRole('button', { name: 'Copy share link' })).toBeDisabled();
     }
+    // Signed, but not a scene today's schema accepts: made by an older version, not forged.
+    await p.goto('about:blank');
+    await p.goto('/holodeck' + hashOf({ ...firstFinal, objects: [{ ...firstFinal.objects[0], asset: 'dragon' }] }));
+    await pageExpect(p.locator('.holo__notice')).toContainText('older version');
+    await pageExpect(p.locator('canvas.holo__canvas')).toHaveAttribute('aria-label', /0 objects/);
   });
 
   page('without the public key a signed link is not shown', async ({ page: p }) => {
@@ -174,6 +178,19 @@ page.describe('Holodeck page', () => {
     await p.goto('/holodeck#r=no-such-run');
     await pageExpect(p.locator('.holo__notice')).toContainText('isn’t here');
     await pageExpect(p.locator(revealed).first()).toContainText(first.prompt);
+  });
+
+  page('under reduced motion a #r= link shows that run still, and an unknown one falls back to the first', async ({ page: p }) => {
+    await p.emulateMedia({ reducedMotion: 'reduce' });
+    const other = replays.replays.find((r) => !r.fix)!;
+    await p.goto(`/holodeck#r=${other.id}`);
+    await pageExpect(p.locator('.holo__poster')).toHaveAttribute('src', `/holodeck/kill/${other.id}-before.jpg`, { timeout: 10_000 });
+    await pageExpect(p.locator('.holo__card--done')).toContainText('Passed at the first look');
+    await pageExpect(p.locator('.holo__card.is-pending')).toHaveCount(0);
+    await p.evaluate(() => { location.hash = '#r=no-such-run'; });
+    await pageExpect(p.locator('.holo__notice')).toContainText('isn’t here');
+    await pageExpect(p.locator('.holo__poster')).toHaveAttribute('src', new RegExp(`/holodeck/kill/${first.id}-`));
+    pageExpect(new URL(p.url()).hash).toBe('');
   });
 
   page('the control room shows the kill test’s measured totals while live building is off', async ({ page: p }) => {
@@ -278,7 +295,7 @@ page('the live control room shows the aggregates and traces, requests only as fi
     n, status: 'done', startedAt: Date.UTC(2026, 11, 14, 9), ...(request ? { request } : {}), hidden: !request, toolCalls: 6, blocked: 1,
     checkScore: 5, checkScoreAfter: 8, fixed: true, latencyMs: 11200, costUsd: 0.0017,
     steps: [{ stage: 'build', tool: 'spawn', ok: true }, { stage: 'build', tool: 'unknown', ok: false }, { stage: 'fix', tool: 'spawn', ok: true }],
-    result: FIXED, share: FIXED_SHARE, ...extra,
+    share: FIXED_SHARE, ...extra,
   });
   await p.route('**/api/holodeck/stats', (r) => r.fulfill({ json: {
     generatedAt: Date.UTC(2026, 11, 14, 10), windowDays: 7, today: { sessions: 2, turns: 3 },

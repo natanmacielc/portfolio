@@ -1,5 +1,6 @@
 // Content checks beyond the JSON Schema, kept pure (data in, error strings out) so scripts/test can exercise them.
 // validate.mjs runs them on content/ in CI and in `npm run content:check`.
+import { createPublicKey } from 'node:crypto';
 
 /** Fields that name the same fact in both languages: translating them is a bug (a different date, id or URL). */
 const INVARIANT = [
@@ -239,4 +240,23 @@ export function holodeckReplays(data, validScene, imageExists) {
     check(id, r.fix.check, 'second');
   }
   return errors;
+}
+
+/**
+ * The share-link public key the site ships (web/public/holodeck/share-key.json, from scripts/holodeck-share-key.mjs):
+ * required while the Holodeck is live (`enabled` is infra/cdk.json's holodeckEnabled), since without it every signed
+ * link would be refused as forged; and, whenever present, an ES256 key the browser can import. `key` is the parsed
+ * file, or null when there is none.
+ */
+export function holodeckShareKey(enabled, key) {
+  if (key === null) {
+    return enabled ? ['holodeckEnabled is on but web/public/holodeck/share-key.json is missing: run node scripts/holodeck-share-key.mjs (docs/holodeck.md, Going live)'] : [];
+  }
+  if (!key || key.alg !== 'ES256' || typeof key.spki !== 'string') return ['share-key.json: expected { "alg": "ES256", "spki": "<base64 SPKI>" }'];
+  try {
+    const k = createPublicKey({ key: Buffer.from(key.spki, 'base64'), format: 'der', type: 'spki' });
+    return k.asymmetricKeyDetails?.namedCurve === 'prime256v1' ? [] : ['share-key.json: not a P-256 key'];
+  } catch {
+    return ['share-key.json: spki is not a public key'];
+  }
 }
