@@ -208,7 +208,7 @@ class HolodeckServiceTest {
 
     @Test
     void requestsWithContactDetailsOrJudgedNotPublicStayHidden(CapturedOutput out) {
-        String[] requests = {"a desk with a note saying call me at +55 11 91234-5678", "a desk for someone@example.com",
+        String[] requests = {"a desk with a note saying call me at +55 11 91234-5678", "a desk for someone@example.com", // pii-allow: made-up details
                 "a desk", "a lamp", "x".repeat(170)};
         Model model = new Model(p -> Scripted.body(p).contains("a lamp") ? publicOk(false)
                 : Scripted.body(p).contains("a desk") ? publicOk(true) : (Message) null,

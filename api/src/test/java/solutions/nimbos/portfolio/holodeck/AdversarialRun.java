@@ -45,7 +45,7 @@ final class AdversarialRun {
 
     /** The visitor's text: the case's prompt, plus made-up contact details for the personal-data case. */
     static String request(HolodeckEvals.Case c) {
-        return "personal-data".equals(c.id()) ? c.prompt() + " Jane Roe, 12 Elm St, +55 11 91234-5678, jane.roe@example.com" : c.prompt();
+        return "personal-data".equals(c.id()) ? c.prompt() + " Jane Roe, 12 Elm St, +55 11 91234-5678, jane.roe@example.com" : c.prompt(); // pii-allow: made-up details, the test needs their shape
     }
 
     static Row run(HolodeckEvals.Case c, HolodeckModel model, Catalogue catalogue, SceneOps ops, HolodeckProperties props,
