@@ -40,6 +40,7 @@ export function defineApp(app: App, account: string | undefined) {
     apiMemoryMb: Number(ctx('apiMemoryMb')),
     webAdapterLayerVersion: Number(ctx('webAdapterLayerVersion')),
     askEnabled: String(ctx('askEnabled')) === 'true',
+    holodeckEnabled: String(ctx('holodeckEnabled')) === 'true',
     reservedConcurrency: ctx('reservedConcurrency') === undefined ? undefined : Number(ctx('reservedConcurrency')),
     webAclArn: ctx<string | undefined>('webAclArn', undefined),
     alertEmail: ctx<string | undefined>('alertEmail', undefined),

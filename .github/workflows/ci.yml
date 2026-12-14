@@ -91,9 +91,11 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       # The widget follows the API's switch (askEnabled in infra/cdk.json): one flag turns Ask Natan on or off in both,
-      # and the e2e specs test whichever state ships.
+      # and the e2e specs test whichever state ships. holodeckEnabled does the same for live Holodeck building.
       - name: Read the Ask Natan switch
         run: echo "PUBLIC_ASK_ENABLED=$(node -p "String(require('./infra/cdk.json').context.askEnabled === true)")" >> "$GITHUB_ENV"
+      - name: Read the Holodeck switch
+        run: echo "PUBLIC_HOLODECK_ENABLED=$(node -p "String(require('./infra/cdk.json').context.holodeckEnabled === true)")" >> "$GITHUB_ENV"
       - run: npm run check -w web
       - run: npm run build -w web
       # Chromium prints the CV; the e2e job installs its own browsers.
@@ -142,6 +144,8 @@ jobs:
       # Same switch the build read, so the Ask specs test the state that was built.
       - name: Read the Ask Natan switch
         run: echo "PUBLIC_ASK_ENABLED=$(node -p "String(require('./infra/cdk.json').context.askEnabled === true)")" >> "$GITHUB_ENV"
+      - name: Read the Holodeck switch
+        run: echo "PUBLIC_HOLODECK_ENABLED=$(node -p "String(require('./infra/cdk.json').context.holodeckEnabled === true)")" >> "$GITHUB_ENV"
       - run: npm run test:e2e -w web -- --shard=${{ matrix.shard }}/2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()

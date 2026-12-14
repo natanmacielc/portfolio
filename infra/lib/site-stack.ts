@@ -34,6 +34,11 @@ export interface SiteStackProps extends StackProps {
   apiMemoryMb: number;
   webAdapterLayerVersion: number;
   askEnabled: boolean;
+  /**
+   * The Holodeck (ITEM-0009): its API endpoints, and a private bucket for its session state and traces. Off by
+   * default; it also needs HOLODECK_API_KEY in SSM (its own Anthropic workspace, with a hard monthly limit).
+   */
+  holodeckEnabled?: boolean;
   /** Caps concurrent API instances (cost and abuse ceiling). Needs an account concurrency quota above 100. */
   reservedConcurrency?: number;
   /**
@@ -104,6 +109,7 @@ export class SiteStack extends Stack {
         APP_SSM_PATH: ssmPath,
         SITE_URL: `https://${domain}`,
         ASK_ENABLED: String(props.askEnabled),
+        HOLODECK_ENABLED: String(!!props.holodeckEnabled),
       },
     });
     const path = ssmPath.replace(/\/$/, '');
@@ -111,6 +117,26 @@ export class SiteStack extends Stack {
       actions: ['ssm:GetParametersByPath'],
       resources: [`arn:aws:ssm:${this.region}:${this.account}:parameter${path}`, `arn:aws:ssm:${this.region}:${this.account}:parameter${path}/*`],
     }));
+    // Holodeck sessions (state, the day's slots, cap hits) and their public traces: private, TLS only, gone after 30
+    // days. The API may read, write and list holodeck/ in this bucket and nothing else. Not part of the CloudFront Free
+    // plan: S3 bills its requests (about US$ 0.10 a month at the 10-sessions-a-day cap, sa-east-1 prices of 2026-12).
+    // Retained when the flag goes off, so turning it off can't fail on a non-empty bucket; the lifecycle empties it.
+    if (props.holodeckEnabled) {
+      const traces = new Bucket(this, 'HolodeckTraces', {
+        blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+        objectOwnership: ObjectOwnership.BUCKET_OWNER_ENFORCED,
+        encryption: BucketEncryption.S3_MANAGED,
+        enforceSSL: true,
+        lifecycleRules: [{ expiration: Duration.days(30), abortIncompleteMultipartUploadAfter: Duration.days(1) }],
+        removalPolicy: RemovalPolicy.RETAIN,
+      });
+      api.addEnvironment('HOLODECK_BUCKET', traces.bucketName);
+      api.addToRolePolicy(new PolicyStatement({ actions: ['s3:GetObject', 's3:PutObject'], resources: [traces.arnForObjects('holodeck/*')] }));
+      api.addToRolePolicy(new PolicyStatement({
+        actions: ['s3:ListBucket'], resources: [traces.bucketArn], conditions: { StringLike: { 's3:prefix': ['holodeck/*'] } },
+      }));
+    }
+
     // SnapStart snapshots published versions; the URL points at an alias so it always serves the latest snapshot.
     const live = new Alias(this, 'Live', { aliasName: 'live', version: api.currentVersion });
     Annotations.of(api).acknowledgeWarning('@aws-cdk/aws-lambda:snapStartRequirePublish', 'currentVersion publishes one per deploy');
