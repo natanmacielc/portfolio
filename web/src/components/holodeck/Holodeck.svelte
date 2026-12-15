@@ -56,6 +56,9 @@
   let sessionTurns = 0;
   /** The session's scene as the API last sent it: each live turn starts from it, whatever was shown meanwhile. */
   let sessionScene: Scene = emptyScene();
+  // Aborted when the island unmounts (a ClientRouter navigation): the requests in flight stop, and no picture is taken
+  // or /look sent for a visitor who has left. The API still finishes a stage it started; no later one is asked for.
+  const gone = new AbortController();
 
   let canvas: HTMLCanvasElement | undefined = $state();
   let stage: import('../../lib/holodeck/stage').Stage | null = null;
@@ -268,9 +271,9 @@
         return true;
       }
     }
-    if (picture && token && shot) {
+    if (picture && token && shot && !gone.signal.aborted) {
       cards = [...cards, { kind: 'looking' }];
-      return follow(look(token, request, shot(picture)), request, first);
+      return follow(look(token, request, shot(picture), gone.signal), request, first);
     }
     return false;
   }
@@ -287,7 +290,7 @@
     try {
       if (!(await boot())) { notice = L['holodeck.noWebgl']; return; }
       if (!token) {
-        const s = await startSession();
+        const s = await startSession(gone.signal);
         token = s.token;
         sessionTurns = s.turnsLeft;
         sessionScene = emptyScene();
@@ -296,9 +299,10 @@
       show(sessionScene);
       cards = [{ kind: 'request', text: request }];
       // A stream that stops without an ending (a timeout, a dropped connection) still tells the visitor.
-      if (!(await follow(turn(token, request), request))) notice = L['holodeck.error'];
+      if (!(await follow(turn(token, request, gone.signal), request))) notice = L['holodeck.error'];
       input = '';
     } catch (err) {
+      if (gone.signal.aborted) return; // left the page: nobody to tell
       if (err instanceof Refused && err.code === 'resting') {
         resting = true;
         await pick(current);
@@ -337,6 +341,7 @@
       ro.disconnect();
       io.disconnect();
       stop();
+      gone.abort();
       stage?.dispose();
       stage = null;
     };
