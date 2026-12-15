@@ -47,6 +47,8 @@
   let notice = $state('');
   let copied = $state(false);
   let reduced = $state(false);
+  // A #r=/#s= link the page opened on, not taken up yet. Until it is, "Copy share link" would copy run 1 over it.
+  let pending = $state(false);
 
   // live
   let input = $state('');
@@ -80,6 +82,7 @@
 
   function stop() {
     run++;
+    pending = false; // whatever takes the stage has dealt with the landing link
     clearTimeout(timer);
     playing = false;
     revealed = Infinity;
@@ -325,7 +328,9 @@
     // A pick, a live turn or anything else that takes the stage bumps `run`. Whatever took it before the idle
     // callback keeps it, so the auto-play never overwrites a run the visitor chose.
     const mounted = run;
+    pending = isShareHash(location.hash);
     const begin = async () => {
+      pending = false; // a landing link is opened just below, before anything renders
       if (run !== mounted) return;
       if (isShareHash(location.hash)) return openHash(location.hash);
       if (reduced) return; // the poster and every card stay; Play starts it
@@ -367,7 +372,7 @@
           {playing ? L['holodeck.pause'] : drawn ? L['holodeck.replay'] : L['holodeck.play']}
         </button>
       {/if}
-      <button class="btn btn-secondary" type="button" onclick={share} disabled={busy || !shareable}>
+      <button class="btn btn-secondary" type="button" onclick={share} disabled={busy || pending || !shareable}>
         {copied ? L['holodeck.copied'] : L['holodeck.share']}
       </button>
     </div>

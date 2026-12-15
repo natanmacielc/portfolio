@@ -233,6 +233,24 @@ page.describe('Holodeck page', () => {
     pageExpect(await p.evaluate(() => (window as unknown as { __detachedGl: number }).__detachedGl)).toBe(0);
   });
 
+  // A landing #r=/#s= link is opened by the auto-play step. Before that, "Copy share link" shared run 1 and wrote its
+  // hash over the landing one, so the visitor's link was lost and run 1 played instead.
+  page('a run link the page opens on keeps the stage, and is what “Copy share link” copies', async ({ page: p }) => {
+    const other = replays.replays.find((r) => !r.fix)!;
+    await holdIdle(p);
+    await p.goto(`/holodeck#r=${other.id}`);
+    await hydrated(p);
+    const copy = p.getByRole('button', { name: 'Copy share link' });
+    await pageExpect(copy, 'disabled until the link on the page is opened').toBeDisabled();
+    await idle(p);
+    await pageExpect(copy).toBeEnabled();
+    await copy.click();
+    pageExpect(new URL(p.url()).hash).toBe(`#r=${other.id}`);
+    await pageExpect(p.getByRole('button', { name: new RegExp(other.prompt.slice(0, 20)) })).toHaveAttribute('aria-pressed', 'true');
+    await pageExpect(p.locator(revealed).first()).toContainText(other.prompt, { timeout: 20_000 });
+    await pageExpect(p.locator(`${revealed}.holo__card--done`)).toContainText('Passed at the first look', { timeout: 30_000 });
+  });
+
   page('a signed share link draws its scene with no API call', async ({ page: p }) => {
     const api: string[] = [];
     p.on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/api/')) api.push(r.url()); });
