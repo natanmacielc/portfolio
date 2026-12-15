@@ -56,6 +56,7 @@ test('a scene graph renders to a 512 × 512 JPEG under the self-check cap, the s
 // bounding sphere from the first frame that draws it and orders transparent objects by its centre, so moving sparks
 // once swapped places with the flames when that first frame fell on a multiple of their 0.8 s life (ITEM-0012).
 test('a shot is the same whatever the page clock reads when the stage first draws', async () => {
+  test.setTimeout(60_000); // its own Chromium, and four SwiftShader shots each compiling its shaders
   const bundle = await build({
     entryPoints: [fileURLToPath(new URL('../src/lib/holodeck/stage.ts', import.meta.url))],
     tsconfig: fileURLToPath(new URL('../tsconfig.json', import.meta.url)),
@@ -115,6 +116,29 @@ const idle = (p: Page) => p.evaluate(async () => {
   for (const cb of queued.splice(0)) cb({ didTimeout: false, timeRemaining: () => 0 });
   await new Promise((r) => setTimeout(r, 200));
 });
+
+type StageGl = { __stageGl: WebGLRenderingContext[] };
+/** Keeps every WebGL context opened on the Holodeck's canvas; `__stageGl` survives client-side navigation. */
+const trackStageGl = (p: Page) => p.addInitScript(() => {
+  const w = window as unknown as StageGl;
+  w.__stageGl = [];
+  const get = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+    const ctx = (get as (...a: unknown[]) => RenderingContext | null).call(this, type, ...rest);
+    if (type.startsWith('webgl') && this.classList.contains('holo__canvas') && ctx && !w.__stageGl.includes(ctx as WebGLRenderingContext)) {
+      w.__stageGl.push(ctx as WebGLRenderingContext);
+    }
+    return ctx;
+  } as typeof get;
+});
+/** Leaves /holodeck through the header, client-side (the island unmounts; the document stays). */
+const leave = async (p: Page) => {
+  await p.evaluate(() => { (window as unknown as { __samePage: boolean }).__samePage = true; });
+  await p.locator('.header__nav a[href="/portfolio"]').first().click();
+  await p.waitForURL('**/portfolio');
+  await pageExpect(p.locator('.holo')).toHaveCount(0);
+  pageExpect(await p.evaluate(() => (window as unknown as { __samePage?: boolean }).__samePage), 'a client-side navigation').toBe(true);
+};
 
 page.describe('Holodeck page', () => {
   page.describe.configure({ timeout: 90_000 });
@@ -201,36 +225,34 @@ page.describe('Holodeck page', () => {
   // Leaving through the header (ClientRouter, no page load) unmounts the island. If three.js arrives afterwards, it
   // must not start a Stage on the detached canvas: that held a WebGL context and a render loop until a full load.
   page('leaving the page while three.js loads starts no Stage on the old canvas', async ({ page: p }) => {
-    await p.addInitScript(() => {
-      const w = window as unknown as { __detachedGl: number };
-      w.__detachedGl = 0;
-      const get = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
-        if (type.startsWith('webgl') && this.classList.contains('holo__canvas') && !this.isConnected) w.__detachedGl++;
-        return (get as (...a: unknown[]) => RenderingContext | null).call(this, type, ...rest);
-      } as typeof get;
-    });
+    await trackStageGl(p);
     await holdIdle(p);
     let release = () => {};
     const gate = new Promise<void>((r) => { release = r; });
-    let asked = () => {};
-    const requested = new Promise<void>((r) => { asked = r; });
-    let served = () => {};
-    const loaded = new Promise<void>((r) => { served = r; });
-    await p.route('**/_astro/stage.*.js', async (route) => { asked(); await gate; await route.continue(); served(); });
+    let asked = (_url: string) => {};
+    const requested = new Promise<string>((r) => { asked = r; });
+    await p.route('**/_astro/stage.*.js', async (route) => {
+      asked(route.request().url());
+      try { await gate; } finally { await route.continue(); }
+    });
     await p.goto('/holodeck');
     await hydrated(p);
-    await p.evaluate(() => { (window as unknown as { __samePage: boolean }).__samePage = true; });
     await idle(p); // the auto-play starts and waits for three.js
-    await requested;
-    await p.locator('.header__nav a[href="/portfolio"]').first().click();
-    await p.waitForURL('**/portfolio');
-    await pageExpect(p.locator('.holo')).toHaveCount(0);
-    pageExpect(await p.evaluate(() => (window as unknown as { __samePage?: boolean }).__samePage), 'a client-side navigation').toBe(true);
+    const chunk = await requested;
+    await leave(p);
     release();
-    await loaded;
-    await p.waitForTimeout(500); // the import resolves and boot() goes on
-    pageExpect(await p.evaluate(() => (window as unknown as { __detachedGl: number }).__detachedGl)).toBe(0);
+    // Importing the same chunk settles after the island's own import has resumed boot(), which reacted first.
+    await p.evaluate(async (url) => { await import(url); await new Promise((r) => setTimeout(r, 0)); }, chunk);
+    pageExpect(await p.evaluate(() => (window as unknown as StageGl).__stageGl.length)).toBe(0);
+  });
+
+  page('leaving the page releases the stage’s WebGL context', async ({ page: p }) => {
+    await trackStageGl(p);
+    await p.goto('/holodeck');
+    await pageExpect(p.locator('.holo__poster')).toHaveCount(0, { timeout: 20_000 }); // the stage has drawn
+    await leave(p);
+    const lost = await p.evaluate(() => (window as unknown as StageGl).__stageGl.map((c) => c.isContextLost()));
+    pageExpect(lost, 'one context, lost on leaving').toEqual([true]);
   });
 
   // A landing #r=/#s= link is opened by the auto-play step. Before that, "Copy share link" shared run 1 and wrote its

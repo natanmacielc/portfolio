@@ -116,6 +116,9 @@ export class Stage {
     this.stop();
     for (const e of [...this.entries.values()]) this.drop(e);
     this.renderer.dispose();
+    // dispose() frees three.js's buffers but leaves the WebGL context to garbage collection; browsers cap live
+    // contexts per page (each shot() makes one) and drop the oldest, which can be the visible stage.
+    this.renderer.forceContextLoss();
   }
 
   private now(): number { return (performance.now() - this.t0) / 1000; }
