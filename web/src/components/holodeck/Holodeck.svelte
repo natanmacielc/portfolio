@@ -368,7 +368,9 @@
     </p>
     <div class="holo__actions">
       {#if mode === 'replay'}
-        <button class="btn btn-secondary" type="button" onclick={() => (playing ? stop() : pick(current))}>
+        <!-- Before the auto-play step has opened a landing #r=/#s= link, Play opens that link, not run 1 over it. -->
+        <button class="btn btn-secondary" type="button"
+                onclick={() => (playing ? stop() : pending && isShareHash(location.hash) ? openHash(location.hash) : pick(current))}>
           {playing ? L['holodeck.pause'] : drawn ? L['holodeck.replay'] : L['holodeck.play']}
         </button>
       {/if}

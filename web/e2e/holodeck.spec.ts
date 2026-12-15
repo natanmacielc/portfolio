@@ -273,6 +273,18 @@ page.describe('Holodeck page', () => {
     await pageExpect(p.locator(`${revealed}.holo__card--done`)).toContainText('Passed at the first look', { timeout: 30_000 });
   });
 
+  page('Play pressed before the auto-play step opens the run link the page opened on', async ({ page: p }) => {
+    const other = replays.replays.find((r) => !r.fix)!;
+    await holdIdle(p);
+    await p.goto(`/holodeck#r=${other.id}`);
+    await hydrated(p);
+    await p.getByRole('button', { name: 'Play', exact: true }).click();
+    await pageExpect(p.locator(revealed).first()).toContainText(other.prompt, { timeout: 20_000 });
+    pageExpect(new URL(p.url()).hash).toBe(`#r=${other.id}`);
+    await idle(p);
+    await pageExpect(p.locator(revealed).first()).toContainText(other.prompt);
+  });
+
   page('a signed share link draws its scene with no API call', async ({ page: p }) => {
     const api: string[] = [];
     p.on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/api/')) api.push(r.url()); });
