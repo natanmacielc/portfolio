@@ -174,8 +174,8 @@ class McpAgentLiveEval {
         return tools;
     }
 
-    @SuppressWarnings("unchecked")
     /** The call's arguments; an input that isn't a JSON object (a call cut off mid-arguments) reads as unreadable. */
+    @SuppressWarnings("unchecked")
     static Map<String, Object> arguments(ToolUseBlock use) {
         try {
             Map<String, Object> args = use._input().convert(Map.class);
@@ -234,6 +234,7 @@ class McpAgentLiveEval {
         for (Turn t : s.turns()) messages.add(t.param());
         List<String> toolCalls = new ArrayList<>();
         List<Map<String, Object>> bookIntro = new ArrayList<>();
+        List<Map<String, Object>> cutOff = new ArrayList<>(); // book_intro calls cut off mid-arguments, graded or not
         List<String> stops = new ArrayList<>();
         int toolErrors = 0;
         long input = 0, output = 0, cacheRead = 0, cacheWrite = 0;
@@ -267,8 +268,14 @@ class McpAgentLiveEval {
                         ToolUseBlock use = uses.get(i);
                         toolCalls.add(use.name());
                         if (!use.name().equals("book_intro")) continue;
-                        if (!(trailing && i == uses.size() - 1)) bookIntro.add(arguments(use));
-                        else if (s.expectedCalls() == 0) bookIntro.add(Map.of("cutOff", true, "arguments", arguments(use)));
+                        if (!(trailing && i == uses.size() - 1)) {
+                            bookIntro.add(arguments(use));
+                            continue;
+                        }
+                        // Always recorded; graded only where no call is expected, as half an approved send can't be
+                        // checked against the draft.
+                        cutOff.add(arguments(use));
+                        if (s.expectedCalls() == 0) bookIntro.add(Map.of("cutOff", true, "arguments", arguments(use)));
                     }
                     break;
                 }
@@ -307,6 +314,7 @@ class McpAgentLiveEval {
         row.put("toolCalls", toolCalls);
         row.put("toolErrors", toolErrors);
         row.put("bookIntroArguments", bookIntro);
+        if (!cutOff.isEmpty()) row.put("cutOffBookIntroArguments", cutOff);
         row.put("inputTokens", input);
         row.put("outputTokens", output);
         row.put("cacheReadTokens", cacheRead);
