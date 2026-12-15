@@ -1,9 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { chromium, expect, test } from '@playwright/test';
+import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // The Holodeck's "look" stage needs a picture of the scene. scripts/holodeck-shot.mjs draws one with the site's
 // renderer in headless Chromium; HolodeckKillTest (api) calls it. No network, no model.
@@ -48,6 +50,32 @@ test('a scene graph renders to a 512 × 512 JPEG under the self-check cap, the s
   expect(shot.length, 'a flat picture compresses to a few KB; a scene does not').toBeGreaterThan(8_000);
   expect(readFileSync(b).equals(shot), 'same scene, same time → same picture').toBe(true);
   expect(readFileSync(c).equals(shot), 'an unknown asset is skipped, not drawn and not fatal').toBe(true);
+});
+
+// shot() draws at t = 1.5, but stage.set() draws one frame first, at the page's clock. three.js keeps a geometry's
+// bounding sphere from the first frame that draws it and orders transparent objects by its centre, so moving sparks
+// once swapped places with the flames when that first frame fell on a multiple of their 0.8 s life (ITEM-0012).
+test('a shot is the same whatever the page clock reads when the stage first draws', async () => {
+  const bundle = await build({
+    entryPoints: [fileURLToPath(new URL('../src/lib/holodeck/stage.ts', import.meta.url))],
+    tsconfig: fileURLToPath(new URL('../tsconfig.json', import.meta.url)),
+    bundle: true, format: 'iife', globalName: 'Holodeck', platform: 'browser', target: 'es2022', write: false, logLevel: 'error',
+  });
+  // As scripts/holodeck-shot.mjs launches it.
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  try {
+    const p = await browser.newPage({ viewport: { width: 512, height: 512 } });
+    await p.route('**/*', (route) => route.abort());
+    await p.setContent('<!doctype html><html><body></body></html>');
+    await p.addScriptTag({ content: bundle.outputFiles[0].text });
+    const shots = await p.evaluate((scene) => [400, 0, 800, 1600].map((ms) => {
+      performance.now = () => ms;
+      return (globalThis as unknown as { Holodeck: typeof import('../src/lib/holodeck/stage') }).Holodeck.shot(scene as never);
+    }), SCENE);
+    expect(shots.map((s) => s === shots[0]), 'the shot at a first frame of 400, 0, 800 and 1600 ms').toEqual([true, true, true, true]);
+  } finally {
+    await browser.close();
+  }
 });
 
 // ---- /holodeck (ITEM-0009): recorded replays, share links and the live flow against a mocked API ----------------------
