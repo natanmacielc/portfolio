@@ -294,7 +294,7 @@
     mode = 'live';
     liveShare = null;
     try {
-      if (!(await boot())) { notice = L['holodeck.noWebgl']; return; }
+      if (!(await boot())) { if (!gone.signal.aborted) notice = L['holodeck.noWebgl']; return; }
       if (!token) {
         const s = await startSession(gone.signal);
         token = s.token;
