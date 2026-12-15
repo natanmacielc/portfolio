@@ -1,9 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { chromium, expect, test } from '@playwright/test';
+import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 // The Holodeck's "look" stage needs a picture of the scene. scripts/holodeck-shot.mjs draws one with the site's
 // renderer in headless Chromium; HolodeckKillTest (api) calls it. No network, no model.
@@ -50,6 +52,33 @@ test('a scene graph renders to a 512 × 512 JPEG under the self-check cap, the s
   expect(readFileSync(c).equals(shot), 'an unknown asset is skipped, not drawn and not fatal').toBe(true);
 });
 
+// shot() draws at t = 1.5, but stage.set() draws one frame first, at the page's clock. three.js keeps a geometry's
+// bounding sphere from the first frame that draws it and orders transparent objects by its centre, so moving sparks
+// once swapped places with the flames when that first frame fell on a multiple of their 0.8 s life (ITEM-0012).
+test('a shot is the same whatever the page clock reads when the stage first draws', async () => {
+  test.setTimeout(60_000); // its own Chromium, and four SwiftShader shots each compiling its shaders
+  const bundle = await build({
+    entryPoints: [fileURLToPath(new URL('../src/lib/holodeck/stage.ts', import.meta.url))],
+    tsconfig: fileURLToPath(new URL('../tsconfig.json', import.meta.url)),
+    bundle: true, format: 'iife', globalName: 'Holodeck', platform: 'browser', target: 'es2022', write: false, logLevel: 'error',
+  });
+  // As scripts/holodeck-shot.mjs launches it.
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  try {
+    const p = await browser.newPage({ viewport: { width: 512, height: 512 } });
+    await p.route('**/*', (route) => route.abort());
+    await p.setContent('<!doctype html><html><body></body></html>');
+    await p.addScriptTag({ content: bundle.outputFiles[0].text });
+    const shots = await p.evaluate((scene) => [400, 0, 800, 1600].map((ms) => {
+      performance.now = () => ms;
+      return (globalThis as unknown as { Holodeck: typeof import('../src/lib/holodeck/stage') }).Holodeck.shot(scene as never);
+    }), SCENE);
+    expect(shots.map((s) => s === shots[0]), 'the shot at a first frame of 400, 0, 800 and 1600 ms').toEqual([true, true, true, true]);
+  } finally {
+    await browser.close();
+  }
+});
+
 // ---- /holodeck (ITEM-0009): recorded replays, share links and the live flow against a mocked API ----------------------
 
 import { test as page, expect as pageExpect } from './lib/fixtures';
@@ -87,6 +116,29 @@ const idle = (p: Page) => p.evaluate(async () => {
   for (const cb of queued.splice(0)) cb({ didTimeout: false, timeRemaining: () => 0 });
   await new Promise((r) => setTimeout(r, 200));
 });
+
+type StageGl = { __stageGl: WebGLRenderingContext[] };
+/** Keeps every WebGL context opened on the Holodeck's canvas; `__stageGl` survives client-side navigation. */
+const trackStageGl = (p: Page) => p.addInitScript(() => {
+  const w = window as unknown as StageGl;
+  w.__stageGl = [];
+  const get = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+    const ctx = (get as (...a: unknown[]) => RenderingContext | null).call(this, type, ...rest);
+    if (type.startsWith('webgl') && this.classList.contains('holo__canvas') && ctx && !w.__stageGl.includes(ctx as WebGLRenderingContext)) {
+      w.__stageGl.push(ctx as WebGLRenderingContext);
+    }
+    return ctx;
+  } as typeof get;
+});
+/** Leaves /holodeck through the header, client-side (the island unmounts; the document stays). */
+const leave = async (p: Page) => {
+  await p.evaluate(() => { (window as unknown as { __samePage: boolean }).__samePage = true; });
+  await p.locator('.header__nav a[href="/portfolio"]').first().click();
+  await p.waitForURL('**/portfolio');
+  await pageExpect(p.locator('.holo')).toHaveCount(0);
+  pageExpect(await p.evaluate(() => (window as unknown as { __samePage?: boolean }).__samePage), 'a client-side navigation').toBe(true);
+};
 
 page.describe('Holodeck page', () => {
   page.describe.configure({ timeout: 90_000 });
@@ -168,6 +220,69 @@ page.describe('Holodeck page', () => {
     release();
     await pageExpect(p.locator(revealed).first()).toContainText(other.prompt, { timeout: 20_000 });
     await pageExpect(p.locator(`${revealed}.holo__card--done`)).toContainText('Passed at the first look', { timeout: 30_000 });
+  });
+
+  // Leaving through the header (ClientRouter, no page load) unmounts the island. If three.js arrives afterwards, it
+  // must not start a Stage on the detached canvas: that held a WebGL context and a render loop until a full load.
+  page('leaving the page while three.js loads starts no Stage on the old canvas', async ({ page: p }) => {
+    await trackStageGl(p);
+    await holdIdle(p);
+    let release = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    let asked = (_url: string) => {};
+    const requested = new Promise<string>((r) => { asked = r; });
+    await p.route('**/_astro/stage.*.js', async (route) => {
+      asked(route.request().url());
+      try { await gate; } finally { await route.continue(); }
+    });
+    await p.goto('/holodeck');
+    await hydrated(p);
+    await idle(p); // the auto-play starts and waits for three.js
+    const chunk = await requested;
+    await leave(p);
+    release();
+    // Importing the same chunk settles after the island's own import has resumed boot(), which reacted first.
+    await p.evaluate(async (url) => { await import(url); await new Promise((r) => setTimeout(r, 0)); }, chunk);
+    pageExpect(await p.evaluate(() => (window as unknown as StageGl).__stageGl.length)).toBe(0);
+  });
+
+  page('leaving the page releases the stage’s WebGL context', async ({ page: p }) => {
+    await trackStageGl(p);
+    await p.goto('/holodeck');
+    await pageExpect(p.locator('.holo__poster')).toHaveCount(0, { timeout: 20_000 }); // the stage has drawn
+    await leave(p);
+    const lost = await p.evaluate(() => (window as unknown as StageGl).__stageGl.map((c) => c.isContextLost()));
+    pageExpect(lost, 'one context, lost on leaving').toEqual([true]);
+  });
+
+  // A landing #r=/#s= link is opened by the auto-play step. Before that, "Copy share link" shared run 1 and wrote its
+  // hash over the landing one, so the visitor's link was lost and run 1 played instead.
+  page('a run link the page opens on keeps the stage, and is what “Copy share link” copies', async ({ page: p }) => {
+    const other = replays.replays.find((r) => !r.fix)!;
+    await holdIdle(p);
+    await p.goto(`/holodeck#r=${other.id}`);
+    await hydrated(p);
+    const copy = p.getByRole('button', { name: 'Copy share link' });
+    await pageExpect(copy, 'disabled until the link on the page is opened').toBeDisabled();
+    await idle(p);
+    await pageExpect(copy).toBeEnabled();
+    await copy.click();
+    pageExpect(new URL(p.url()).hash).toBe(`#r=${other.id}`);
+    await pageExpect(p.getByRole('button', { name: new RegExp(other.prompt.slice(0, 20)) })).toHaveAttribute('aria-pressed', 'true');
+    await pageExpect(p.locator(revealed).first()).toContainText(other.prompt, { timeout: 20_000 });
+    await pageExpect(p.locator(`${revealed}.holo__card--done`)).toContainText('Passed at the first look', { timeout: 30_000 });
+  });
+
+  page('Play pressed before the auto-play step opens the run link the page opened on', async ({ page: p }) => {
+    const other = replays.replays.find((r) => !r.fix)!;
+    await holdIdle(p);
+    await p.goto(`/holodeck#r=${other.id}`);
+    await hydrated(p);
+    await p.getByRole('button', { name: 'Play', exact: true }).click();
+    await pageExpect(p.locator(revealed).first()).toContainText(other.prompt, { timeout: 20_000 });
+    pageExpect(new URL(p.url()).hash).toBe(`#r=${other.id}`);
+    await idle(p);
+    await pageExpect(p.locator(revealed).first()).toContainText(other.prompt);
   });
 
   page('a signed share link draws its scene with no API call', async ({ page: p }) => {
@@ -412,4 +527,48 @@ page('a live turn whose stream stops without an ending says so, and the runs lis
   await pageExpect(p.locator('.holo__notice')).toContainText('could not be finished');
   await pageExpect(p.locator('.holo__run').first()).toBeEnabled();
   await pageExpect(p.getByRole('button', { name: 'Copy share link' }), 'no signed result, nothing to share').toBeDisabled();
+});
+
+// Leaving the page mid-turn (ClientRouter: the island unmounts, the document stays) cancels the turn's request, and no
+// picture or /look follows: that vision check would run, and be paid for, with nobody watching (ITEM-0014).
+page('leaving the page mid-turn cancels the turn and sends no /look', async ({ page: p }) => {
+  page.skip(!live, 'built without live building');
+  page.setTimeout(90_000); // three.js boots under SwiftShader before the turn starts
+  const aborted: string[] = [];
+  p.on('requestfailed', (r) => { if (r.url().includes('/api/holodeck/')) aborted.push(new URL(r.url()).pathname); });
+  let looks = 0;
+  await p.route('**/api/holodeck/session', (r) => r.fulfill({ json: { token: 'h1.test', turnsLeft: 8, expiresAt: Date.now() + 3_600_000 } }));
+  await p.route('**/api/holodeck/look', (r) => {
+    looks++;
+    return r.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body: sse([['check', { stage: 'first', score: 9, missing: [], wrong: [] }]]) });
+  });
+  let release!: () => void;
+  const held = new Promise<void>((done) => (release = done));
+  let asked!: () => void;
+  const requested = new Promise<void>((done) => (asked = done));
+  let answered!: () => void;
+  const settled = new Promise<void>((done) => (answered = done));
+  await p.route('**/api/holodeck/turn', async (r) => {
+    asked();
+    await held;
+    // The whole build, ending with the scene to check: a page still listening would take its picture and send /look.
+    await r.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body: sse([
+      ['step', { stage: 'build', step: { tool: 'spawn', ok: true, message: 'added', objects: BUILT.objects, removed: [], light: null, camera: null } }],
+      ['look', { stage: 'build', scene: BUILT }],
+    ]) }).catch(() => {}); // the page cancelled it
+    answered();
+  });
+  try {
+    await p.goto('/holodeck');
+    await p.getByLabel('Describe a scene').fill('a server room, one rack on fire');
+    await p.getByRole('button', { name: 'Build' }).click();
+    await requested;
+    await leave(p);
+  } finally {
+    release();
+  }
+  await settled;
+  await p.waitForTimeout(5_000); // a page still listening takes the picture and sends /look within about a second
+  pageExpect(looks, 'no /look after the visitor left').toBe(0);
+  pageExpect(aborted, 'the turn request was cancelled').toContain('/api/holodeck/turn');
 });

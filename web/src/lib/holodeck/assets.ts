@@ -91,6 +91,15 @@ interface ParticleSpec {
   additive: boolean;
 }
 
+/**
+ * three.js works out a geometry's bounding sphere once, on the first frame that draws it, and orders transparent
+ * objects by its centre. Particles move, so that centre (and with it which of sparks and flames is drawn first)
+ * depended on the clock time of the first frame. Fixed here, at t = 1.5, the draw order is the same on every frame.
+ */
+function fixBounds(geo: BufferGeometry): void {
+  geo.computeBoundingSphere();
+}
+
 /** Points that live `life` seconds and respawn; position is a pure function of t. */
 function particles(spec: ParticleSpec, seed: number): { points: Points; update: Update } {
   const r = rng(seed);
@@ -118,6 +127,7 @@ function particles(spec: ParticleSpec, seed: number): { points: Points; update: 
     geo.attributes.position.needsUpdate = true;
   };
   update(1.5, false);
+  fixBounds(geo);
   return { points, update };
 }
 
@@ -139,6 +149,7 @@ function rainStreaks(seed: number): { lines: LineSegments; update: Update } {
     geo.attributes.position.needsUpdate = true;
   };
   update(1.5, false);
+  fixBounds(geo);
   return { lines, update };
 }
 

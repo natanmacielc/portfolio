@@ -47,6 +47,8 @@
   let notice = $state('');
   let copied = $state(false);
   let reduced = $state(false);
+  // A #r=/#s= link the page opened on, not taken up yet. Until it is, "Copy share link" would copy run 1 over it.
+  let pending = $state(false);
 
   // live
   let input = $state('');
@@ -56,6 +58,10 @@
   let sessionTurns = 0;
   /** The session's scene as the API last sent it: each live turn starts from it, whatever was shown meanwhile. */
   let sessionScene: Scene = emptyScene();
+  // Aborted when the island unmounts (a ClientRouter navigation): nothing may draw on the old canvas, the requests in
+  // flight stop, and no picture is taken or /look sent for a visitor who has left. The API still finishes a stage it
+  // started; no later one is asked for.
+  const gone = new AbortController();
 
   let canvas: HTMLCanvasElement | undefined = $state();
   let stage: import('../../lib/holodeck/stage').Stage | null = null;
@@ -79,6 +85,7 @@
 
   function stop() {
     run++;
+    pending = false; // whatever takes the stage has dealt with the landing link
     clearTimeout(timer);
     playing = false;
     revealed = Infinity;
@@ -107,11 +114,13 @@
   /** Loads three.js and draws on the canvas; false when this browser has no WebGL. Callers share one load. */
   function boot(): Promise<boolean> {
     if (stage) return Promise.resolve(true);
-    if (noGl || !canvas) return Promise.resolve(false);
+    if (gone.signal.aborted || noGl || !canvas) return Promise.resolve(false);
     const el = canvas;
     return (booting ??= (async () => {
       try {
         const mod = await import('../../lib/holodeck/stage');
+        // Left the page while three.js loaded: no Stage, so no WebGL context or render loop on a detached canvas.
+        if (gone.signal.aborted) return false;
         stage = new mod.Stage(el, { reducedMotion: reduced });
         shot = mod.shot;
         fit();
@@ -268,9 +277,9 @@
         return true;
       }
     }
-    if (picture && token && shot) {
+    if (picture && token && shot && !gone.signal.aborted) {
       cards = [...cards, { kind: 'looking' }];
-      return follow(look(token, request, shot(picture)), request, first);
+      return follow(look(token, request, shot(picture), gone.signal), request, first);
     }
     return false;
   }
@@ -285,9 +294,9 @@
     mode = 'live';
     liveShare = null;
     try {
-      if (!(await boot())) { notice = L['holodeck.noWebgl']; return; }
+      if (!(await boot())) { if (!gone.signal.aborted) notice = L['holodeck.noWebgl']; return; }
       if (!token) {
-        const s = await startSession();
+        const s = await startSession(gone.signal);
         token = s.token;
         sessionTurns = s.turnsLeft;
         sessionScene = emptyScene();
@@ -296,9 +305,10 @@
       show(sessionScene);
       cards = [{ kind: 'request', text: request }];
       // A stream that stops without an ending (a timeout, a dropped connection) still tells the visitor.
-      if (!(await follow(turn(token, request), request))) notice = L['holodeck.error'];
+      if (!(await follow(turn(token, request, gone.signal), request))) notice = L['holodeck.error'];
       input = '';
     } catch (err) {
+      if (gone.signal.aborted) return; // left the page: nobody to tell
       if (err instanceof Refused && err.code === 'resting') {
         resting = true;
         await pick(current);
@@ -322,7 +332,9 @@
     // A pick, a live turn or anything else that takes the stage bumps `run`. Whatever took it before the idle
     // callback keeps it, so the auto-play never overwrites a run the visitor chose.
     const mounted = run;
+    pending = isShareHash(location.hash);
     const begin = async () => {
+      pending = false; // a landing link is opened just below, before anything renders
       if (run !== mounted) return;
       if (isShareHash(location.hash)) return openHash(location.hash);
       if (reduced) return; // the poster and every card stay; Play starts it
@@ -332,6 +344,7 @@
     const ric = typeof window.requestIdleCallback === 'function';
     const idle = ric ? window.requestIdleCallback(() => void begin(), { timeout: 2000 }) : window.setTimeout(begin, 500);
     return () => {
+      gone.abort();
       if (ric) window.cancelIdleCallback(idle); else clearTimeout(idle);
       window.removeEventListener('hashchange', onHash);
       ro.disconnect();
@@ -359,11 +372,13 @@
     </p>
     <div class="holo__actions">
       {#if mode === 'replay'}
-        <button class="btn btn-secondary" type="button" onclick={() => (playing ? stop() : pick(current))}>
+        <!-- Before the auto-play step has opened a landing #r=/#s= link, Play opens that link, not run 1 over it. -->
+        <button class="btn btn-secondary" type="button"
+                onclick={() => (playing ? stop() : pending && isShareHash(location.hash) ? openHash(location.hash) : pick(current))}>
           {playing ? L['holodeck.pause'] : drawn ? L['holodeck.replay'] : L['holodeck.play']}
         </button>
       {/if}
-      <button class="btn btn-secondary" type="button" onclick={share} disabled={busy || !shareable}>
+      <button class="btn btn-secondary" type="button" onclick={share} disabled={busy || pending || !shareable}>
         {copied ? L['holodeck.copied'] : L['holodeck.share']}
       </button>
     </div>

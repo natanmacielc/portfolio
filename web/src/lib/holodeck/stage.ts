@@ -5,6 +5,7 @@ import {
   ACESFilmicToneMapping, Box3, Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshStandardMaterial,
   PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene as ThreeScene, SRGBColorSpace, Vector3, WebGLRenderer,
 } from 'three';
+import type { BufferGeometry, Material, Object3D } from 'three';
 import { build, type Built } from './assets';
 import { ASSETS, type Scene, type SceneObject, type TimeOfDay } from './scene';
 
@@ -116,6 +117,9 @@ export class Stage {
     this.stop();
     for (const e of [...this.entries.values()]) this.drop(e);
     this.renderer.dispose();
+    // dispose() frees three.js's buffers but leaves the WebGL context to garbage collection; browsers cap live
+    // contexts per page (each shot() makes one) and drop the oldest, which can be the visible stage.
+    this.renderer.forceContextLoss();
   }
 
   private now(): number { return (performance.now() - this.t0) / 1000; }
@@ -140,8 +144,12 @@ export class Stage {
 
   private drop(e: Entry): void {
     this.three.remove(e.holder);
+    // Every child that has buffers, not only meshes: the sparks, smoke and snow are Points, the rain LineSegments.
+    // A material's dispose() leaves its texture, so the particles' shared dot stays for the next scene.
     e.holder.traverse((c) => {
-      if (c instanceof Mesh) { c.geometry.dispose(); (Array.isArray(c.material) ? c.material : [c.material]).forEach((m) => m.dispose()); }
+      const o = c as Object3D & { geometry?: BufferGeometry; material?: Material | Material[] };
+      o.geometry?.dispose();
+      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
     });
     this.entries.delete(e.obj.id);
   }
