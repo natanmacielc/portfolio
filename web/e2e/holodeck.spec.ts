@@ -528,3 +528,49 @@ page('a live turn whose stream stops without an ending says so, and the runs lis
   await pageExpect(p.locator('.holo__run').first()).toBeEnabled();
   await pageExpect(p.getByRole('button', { name: 'Copy share link' }), 'no signed result, nothing to share').toBeDisabled();
 });
+
+// Leaving the page mid-turn (ClientRouter: the island unmounts, the document stays) cancels the turn's request, and no
+// picture or /look follows: that vision check would run, and be paid for, with nobody watching (ITEM-0014).
+page('leaving the page mid-turn cancels the turn and sends no /look', async ({ page: p }) => {
+  page.skip(!live, 'built without live building');
+  page.setTimeout(90_000); // three.js boots under SwiftShader before the turn starts
+  const aborted: string[] = [];
+  p.on('requestfailed', (r) => { if (r.url().includes('/api/holodeck/')) aborted.push(new URL(r.url()).pathname); });
+  let looks = 0;
+  await p.route('**/api/holodeck/session', (r) => r.fulfill({ json: { token: 'h1.test', turnsLeft: 8, expiresAt: Date.now() + 3_600_000 } }));
+  await p.route('**/api/holodeck/look', (r) => {
+    looks++;
+    return r.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body: sse([['check', { stage: 'first', score: 9, missing: [], wrong: [] }]]) });
+  });
+  let release!: () => void;
+  const held = new Promise<void>((done) => (release = done));
+  let asked!: () => void;
+  const requested = new Promise<void>((done) => (asked = done));
+  let answered!: () => void;
+  const settled = new Promise<void>((done) => (answered = done));
+  await p.route('**/api/holodeck/turn', async (r) => {
+    asked();
+    await held;
+    // The whole build, ending with the scene to check: a page still listening would take its picture and send /look.
+    await r.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body: sse([
+      ['step', { stage: 'build', step: { tool: 'spawn', ok: true, message: 'added', objects: BUILT.objects, removed: [], light: null, camera: null } }],
+      ['look', { stage: 'build', scene: BUILT }],
+    ]) }).catch(() => {}); // the page cancelled it
+    answered();
+  });
+  try {
+    await p.goto('/holodeck');
+    await p.getByLabel('Describe a scene').fill('a server room, one rack on fire');
+    await p.getByRole('button', { name: 'Build' }).click();
+    await requested;
+    await p.locator('.header__nav a[href="/portfolio"]').first().click();
+    await p.waitForURL('**/portfolio');
+    await pageExpect(p.locator('.holo')).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await settled;
+  await p.waitForTimeout(5_000); // a page still listening takes the picture and sends /look within about a second
+  pageExpect(looks, 'no /look after the visitor left').toBe(0);
+  pageExpect(aborted, 'the turn request was cancelled').toContain('/api/holodeck/turn');
+});

@@ -67,11 +67,14 @@ export async function* events(body: NonNullable<Response['body']>): AsyncGenerat
   }
 }
 
-async function post(path: string, body: unknown, stream: boolean): Promise<Response> {
+// `signal` cancels the request and its stream, e.g. when the visitor leaves the page. The API still finishes a stage
+// it has started (so its cost is logged); what a cancel saves is every request the page would have sent next.
+async function post(path: string, body: unknown, stream: boolean, signal?: AbortSignal): Promise<Response> {
   const res = await fetch(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json', accept: stream ? 'text/event-stream' : 'application/json' },
     body: JSON.stringify(body),
+    signal,
   });
   if (!res.ok) {
     const code = await res.json().then((p) => (typeof p?.code === 'string' ? p.code : ''), () => '');
@@ -80,14 +83,15 @@ async function post(path: string, body: unknown, stream: boolean): Promise<Respo
   return res;
 }
 
-export const startSession = async (): Promise<Start> => (await post('/api/holodeck/session', {}, false)).json();
+export const startSession = async (signal?: AbortSignal): Promise<Start> =>
+  (await post('/api/holodeck/session', {}, false, signal)).json();
 
-export async function* turn(token: string, request: string): AsyncGenerator<LiveEvent> {
-  const res = await post('/api/holodeck/turn', { token, request }, true);
+export async function* turn(token: string, request: string, signal?: AbortSignal): AsyncGenerator<LiveEvent> {
+  const res = await post('/api/holodeck/turn', { token, request }, true, signal);
   if (res.body) yield* events(res.body);
 }
 
-export async function* look(token: string, request: string, image: string): AsyncGenerator<LiveEvent> {
-  const res = await post('/api/holodeck/look', { token, request, image }, true);
+export async function* look(token: string, request: string, image: string, signal?: AbortSignal): AsyncGenerator<LiveEvent> {
+  const res = await post('/api/holodeck/look', { token, request, image }, true, signal);
   if (res.body) yield* events(res.body);
 }
