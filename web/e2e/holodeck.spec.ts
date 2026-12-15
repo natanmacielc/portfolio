@@ -198,6 +198,41 @@ page.describe('Holodeck page', () => {
     await pageExpect(p.locator(`${revealed}.holo__card--done`)).toContainText('Passed at the first look', { timeout: 30_000 });
   });
 
+  // Leaving through the header (ClientRouter, no page load) unmounts the island. If three.js arrives afterwards, it
+  // must not start a Stage on the detached canvas: that held a WebGL context and a render loop until a full load.
+  page('leaving the page while three.js loads starts no Stage on the old canvas', async ({ page: p }) => {
+    await p.addInitScript(() => {
+      const w = window as unknown as { __detachedGl: number };
+      w.__detachedGl = 0;
+      const get = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+        if (type.startsWith('webgl') && this.classList.contains('holo__canvas') && !this.isConnected) w.__detachedGl++;
+        return (get as (...a: unknown[]) => RenderingContext | null).call(this, type, ...rest);
+      } as typeof get;
+    });
+    await holdIdle(p);
+    let release = () => {};
+    const gate = new Promise<void>((r) => { release = r; });
+    let asked = () => {};
+    const requested = new Promise<void>((r) => { asked = r; });
+    let served = () => {};
+    const loaded = new Promise<void>((r) => { served = r; });
+    await p.route('**/_astro/stage.*.js', async (route) => { asked(); await gate; await route.continue(); served(); });
+    await p.goto('/holodeck');
+    await hydrated(p);
+    await p.evaluate(() => { (window as unknown as { __samePage: boolean }).__samePage = true; });
+    await idle(p); // the auto-play starts and waits for three.js
+    await requested;
+    await p.locator('.header__nav a[href="/portfolio"]').first().click();
+    await p.waitForURL('**/portfolio');
+    await pageExpect(p.locator('.holo')).toHaveCount(0);
+    pageExpect(await p.evaluate(() => (window as unknown as { __samePage?: boolean }).__samePage), 'a client-side navigation').toBe(true);
+    release();
+    await loaded;
+    await p.waitForTimeout(500); // the import resolves and boot() goes on
+    pageExpect(await p.evaluate(() => (window as unknown as { __detachedGl: number }).__detachedGl)).toBe(0);
+  });
+
   page('a signed share link draws its scene with no API call', async ({ page: p }) => {
     const api: string[] = [];
     p.on('request', (r) => { if (new URL(r.url()).pathname.startsWith('/api/')) api.push(r.url()); });

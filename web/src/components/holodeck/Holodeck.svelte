@@ -62,6 +62,7 @@
   let shot: typeof import('../../lib/holodeck/stage').shot | null = null;
   let timer = 0;
   let run = 0;
+  let disposed = false; // unmounted (a ClientRouter navigation): nothing may draw on the old canvas
 
   const replay = $derived(file.replays[current]);
   // An unverified link is shown, labelled, but the page doesn't pass it on.
@@ -107,11 +108,13 @@
   /** Loads three.js and draws on the canvas; false when this browser has no WebGL. Callers share one load. */
   function boot(): Promise<boolean> {
     if (stage) return Promise.resolve(true);
-    if (noGl || !canvas) return Promise.resolve(false);
+    if (disposed || noGl || !canvas) return Promise.resolve(false);
     const el = canvas;
     return (booting ??= (async () => {
       try {
         const mod = await import('../../lib/holodeck/stage');
+        // Left the page while three.js loaded: no Stage, so no WebGL context or render loop on a detached canvas.
+        if (disposed) return false;
         stage = new mod.Stage(el, { reducedMotion: reduced });
         shot = mod.shot;
         fit();
@@ -332,6 +335,7 @@
     const ric = typeof window.requestIdleCallback === 'function';
     const idle = ric ? window.requestIdleCallback(() => void begin(), { timeout: 2000 }) : window.setTimeout(begin, 500);
     return () => {
+      disposed = true;
       if (ric) window.cancelIdleCallback(idle); else clearTimeout(idle);
       window.removeEventListener('hashchange', onHash);
       ro.disconnect();
