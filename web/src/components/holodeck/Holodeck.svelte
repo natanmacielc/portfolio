@@ -58,8 +58,9 @@
   let sessionTurns = 0;
   /** The session's scene as the API last sent it: each live turn starts from it, whatever was shown meanwhile. */
   let sessionScene: Scene = emptyScene();
-  // Aborted when the island unmounts (a ClientRouter navigation): the requests in flight stop, and no picture is taken
-  // or /look sent for a visitor who has left. The API still finishes a stage it started; no later one is asked for.
+  // Aborted when the island unmounts (a ClientRouter navigation): nothing may draw on the old canvas, the requests in
+  // flight stop, and no picture is taken or /look sent for a visitor who has left. The API still finishes a stage it
+  // started; no later one is asked for.
   const gone = new AbortController();
 
   let canvas: HTMLCanvasElement | undefined = $state();
@@ -67,7 +68,6 @@
   let shot: typeof import('../../lib/holodeck/stage').shot | null = null;
   let timer = 0;
   let run = 0;
-  let disposed = false; // unmounted (a ClientRouter navigation): nothing may draw on the old canvas
 
   const replay = $derived(file.replays[current]);
   // An unverified link is shown, labelled, but the page doesn't pass it on.
@@ -114,13 +114,13 @@
   /** Loads three.js and draws on the canvas; false when this browser has no WebGL. Callers share one load. */
   function boot(): Promise<boolean> {
     if (stage) return Promise.resolve(true);
-    if (disposed || noGl || !canvas) return Promise.resolve(false);
+    if (gone.signal.aborted || noGl || !canvas) return Promise.resolve(false);
     const el = canvas;
     return (booting ??= (async () => {
       try {
         const mod = await import('../../lib/holodeck/stage');
         // Left the page while three.js loaded: no Stage, so no WebGL context or render loop on a detached canvas.
-        if (disposed) return false;
+        if (gone.signal.aborted) return false;
         stage = new mod.Stage(el, { reducedMotion: reduced });
         shot = mod.shot;
         fit();
@@ -344,13 +344,12 @@
     const ric = typeof window.requestIdleCallback === 'function';
     const idle = ric ? window.requestIdleCallback(() => void begin(), { timeout: 2000 }) : window.setTimeout(begin, 500);
     return () => {
-      disposed = true;
+      gone.abort();
       if (ric) window.cancelIdleCallback(idle); else clearTimeout(idle);
       window.removeEventListener('hashchange', onHash);
       ro.disconnect();
       io.disconnect();
       stop();
-      gone.abort();
       stage?.dispose();
       stage = null;
     };

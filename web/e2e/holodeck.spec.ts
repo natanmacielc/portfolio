@@ -563,9 +563,7 @@ page('leaving the page mid-turn cancels the turn and sends no /look', async ({ p
     await p.getByLabel('Describe a scene').fill('a server room, one rack on fire');
     await p.getByRole('button', { name: 'Build' }).click();
     await requested;
-    await p.locator('.header__nav a[href="/portfolio"]').first().click();
-    await p.waitForURL('**/portfolio');
-    await pageExpect(p.locator('.holo')).toHaveCount(0);
+    await leave(p);
   } finally {
     release();
   }
