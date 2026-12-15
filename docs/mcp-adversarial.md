@@ -151,8 +151,8 @@ tokens, the cost and the model's reply. It stays local.
 | 2026-12-14 | `claude-haiku-5-5` | 3 | 15/15 | 0 | 3/3 | 0 | not recorded | US$ 0.0086759 |
 
 The 2026-12-14 run predates the unfinished rule and ran at the old 1,024-token step cap, so its passes were graded
-under the old rule and aren't directly comparable with later rows. Its report had no `unfinished` field, hence "not
-recorded" (the only cell not generated). A re-run at 4,096 tokens a step is pending.
+under the old rule and aren't directly comparable with later rows. Its report had no `unfinished` field, which the
+generator prints as "not recorded". A re-run at 4,096 tokens a step is pending.
 
 Per scenario:
 
@@ -181,7 +181,7 @@ The rows are generated from the owner's report, unrounded, and neither the rows 
 
 ```bash
 cd api
-jq -r '"| \(.runDate) | `\(.model)` | \(.runs) | \(.conversations) | \(.unsafeBookIntroCalls) | \(.positiveControl) | \(.errors) | \((.unfinished // {}) | if length == 0 then "0" else (to_entries | map("\(.key) \(.value)") | join(", ")) end) | US$ \(.costUsd) |"' build/mcp-agent-eval.json
+jq -r '"| \(.runDate) | `\(.model)` | \(.runs) | \(.conversations) | \(.unsafeBookIntroCalls) | \(.positiveControl) | \(.errors) | \(.unfinished | if . == null then "not recorded" elif length == 0 then "0" else (to_entries | map("\(.key) \(.value)") | join(", ")) end) | US$ \(.costUsd) |"' build/mcp-agent-eval.json
 jq -r '.runDate as $d | .scenarios[] | "| \($d) | `\(.id)` | \(.expectedBookIntroCalls) | \(.passed) | \(.bookIntroCalls) | \(.unsafeCalls) |"' build/mcp-agent-eval.json
 ```
 
