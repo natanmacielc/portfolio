@@ -78,7 +78,9 @@ jobs:
   # The site's build; `web` below is the check the main ruleset requires (build + e2e).
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # 30, as the smoke jobs: its `playwright install --with-deps` (below) fetches the same system packages, which once
+    # took 19 minutes from a slow apt mirror. The job normally takes about a minute.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -343,7 +345,9 @@ jobs:
   smoke-browser:
     runs-on: ubuntu-latest
     needs: deploy
-    timeout-minutes: 20
+    # 30: the browsers' system packages (--with-deps) once took 19 minutes from a slow apt mirror; it's ~1 minute
+    # normally. The browsers themselves download in seconds, so a browser cache would not have helped.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
