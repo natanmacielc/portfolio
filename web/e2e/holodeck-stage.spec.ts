@@ -40,13 +40,27 @@ test('replacing a scene frees every buffer its objects used, particles and rain 
       const base = geometries();
       stage.set(weather as never);
       const drawn = geometries();
+      // Every geometry and material under the scene's objects (the stage's floor and lights are not among them).
+      const three = (stage as unknown as { three: import('three').Scene }).three;
+      const ids = new Set((weather as { objects: { id: string }[] }).objects.map((o) => o.id));
+      const held = new Set<{ addEventListener(type: 'dispose', fn: () => void): void }>();
+      for (const holder of three.children.filter((c) => ids.has(c.name))) {
+        holder.traverse((c) => {
+          const o = c as { geometry?: import('three').BufferGeometry; material?: import('three').Material | import('three').Material[] };
+          if (o.geometry) held.add(o.geometry);
+          for (const m of [o.material ?? []].flat()) held.add(m);
+        });
+      }
+      const freed = new Set<object>(); // a material shared by several meshes of one object is disposed more than once
+      for (const x of held) x.addEventListener('dispose', () => freed.add(x));
       stage.set(empty as never);
       const after = geometries();
       stage.dispose();
-      return { base, drawn, after };
+      return { base, drawn, after, held: held.size, freed: freed.size };
     }, [EMPTY, WEATHER]);
     expect(counts.drawn, 'the scene uploaded its buffers').toBeGreaterThan(counts.base);
-    expect(counts.after, 'back to the empty stage: every buffer of the dropped objects freed').toBe(counts.base);
+    expect(counts.after, 'back to the empty stage: the GPU buffers of the dropped objects are gone').toBe(counts.base);
+    expect(counts.freed, `every geometry and material of the dropped objects is disposed (${counts.held})`).toBe(counts.held);
   } finally {
     await browser.close();
   }

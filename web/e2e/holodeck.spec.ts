@@ -418,11 +418,15 @@ page('a live turn whose stream stops without an ending says so, and the runs lis
 // picture or /look follows: that vision check would run, and be paid for, with nobody watching (ITEM-0014).
 page('leaving the page mid-turn cancels the turn and sends no /look', async ({ page: p }) => {
   page.skip(!live, 'built without live building');
+  page.setTimeout(90_000); // three.js boots under SwiftShader before the turn starts
   const aborted: string[] = [];
   p.on('requestfailed', (r) => { if (r.url().includes('/api/holodeck/')) aborted.push(new URL(r.url()).pathname); });
+  let looks = 0;
   await p.route('**/api/holodeck/session', (r) => r.fulfill({ json: { token: 'h1.test', turnsLeft: 8, expiresAt: Date.now() + 3_600_000 } }));
-  await p.route('**/api/holodeck/look', (r) => r.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' },
-    body: sse([['check', { stage: 'first', score: 9, missing: [], wrong: [] }]]) }));
+  await p.route('**/api/holodeck/look', (r) => {
+    looks++;
+    return r.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream' }, body: sse([['check', { stage: 'first', score: 9, missing: [], wrong: [] }]]) });
+  });
   let release!: () => void;
   const held = new Promise<void>((done) => (release = done));
   let asked!: () => void;
@@ -439,17 +443,19 @@ page('leaving the page mid-turn cancels the turn and sends no /look', async ({ p
     ]) }).catch(() => {}); // the page cancelled it
     answered();
   });
-  await p.goto('/holodeck');
-  await p.getByLabel('Describe a scene').fill('a server room, one rack on fire');
-  await p.getByRole('button', { name: 'Build' }).click();
-  await requested;
-  await p.locator('.header__nav a[href="/portfolio"]').first().click();
-  await p.waitForURL('**/portfolio');
-  await pageExpect(p.locator('.holo')).toHaveCount(0);
-  release();
+  try {
+    await p.goto('/holodeck');
+    await p.getByLabel('Describe a scene').fill('a server room, one rack on fire');
+    await p.getByRole('button', { name: 'Build' }).click();
+    await requested;
+    await p.locator('.header__nav a[href="/portfolio"]').first().click();
+    await p.waitForURL('**/portfolio');
+    await pageExpect(p.locator('.holo')).toHaveCount(0);
+  } finally {
+    release();
+  }
   await settled;
-  // A page still listening takes the picture and sends /look within about a second.
-  const looked = await p.waitForRequest('**/api/holodeck/look', { timeout: 5_000 }).then(() => true, () => false);
-  pageExpect(looked, 'no /look after the visitor left').toBe(false);
+  await p.waitForTimeout(5_000); // a page still listening takes the picture and sends /look within about a second
+  pageExpect(looks, 'no /look after the visitor left').toBe(0);
   pageExpect(aborted, 'the turn request was cancelled').toContain('/api/holodeck/turn');
 });
