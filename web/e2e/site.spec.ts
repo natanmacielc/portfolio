@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, type Page } from '@playwright/test';
+import { routes } from './lib/routes';
 
 /** Collect uncaught page errors (WebGL, hydration, etc.). */
 function trackErrors(page: Page) {
@@ -100,6 +101,51 @@ test('the "More" sheet keeps focus inside and returns it to its button', async (
   await expect(more).toBeFocused();
   await expect(more).toHaveAttribute('aria-expanded', 'false');
   expect(await focusBehind(), 'page is usable again').toBe(true);
+});
+
+test('the AI menu (header dropdown and phone sheet) links to the Holodeck, current on its pages', async ({ page }) => {
+  const ai = ['/ai', '/holodeck', '/skills', '/agents', '/connect'];
+  const hrefs = (links: ReturnType<Page['locator']>) => links.evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  const dropdown = page.locator('#menu-nav-ai');
+  const sheet = page.locator('#sheet-more .more__group').first();
+  for (const lang of ['', '/pt']) {
+    await page.goto(`${lang}/about`, { waitUntil: 'domcontentloaded' });
+    const want = ai.map((p) => lang + p);
+    expect(await hrefs(dropdown.locator('a')), `${lang || 'en'} dropdown`).toEqual(want);
+    expect(await hrefs(sheet.locator('a')), `${lang || 'en'} sheet`).toEqual(want);
+    await expect(dropdown.locator(`a[href="${lang}/holodeck"]`)).toContainText('Holodeck');
+    await expect(sheet.locator(`a[href="${lang}/holodeck"]`)).toContainText('Holodeck');
+  }
+  // Which links are current, as "href=aria-current", in the whole dropdown and the whole sheet. Holodeck is the page on
+  // /holodeck and the menu's current item on the control room; the AI overview only on /ai, never below it (/ai/evals
+  // is built only when published eval results exist). The AI button and the dock's "More" light up with any of them.
+  const cases: [string, string[], boolean][] = [
+    ['/holodeck', ['/holodeck=page'], true],
+    ['/holodeck/control', ['/holodeck=true'], true],
+    ['/ai', ['/ai=page'], true],
+    ...(routes.includes('/ai/evals') ? [['/ai/evals', [], true] as [string, string[], boolean]] : []),
+    ['/contact', [], false],
+  ];
+  const current = (links: ReturnType<Page['locator']>) =>
+    links.evaluateAll((as) => as.flatMap((a) => (a.hasAttribute('aria-current') ? [`${a.getAttribute('href')}=${a.getAttribute('aria-current')}`] : [])));
+  for (const lang of ['', '/pt']) {
+    for (const [path, want, lit] of cases) {
+      const at = lang + path;
+      await page.goto(at, { waitUntil: 'domcontentloaded' });
+      const wantHere = want.map((w) => lang + w);
+      expect(await current(dropdown.locator('a')), `${at}: dropdown`).toEqual(wantHere);
+      expect(await current(page.locator('#sheet-more .more__link')), `${at}: sheet`).toEqual(wantHere);
+      const ai = page.locator('[aria-controls="menu-nav-ai"]');
+      const more = page.locator('[data-sheet-open="sheet-more"]');
+      if (lit) {
+        await expect(ai, `${at}: AI button`).toHaveClass(/\bactive\b/);
+        await expect(more, `${at}: More`).toHaveClass(/\bis-active\b/);
+      } else {
+        await expect(ai, `${at}: AI button`).not.toHaveClass(/\bactive\b/);
+        await expect(more, `${at}: More`).not.toHaveClass(/\bis-active\b/);
+      }
+    }
+  }
 });
 
 test('reduced motion: no canvas or script errors', async ({ browser }) => {

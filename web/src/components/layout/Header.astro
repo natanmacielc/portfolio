@@ -1,7 +1,7 @@
 ---
 import MarqueeBand from './MarqueeBand.astro';
 import { SITE, availability } from '../../lib/site';
-import { NAV, isActive } from '../../lib/nav';
+import { NAV, isActive, childCurrent } from '../../lib/nav';
 import { href, t, l, type Locale } from '../../i18n/utils';
 
 interface Props { lang: Locale; path: string }
@@ -41,7 +41,7 @@ const menuId = (key: string) => `menu-${key.replace('.', '-')}`;
                   </button>
                   <ul class="dropdown" id={menuId(link.key)} data-dropdown>
                     {link.children.map((c) => (
-                      <li><a href={href(lang, c.path)} aria-current={active(c.path) && page === c.path ? 'page' : undefined}><span class="dropdown__prompt" aria-hidden="true">$</span>{t(lang, c.key)}<span class="dropdown__path mono" aria-hidden="true">{c.path}</span></a></li>
+                      <li><a href={href(lang, c.path)} aria-current={childCurrent(page, link, c)}><span class="dropdown__prompt" aria-hidden="true">$</span>{t(lang, c.key)}<span class="dropdown__path mono" aria-hidden="true">{c.path}</span></a></li>
                     ))}
                   </ul>
                 </>
@@ -127,7 +127,7 @@ const menuId = (key: string) => `menu-${key.replace('.', '-')}`;
   .dropdown a { display: flex; align-items: baseline; gap: 0.55rem; padding: 0.55rem 0.8rem; border-radius: 8px; font-size: 0.82rem; color: var(--fg-2); transition: color 0.2s, background 0.2s; }
   .dropdown__prompt { color: var(--accent); }
   .dropdown__path { margin-left: auto; font-size: 0.7rem; color: var(--muted); }
-  .dropdown a:focus-visible, .dropdown a[aria-current='page'] { background: rgb(0 255 65 / 0.07); color: var(--accent-soft); } @media (hover: hover) { .dropdown a:hover { background: rgb(0 255 65 / 0.07); color: var(--accent-soft); } }
+  .dropdown a:focus-visible, .dropdown a[aria-current] { background: rgb(0 255 65 / 0.07); color: var(--accent-soft); } @media (hover: hover) { .dropdown a:hover { background: rgb(0 255 65 / 0.07); color: var(--accent-soft); } }
 
   .header__tools { display: flex; align-items: center; gap: 0.5rem; }
   /* Segmented control: two halves of one pill, the current language filled. Each half is a 44px target on touch. */
