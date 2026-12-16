@@ -7,7 +7,7 @@
  */
 import Sheet from './Sheet.astro';
 import { SITE, ASK_ENABLED } from '../../lib/site';
-import { MORE, isActive } from '../../lib/nav';
+import { NAV, MORE, isActive, isChildActive } from '../../lib/nav';
 import { href, t, type Locale } from '../../i18n/utils';
 
 interface Props { lang: Locale; path: string }
@@ -54,8 +54,8 @@ const pt = lang === 'pt';
       <ul class="more__grid">
         {group.links.map((link) => (
           <li>
-            {/* The AI group lists /ai and pages under it, so match exactly there (as Header.astro's dropdown does). */}
-            <a href={href(lang, link.path)} class="more__link" aria-current={(group.key === 'sheet.ai' ? page === link.path : isActive(page, link.path)) ? 'page' : undefined}>
+            {/* The AI group is the header's AI dropdown: its overview link (/ai) matches exactly, as there. */}
+            <a href={href(lang, link.path)} class="more__link" aria-current={(group.key === 'sheet.ai' ? isChildActive(page, NAV[1], link) : isActive(page, link.path)) ? 'page' : undefined}>
               <span class="more__name">{t(lang, link.key)}</span>
               <span class="more__path mono" aria-hidden="true">$ {link.path}</span>
             </a>

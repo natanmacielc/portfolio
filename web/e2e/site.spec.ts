@@ -102,6 +102,31 @@ test('the "More" sheet keeps focus inside and returns it to its button', async (
   expect(await focusBehind(), 'page is usable again').toBe(true);
 });
 
+test('the AI menu (header dropdown and phone sheet) links to the Holodeck, current on its pages', async ({ page }) => {
+  const ai = ['/ai', '/holodeck', '/skills', '/agents', '/connect'];
+  const hrefs = (links: ReturnType<Page['locator']>) => links.evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  const dropdown = page.locator('#menu-nav-ai');
+  const sheet = page.locator('#sheet-more .more__group').first();
+  for (const lang of ['', '/pt']) {
+    await page.goto(`${lang}/about`, { waitUntil: 'domcontentloaded' });
+    const want = ai.map((p) => lang + p);
+    expect(await hrefs(dropdown.locator('a')), `${lang || 'en'} dropdown`).toEqual(want);
+    expect(await hrefs(sheet.locator('a')), `${lang || 'en'} sheet`).toEqual(want);
+    await expect(dropdown.locator(`a[href="${lang}/holodeck"]`)).toContainText('Holodeck');
+    await expect(sheet.locator(`a[href="${lang}/holodeck"]`)).toContainText('Holodeck');
+  }
+  // Holodeck is current on its page and on the control room; the AI overview only on /ai.
+  for (const [path, current] of [['/holodeck', '/holodeck'], ['/holodeck/control', '/holodeck'], ['/ai', '/ai']] as const) {
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('[aria-controls="menu-nav-ai"]'), path).toHaveClass(/\bactive\b/);
+    for (const p of ['/ai', '/holodeck']) {
+      const want = p === current ? 'page' : null;
+      expect(await dropdown.locator(`a[href="${p}"]`).getAttribute('aria-current'), `${path}: dropdown ${p}`).toBe(want);
+      expect(await sheet.locator(`a[href="${p}"]`).getAttribute('aria-current'), `${path}: sheet ${p}`).toBe(want);
+    }
+  }
+});
+
 test('reduced motion: no canvas or script errors', async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();

@@ -105,7 +105,7 @@ test.describe('mobile dock', () => {
  * to look exactly as it does when opened directly. CSS the browser refuses on the way (CSP) shows up here.
  */
 test.describe('client-side navigation matches a direct load', () => {
-  const targets = ['/portfolio', '/ai', '/skills', '/agents', '/connect', '/demos', '/blog', '/about', '/contact'];
+  const targets = ['/portfolio', '/ai', '/holodeck', '/skills', '/agents', '/connect', '/demos', '/blog', '/about', '/contact'];
   // English only: the Portuguese pages navigate the same way, through the same header.
   for (const lang of ['']) {
     for (const target of targets) {
