@@ -19,9 +19,12 @@ export const NAV: readonly NavLink[] = [
   { key: 'nav.contact', path: '/contact' },
 ];
 
-/** The phone's "More" sheet: every page that is not in the dock (Home, Work, Contact), in two groups. */
-export const MORE: { key: UiKey; links: readonly NavLink[] }[] = [
-  { key: 'sheet.ai', links: NAV[1].children! },
+/**
+ * The phone's "More" sheet: every page that is not in the dock (Home, Work, Contact), in two groups. A group with a
+ * `parent` is that header dropdown, and its links are marked current the same way (`childCurrent`).
+ */
+export const MORE: { key: UiKey; parent?: NavLink; links: readonly NavLink[] }[] = [
+  { key: 'sheet.ai', parent: NAV[1], links: NAV[1].children! },
   { key: 'sheet.site', links: [
     { key: 'nav.demos', path: '/demos' },
     { key: 'nav.blog', path: '/blog' },
@@ -34,8 +37,9 @@ export const MORE: { key: UiKey; links: readonly NavLink[] }[] = [
 export const isActive = (page: string, p: string) => (p === '/' ? page === '/' : page === p || page.startsWith(p + '/'));
 
 /**
- * A dropdown link is current on its page and below it (Holodeck on /holodeck/control), except a link to the parent's
- * own page (AI overview, /ai): every page under /ai would match it, so it matches exactly.
+ * The `aria-current` of a dropdown link: 'page' on its own page, 'true' below it (Holodeck on /holodeck/control is the
+ * menu's current item, not the current page). A link to the parent's own page (AI overview, /ai) only matches exactly:
+ * every page under /ai would match it.
  */
-export const isChildActive = (page: string, parent: NavLink, child: NavLink) =>
-  child.path === parent.path ? page === child.path : isActive(page, child.path);
+export const childCurrent = (page: string, parent: NavLink, child: NavLink): 'page' | 'true' | undefined =>
+  page === child.path ? 'page' : child.path !== parent.path && isActive(page, child.path) ? 'true' : undefined;

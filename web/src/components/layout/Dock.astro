@@ -7,7 +7,7 @@
  */
 import Sheet from './Sheet.astro';
 import { SITE, ASK_ENABLED } from '../../lib/site';
-import { NAV, MORE, isActive, isChildActive } from '../../lib/nav';
+import { MORE, isActive, childCurrent } from '../../lib/nav';
 import { href, t, type Locale } from '../../i18n/utils';
 
 interface Props { lang: Locale; path: string }
@@ -54,8 +54,8 @@ const pt = lang === 'pt';
       <ul class="more__grid">
         {group.links.map((link) => (
           <li>
-            {/* The AI group is the header's AI dropdown: its overview link (/ai) matches exactly, as there. */}
-            <a href={href(lang, link.path)} class="more__link" aria-current={(group.key === 'sheet.ai' ? isChildActive(page, NAV[1], link) : isActive(page, link.path)) ? 'page' : undefined}>
+            {/* The AI group is the header's AI dropdown: its links are current as there (see childCurrent). */}
+            <a href={href(lang, link.path)} class="more__link" aria-current={group.parent ? childCurrent(page, group.parent, link) : isActive(page, link.path) ? 'page' : undefined}>
               <span class="more__name">{t(lang, link.key)}</span>
               <span class="more__path mono" aria-hidden="true">$ {link.path}</span>
             </a>
@@ -165,8 +165,8 @@ const pt = lang === 'pt';
     transition: border-color 0.2s, background 0.2s, transform 0.15s var(--ease-out);
   }
   .more__link:active { transform: scale(0.97); background: rgb(0 255 65 / 0.07); }
-  .more__link[aria-current='page'] { border-color: rgb(0 255 65 / 0.5); background: rgb(0 255 65 / 0.07); }
-  .more__link[aria-current='page'] .more__name { color: var(--accent); }
+  .more__link[aria-current] { border-color: rgb(0 255 65 / 0.5); background: rgb(0 255 65 / 0.07); }
+  .more__link[aria-current] .more__name { color: var(--accent); }
   @media (hover: hover) { .more__link:hover { border-color: var(--line-bright); } }
   .more__name { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em; }
   .more__path { font-size: 0.66rem; color: var(--accent-soft); opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
