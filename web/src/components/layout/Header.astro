@@ -1,7 +1,7 @@
 ---
 import MarqueeBand from './MarqueeBand.astro';
 import { SITE, availability } from '../../lib/site';
-import { NAV, isActive } from '../../lib/nav';
+import { NAV, isActive, isChildActive } from '../../lib/nav';
 import { href, t, l, type Locale } from '../../i18n/utils';
 
 interface Props { lang: Locale; path: string }
@@ -41,7 +41,7 @@ const menuId = (key: string) => `menu-${key.replace('.', '-')}`;
                   </button>
                   <ul class="dropdown" id={menuId(link.key)} data-dropdown>
                     {link.children.map((c) => (
-                      <li><a href={href(lang, c.path)} aria-current={active(c.path) && page === c.path ? 'page' : undefined}><span class="dropdown__prompt" aria-hidden="true">$</span>{t(lang, c.key)}<span class="dropdown__path mono" aria-hidden="true">{c.path}</span></a></li>
+                      <li><a href={href(lang, c.path)} aria-current={isChildActive(page, link, c) ? 'page' : undefined}><span class="dropdown__prompt" aria-hidden="true">$</span>{t(lang, c.key)}<span class="dropdown__path mono" aria-hidden="true">{c.path}</span></a></li>
                     ))}
                   </ul>
                 </>

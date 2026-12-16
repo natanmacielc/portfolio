@@ -8,6 +8,7 @@ export const NAV: readonly NavLink[] = [
   { key: 'nav.portfolio', path: '/portfolio' },
   { key: 'nav.ai', path: '/ai', children: [
     { key: 'nav.ai.overview', path: '/ai' },
+    { key: 'nav.holodeck', path: '/holodeck' },
     { key: 'nav.skills', path: '/skills' },
     { key: 'nav.agents', path: '/agents' },
     { key: 'nav.mcp', path: '/connect' },
@@ -31,3 +32,10 @@ export const MORE: { key: UiKey; links: readonly NavLink[] }[] = [
 
 /** `page` (a path without locale) is `p` or below it; "/" only matches itself. */
 export const isActive = (page: string, p: string) => (p === '/' ? page === '/' : page === p || page.startsWith(p + '/'));
+
+/**
+ * A dropdown link is current on its page and below it (Holodeck on /holodeck/control), except a link to the parent's
+ * own page (AI overview, /ai): every page under /ai would match it, so it matches exactly.
+ */
+export const isChildActive = (page: string, parent: NavLink, child: NavLink) =>
+  child.path === parent.path ? page === child.path : isActive(page, child.path);
