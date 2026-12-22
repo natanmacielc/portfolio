@@ -1,6 +1,6 @@
 // Build classpath only: the Boot plugin pulls commons-compress 1.27.1 → commons-lang3 3.16.0 (GHSA-j288-q9x7-2f5v).
 // Not reachable at build time, but the bump is free; drop it once the plugin ships a newer commons-compress.
-buildscript { dependencies { constraints { classpath("org.apache.commons:commons-lang3:3.21.0") } } }
+buildscript { dependencies { constraints { classpath("org.apache.commons:commons-lang3:3.22.0") } } }
 
 plugins {
     java
@@ -37,7 +37,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-restclient")
     implementation("org.springframework.ai:spring-ai-starter-mcp-server-webmvc")
-    implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.3.0")
     implementation("com.bucket4j:bucket4j_jdk17-core:8.23.0")
     // Secrets come from SSM Parameter Store at startup (see SsmParameters); the JDK HTTP client keeps the jar small.
     implementation("software.amazon.awssdk:ssm") {
@@ -51,10 +51,10 @@ dependencies {
         exclude(group = "software.amazon.awssdk", module = "netty-nio-client")
     }
     // Ask Natan (feature-flagged, off by default): the official Anthropic Java SDK.
-    implementation("com.anthropic:anthropic-java:3.16.0")
+    implementation("com.anthropic:anthropic-java:3.22.0")
     // Holodeck (feature-flagged, off by default): validates every agent tool call against content/holodeck's schema.
     // Already on the classpath through the MCP SDK; declared so the version can't move under SceneOps.
-    implementation("com.networknt:json-schema-validator:3.0.8")
+    implementation("com.networknt:json-schema-validator:3.0.9")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
